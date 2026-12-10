@@ -2,6 +2,5 @@ name = "biathlon-proxy"
 main = "worker.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
-
-# Proxy CORS en lecture seule devant les API publiques de l'IBU.
-# Deploiement : npx wrangler deploy  (ou via l'API Workers si wrangler n'est pas disponible)
+# Proxy CORS en lecture seule devant les API publiques de l IBU.
+# Deploiement : npx wrangler deploy

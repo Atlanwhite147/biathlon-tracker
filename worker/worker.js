@@ -1,140 +1,61 @@
-/**
- * biathlon-proxy : proxy CORS + cache edge pour les API publiques de l'IBU.
- * - /api/<endpoint>  -> https://bw.biathlonresults.com/modules/sportapi/api/<endpoint>
- * - /status          -> https://live.biathlonresults.com/liveworkera/api/SessionRest/GetStatus
- * Donnees publiques, lecture seule, origine ouverte.
- */
-
-var SPORTAPI = 'https://bw.biathlonresults.com/modules/sportapi/api';
-var LIVE = 'https://live.biathlonresults.com/liveworkera/api/SessionRest/GetStatus';
-
-var ALLOWED = {
-  Events: 120,
-  Competitions: 120,
-  Results: 10,
-  StartList: 10,
-  CupResults: 300,
-  Athletes: 300,
-  Statistic: 300,
-  MedalTable: 300,
+// biathlon-proxy : proxy CORS + cache edge devant les API publiques IBU (lecture seule)
+const SPORTAPI = "https://bw.biathlonresults.com/modules/sportapi/api";
+const LIVE = "https://live.biathlonresults.com/liveworkera/api/SessionRest/GetStatus";
+const TTL = { Events: 120, Competitions: 120, Results: 10, StartList: 10, CupResults: 300, Athletes: 300, Statistic: 300 };
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400"
 };
 
-var CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-  'Access-Control-Max-Age': '86400',
-};
-
-function withCors(res) {
-  var h = new Headers(res.headers);
-  for (var k in CORS) h.set(k, CORS[k]);
-  h.set('X-Proxy', 'biathlon-proxy');
-  return new Response(res.body, { status: res.status, headers: h });
-}
-
-function fail(status, message) {
-  return withCors(
-    new Response(JSON.stringify({ error: message }), {
-      status: status,
-      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+function reply(body, status, ttl, state) {
+  return new Response(body, {
+    status: status,
+    headers: Object.assign({}, CORS, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "public, max-age=" + Math.max(2, Math.floor(ttl / 3)) + ", s-maxage=" + ttl,
+      "X-Proxy": "biathlon-proxy",
+      "X-Cache": state
     })
-  );
-}
-
-function jsonResponse(status, payload, extra) {
-  var headers = { 'Content-Type': 'application/json; charset=utf-8' };
-  if (extra) for (var k in extra) headers[k] = extra[k];
-  return withCors(new Response(JSON.stringify(payload), { status: status, headers: headers }));
+  });
 }
 
 export default {
-  async fetch(request) {
-    var url = new URL(request.url);
-    if (request.method === 'OPTIONS') return withCors(new Response(null, { status: 204 }));
-
-    if (url.pathname === '/' || url.pathname === '/health') {
-      return jsonResponse(200, {
-        ok: true,
-        service: 'biathlon-proxy',
-        routes: ['/api/<endpoint>?<params>', '/status'],
-        endpoints: Object.keys(ALLOWED),
-        upstream: SPORTAPI,
-      });
+  async fetch(req) {
+    const u = new URL(req.url);
+    if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    if (u.pathname === "/" || u.pathname === "/health") {
+      return reply(JSON.stringify({ ok: true, service: "biathlon-proxy", routes: ["/api/<endpoint>?<params>", "/status"], endpoints: Object.keys(TTL) }), 200, 0, "bypass");
     }
-
-    var isStatus = url.pathname === '/status';
-    var rest = url.pathname.replace(/^\/api\/?/, '');
-    var endpoint = rest.split('/')[0];
-
-    if (!isStatus && !Object.prototype.hasOwnProperty.call(ALLOWED, endpoint)) {
-      return fail(404, 'endpoint inconnu: ' + (endpoint || '(vide)'));
+    const isStatus = u.pathname === "/status";
+    let rest = u.pathname;
+    if (rest.indexOf("/api/") === 0) rest = rest.slice(5);
+    else if (rest === "/api") rest = "";
+    const ep = rest.split("/")[0];
+    if (!isStatus && !(ep in TTL)) {
+      return reply(JSON.stringify({ error: "endpoint inconnu", endpoint: ep }), 404, 0, "bypass");
     }
+    const ttl = isStatus ? 10 : TTL[ep];
+    const target = isStatus ? LIVE : SPORTAPI + "/" + rest + u.search;
+    const cache = caches.default;
+    const key = new Request(target, { method: "GET" });
+    const hit = await cache.match(key);
+    if (hit) return reply(hit.body, 200, ttl, "hit");
 
-    var ttl = isStatus ? 10 : ALLOWED[endpoint];
-    var sMaxAge = Math.max(2, Math.floor(ttl / 3));
-    var target = isStatus ? LIVE : SPORTAPI + '/' + rest.replace(/^\//, '') + url.search;
-    var cache = caches.default;
-    var cacheKey = new Request(target, { method: 'GET' });
-    var cached = await cache.match(cacheKey);
-
-    if (cached) {
-      return withCors(
-        new Response(cached.body, {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/json; charset=utf-8',
-            'Cache-Control': 'public, max-age=' + sMaxAge + ', s-maxage=' + ttl,
-            'X-Cache': 'hit',
-          },
-        })
-      );
-    }
-
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () {
-      ctrl.abort();
-    }, 15000);
-    var upstream;
+    const ctrl = new AbortController();
+    const timer = setTimeout(function () { ctrl.abort(); }, 15000);
+    let up;
     try {
-      upstream = await fetch(target, {
-        signal: ctrl.signal,
-        headers: {
-          Accept: 'application/json, text/plain, */*',
-          'User-Agent': 'biathlon-tracker/1.0 (+github pages)',
-        },
-      });
-    } catch (err) {
+      up = await fetch(target, { signal: ctrl.signal, headers: { Accept: "application/json, */*", "User-Agent": "biathlon-tracker/1.0" } });
+    } catch (e) {
       clearTimeout(timer);
-      return fail(502, 'amont injoignable: ' + String(err));
+      return reply(JSON.stringify({ error: "amont injoignable", detail: String(e) }), 502, 0, "error");
     }
     clearTimeout(timer);
-
-    if (!upstream.ok) {
-      return fail(upstream.status === 404 ? 404 : 502, 'amont ' + upstream.status);
-    }
-
-    var body = await upstream.arrayBuffer();
-    await cache.put(
-      cacheKey,
-      new Response(body, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=' + ttl,
-        },
-      })
-    );
-
-    return withCors(
-      new Response(body, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'public, max-age=' + sMaxAge + ', s-maxage=' + ttl,
-          'X-Cache': 'miss',
-        },
-      })
-    );
-  },
+    if (!up.ok) return reply(JSON.stringify({ error: "amont", status: up.status }), up.status === 404 ? 404 : 502, 0, "error");
+    const body = await up.arrayBuffer();
+    await cache.put(key, new Response(body, { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + ttl } }));
+    return reply(body, 200, ttl, "miss");
+  }
 };
