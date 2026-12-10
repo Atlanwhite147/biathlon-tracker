@@ -7,11 +7,13 @@
  * la piste ne flotte jamais, meme en devers.
  */
 
-import { useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VenueGeometry, VenuePalette } from '../data/types';
 import { fbm2D, hash2, smoothstep } from './noise';
 import { groundHeight, terrainGrid } from './venue';
+import { loadOrtho, peekOrtho } from '../lib/ortho';
 
 /** Nombre de cellules du maillage visuel (la grille de donnees reste 64). */
 /** Rayon de la couronne de montagnes, en metres. */
@@ -33,6 +35,8 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   const positions = new Float32Array(cells * 18);
   const normals = new Float32Array(cells * 18);
   const colors = new Float32Array(cells * 18);
+  // coordonnees de texture : l'orthophoto couvre exactement cette emprise
+  const uvs = new Float32Array(cells * 12);
 
   // hauteurs lisses sur la grille fine
   const stride = RES + 1;
@@ -64,6 +68,7 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   const tint = new THREE.Color();
 
   let offset = 0;
+  let uvOffset = 0;
   const emit = (
     ax: number,
     ay: number,
@@ -123,6 +128,10 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
       colors[offset] = tint.r;
       colors[offset + 1] = tint.g;
       colors[offset + 2] = tint.b;
+      // x vers l'est, z vers le sud : u = 0 a l'ouest, v = 0 au nord
+      uvOffset = offset / 3 * 2;
+      uvs[uvOffset] = (vertex[0] + half) / size;
+      uvs[uvOffset + 1] = (vertex[2] + half) / size;
       offset += 3;
     }
   };
@@ -148,6 +157,7 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   const terrain = new THREE.BufferGeometry();
   terrain.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   terrain.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  terrain.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
   terrain.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrain.computeBoundingSphere();
 
@@ -249,6 +259,50 @@ interface Props {
 export default function VenueTerrain({ geometry, palette }: Props) {
   const data = useMemo(() => buildTerrain(geometry, palette), [geometry, palette]);
 
+  // Orthophoto posee sur le relief. Sans elle, on garde la neige procedurale.
+  // Le cache de lib/ortho est proprietaire des textures : on ne les libere pas
+  // ici, sinon revenir sur un site deja vu relancerait la requete. Il libere
+  // lui-meme celles qu'il evince.
+  const [ortho, setOrtho] = useState<THREE.Texture | null>(null);
+  const profile = geometry.profile;
+  const extent = useMemo(() => terrainGrid(geometry).size, [geometry]);
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    let alive = true;
+    // retour sur un site deja vu : la texture est posee des la premiere frame,
+    // sinon la scene afficherait la neige le temps d'un rendu
+    const hit = peekOrtho({ id: profile.id, lat: profile.lat, lon: profile.lon }, extent);
+    setOrtho(hit ? hit.texture : null);
+    // loadOrtho ne rejette jamais : source en erreur, en retard (20 s) ou
+    // illisible, on reste simplement sur la neige procedurale.
+    loadOrtho({ id: profile.id, lat: profile.lat, lon: profile.lon }, extent).then((result) => {
+      if (alive && result) setOrtho(result.texture);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [profile.id, profile.lat, profile.lon, extent]);
+
+  // Changer `map` sur un materiau deja compile ne suffit pas : three garde le
+  // programme precedent (sans USE_MAP) et le sol reste uni. On force la
+  // recompilation des que la texture change.
+  const terrainMaterial = useRef<THREE.MeshStandardMaterial | null>(null);
+  useEffect(() => {
+    if (terrainMaterial.current) terrainMaterial.current.needsUpdate = true;
+  }, [ortho]);
+
+  // Filtrage anisotrope au maximum du GPU : le terrain se regarde en rasant,
+  // et c'est la que le filtrage trilineaire seul rend l'image floue. En layout
+  // effect, la valeur est posee avant le premier televersement de la texture.
+  useLayoutEffect(() => {
+    if (!ortho) return;
+    const max = gl.capabilities.getMaxAnisotropy();
+    if (ortho.anisotropy === max) return;
+    ortho.anisotropy = max;
+    ortho.needsUpdate = true;
+  }, [ortho, gl]);
+
   // Altitude du point le plus bas, pour poser la jupe juste en dessous.
   const floorY = useMemo(() => {
     let low = Infinity;
@@ -266,7 +320,22 @@ export default function VenueTerrain({ geometry, palette }: Props) {
         <meshStandardMaterial color={palette.snow} roughness={1} metalness={0} />
       </mesh>
       <mesh geometry={data.terrain} receiveShadow frustumCulled={false}>
-        <meshStandardMaterial vertexColors flatShading roughness={0.95} metalness={0} />
+        {ortho ? (
+          <meshStandardMaterial
+            // une cle distincte force une NOUVELLE instance de materiau : passer
+            // de « pas de texture » a « texture » sur la meme instance ne fait
+            // pas recompiler le programme, et le sol reste alors uni.
+            key="ortho"
+            ref={terrainMaterial}
+            map={ortho}
+            color="#ffffff"
+            flatShading
+            roughness={0.92}
+            metalness={0}
+          />
+        ) : (
+          <meshStandardMaterial key="neige" vertexColors flatShading roughness={0.95} metalness={0} />
+        )}
       </mesh>
       <mesh geometry={data.ridge} frustumCulled={false} renderOrder={-1}>
         <meshBasicMaterial vertexColors side={THREE.DoubleSide} fog />

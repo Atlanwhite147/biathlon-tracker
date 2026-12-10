@@ -30,6 +30,9 @@ export interface RealVenue {
   /** demi-largeur de l'emprise, en metres */
   half: number;
   grid: number;
+  /** trace officiel du stade (relation OSM), en coordonnees locales 0..2*half */
+  route?: Array<[number, number]> | null;
+  routeSource?: string | null;
   bounds: { south: number; north: number; west: number; east: number };
   elevation: { min: number; max: number; heights: Int16Array };
   stadium: { x: number; z: number; area: number } | null;
@@ -48,6 +51,8 @@ interface RawVenue {
   bounds: RealVenue['bounds'];
   elevation: { min: number; max: number; data: string };
   stadium: RealVenue['stadium'];
+  route?: Array<[number, number]> | null;
+  routeSource?: string | null;
   tracks: RealTrack[];
   buildings: RealBuilding[];
   source: string;
@@ -93,6 +98,8 @@ export function loadVenueData(id: string): Promise<RealVenue | null> {
         bounds: raw.bounds,
         elevation: { min: raw.elevation.min, max: raw.elevation.max, heights },
         stadium: raw.stadium ?? null,
+        route: Array.isArray(raw.route) ? raw.route : null,
+        routeSource: typeof raw.routeSource === 'string' ? raw.routeSource : null,
         tracks: Array.isArray(raw.tracks) ? raw.tracks : [],
         buildings: Array.isArray(raw.buildings) ? raw.buildings : [],
         source: raw.source ?? '',
@@ -153,7 +160,15 @@ export function mainTrack(venue: RealVenue | null): RealTrack | null {
  * course n'est pas publie, mais la trace suit de vraies pistes du site.
  */
 export function raceLoop(venue: RealVenue | null): Array<[number, number]> {
-  if (!venue || venue.tracks.length === 0) return [];
+  if (!venue) return [];
+  // le trace officiel du stade, quand OSM le donne, n'est pas retouche
+  const official = (venue.route ?? []).filter(
+    (point) => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]),
+  );
+  if (official.length >= 8) {
+    return official.map(([x, z]) => [x - venue.half, z - venue.half] as [number, number]);
+  }
+  if (venue.tracks.length === 0) return [];
   const segments = venue.tracks
     .filter((track) => track.points.length >= 2)
     .map((track) => ({ points: track.points.slice(), length: track.length }))

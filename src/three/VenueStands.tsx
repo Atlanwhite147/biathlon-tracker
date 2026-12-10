@@ -1,6 +1,11 @@
 /**
  * Tribunes : gradins simples (marches instanciees) et foule en points
  * instancies qui vibrent legerement. La densite suit profile.crowd.
+ *
+ * Contrat des gradins (`grandstands`) : le groupe est pose a [x, terrain, z]
+ * avec rotation=[0, rotation, 0]. Dans ce repere local, la rangee la plus basse
+ * est du cote +Z et la structure monte vers -Z : le public regarde donc vers
+ * +Z, c'est a dire vers le pas de tir.
  */
 
 import { useLayoutEffect, useMemo, useRef } from 'react';
@@ -63,23 +68,40 @@ function buildStands(geometry: VenueGeometry, palette: VenuePalette): StandData 
     const rows = Math.max(4, Math.min(9, Math.round(stand.height / 1.15)));
     const riser = stand.height / rows;
     const tread = stand.depth / rows;
-    const groundY = groundHeight(geometry, stand.x, stand.z);
 
     const local = (lx: number, lz: number): [number, number] => [
       stand.x + lx * cos + lz * sin,
       stand.z - lx * sin + lz * cos,
     ];
 
+    // Le terrain n'est pas un plan : on releve le sol sous toute l'emprise. La
+    // structure se cale sur le point le plus haut, donc la neige ne traverse
+    // aucune marche, et le soubassement descend sous le point le plus bas,
+    // donc il ne reste aucun jour meme en devers.
+    const halfWidth = stand.width / 2;
+    const halfDepth = stand.depth / 2;
+    let deck = -Infinity;
+    let deepest = Infinity;
+    for (const fx of [-1, -0.5, 0, 0.5, 1]) {
+      for (const fz of [-1, 0, 1]) {
+        const [px, pz] = local(fx * halfWidth, fz * halfDepth);
+        const height = groundHeight(geometry, px, pz);
+        if (height > deck) deck = height;
+        if (height < deepest) deepest = height;
+      }
+    }
+
     // socle enterre : evite tout jour avec un terrain legerement bossele
     {
       const [px, pz] = local(0, 0);
+      const bottom = Math.min(deepest - 2, deck - 4.7);
       steps.push({
         x: px,
-        y: groundY - 2.2,
+        y: (deck + 0.3 + bottom) / 2,
         z: pz,
         yaw,
         width: stand.width + 1.2,
-        height: 5.0,
+        height: deck + 0.3 - bottom,
         depth: stand.depth + 1.2,
       });
     }
@@ -89,7 +111,7 @@ function buildStands(geometry: VenueGeometry, palette: VenuePalette): StandData 
       const [px, pz] = local(0, lz);
       steps.push({
         x: px,
-        y: groundY + riser * (row + 0.5),
+        y: deck + riser * (row + 0.5),
         z: pz,
         yaw,
         width: stand.width,
@@ -101,13 +123,15 @@ function buildStands(geometry: VenueGeometry, palette: VenuePalette): StandData 
     // mur arriere
     {
       const [px, pz] = local(0, -stand.depth / 2 - 0.3);
+      const top = deck + stand.height + 1.2;
+      const bottom = Math.min(deepest - 0.8, deck - 0.4);
       steps.push({
         x: px,
-        y: groundY + stand.height * 0.5 + 0.4,
+        y: (top + bottom) / 2,
         z: pz,
         yaw,
         width: stand.width,
-        height: stand.height + 1.6,
+        height: top - bottom,
         depth: 0.7,
       });
     }
@@ -115,13 +139,15 @@ function buildStands(geometry: VenueGeometry, palette: VenuePalette): StandData 
     // joues laterales
     for (const side of [-1, 1]) {
       const [px, pz] = local(side * (stand.width / 2 - 0.35), 0);
+      const top = deck + stand.height * 0.95 + 0.45;
+      const bottom = Math.min(deepest - 0.8, deck - 0.45);
       steps.push({
         x: px,
-        y: groundY + stand.height * 0.45,
+        y: (top + bottom) / 2,
         z: pz,
         yaw,
         width: 0.7,
-        height: stand.height + 0.9,
+        height: top - bottom,
         depth: stand.depth,
       });
     }
@@ -131,7 +157,7 @@ function buildStands(geometry: VenueGeometry, palette: VenuePalette): StandData 
       const [px, pz] = local(side * stand.width * 0.22, -stand.depth / 2 + 0.05);
       banners.push({
         x: px,
-        y: groundY + stand.height * 0.72,
+        y: deck + stand.height * 0.72,
         z: pz,
         yaw,
         width: stand.width * 0.3,
@@ -148,7 +174,7 @@ function buildStands(geometry: VenueGeometry, palette: VenuePalette): StandData 
       const [px, pz] = local(lx, lz);
       crowd.push({
         x: px,
-        y: groundY + riser * (row + 1) + 0.3,
+        y: deck + riser * (row + 1) + 0.3,
         z: pz,
         yaw,
         color: fanColors[Math.floor(rng.next() * fanColors.length)],

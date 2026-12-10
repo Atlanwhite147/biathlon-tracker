@@ -39,6 +39,23 @@ export const RANGE_DEPTH = 45;
 /** Demi-largeur du pas de tir, en metres. */
 export const RANGE_HALF_WIDTH = 17;
 
+/** Ecart perpendiculaire entre l'axe de la piste et la ligne de tir, en metres. */
+const RANGE_SIDE_OFFSET = 30;
+/** Distance minimale entre l'axe de la piste et l'emprise d'un gradin, en metres. */
+const STAND_EDGE_CLEARANCE = 16;
+/** Marge entre l'axe de tir et le bord avant des gradins, en metres : elle degage les tapis. */
+const STAND_RANGE_GAP = 4;
+/** Espace entre deux gradins, le long de la ligne de tir, en metres. */
+const STAND_GAP = 3;
+/** Largeur minimale d'un gradin, en metres. */
+const STAND_MIN_WIDTH = 10;
+/** Longueur de ligne couverte par l'ensemble des gradins, espaces exclus, en metres. */
+const STAND_BAND = 72;
+/** Rayon de recherche autour du stade OSM, en metres. */
+const RANGE_SEARCH_BAND = 140;
+/** Tolerance de rectitude de l'ancre : 0,06 rad, soit environ 3,5 degres. */
+const RANGE_STRAIGHT_TOLERANCE = 0.06;
+
 const DEFAULT_PALETTE: VenuePalette = {
   snow: '#eef3f9',
   ground: '#5d6570',
@@ -600,6 +617,364 @@ export function buildVenue(profile: VenueProfile, real?: RealVenueLike | null): 
   return buildProceduralVenue(profile);
 }
 
+/* ------------------------------------------------------------------ */
+/* Placement du pas de tir et des gradins                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Regle geometrique unique, partagee par les sites reels et les sites
+ * proceduraux.
+ *
+ * Poser le pas de tir au cap du profil ne peut pas tomber juste : sur un trace
+ * reel, la piste ne passe pas la ou ce cap l'imagine, et sur un trace
+ * procedural la boucle n'est meme pas centree sur l'origine. Tout part donc du
+ * trace :
+ *
+ *  - l'ancre est un point de piste : le plus proche du stade OSM quand il
+ *    existe et qu'il est proche du trace, sinon le passage le plus rectiligne
+ *    de la boucle (courbure minimale sur une fenetre qui couvre la rangee de
+ *    gradins), pour que le stand soit credible ;
+ *  - la ligne de tir est PARALLELE a la tangente locale : le tireur a la piste
+ *    sur ses cotes, pas devant lui ;
+ *  - elle est decalee perpendiculairement de RANGE_SIDE_OFFSET metres (assez
+ *    pour loger les gradins entre la piste et la ligne, sans les coller au
+ *    trace), du cote ou le terrain est le plus plat et ou l'emprise reste
+ *    degagee ;
+ *  - dans le repere local du pas de tir, +Z est la direction de tir : il pointe
+ *    a l'OPPOSE de la piste, donc les cibles tournent le dos au trace ;
+ *  - les gradins se rangent entre la piste et la ligne de tir, alignes sur
+ *    elle (meme rotation), espaces regulierement, et leur bord avant reste a
+ *    STAND_EDGE_CLEARANCE metres de l'axe de piste.
+ */
+
+/** Cadre local du pas de tir, en coordonnees monde. */
+interface RangeSeat {
+  /** Point du trace sur lequel le stand est cale. */
+  anchor: Vec2;
+  /** Tangente locale de la piste (unitaire). */
+  tangent: Vec2;
+  /** Normale unitaire dirigee a l'ecart de la piste : c'est +Z local. */
+  normal: Vec2;
+}
+
+export interface RangeLayout {
+  shootingLines: VenueGeometry['shootingLines'];
+  stadium: VenueGeometry['stadium'];
+  grandstands: VenueGeometry['grandstands'];
+}
+
+export interface RangePlacementOptions {
+  /** Centre du stade OSM, en metres locaux, ou null s'il n'est pas connu. */
+  reference?: { x: number; z: number } | null;
+  /** Hauteur du terrain, pour comparer l'aplatissement des deux rives. */
+  heightAt: (x: number, z: number) => number;
+  /** Nombre de gradins demandes. */
+  stands: number;
+  /** Cap du profil : repli quand le trace ne permet rien de mieux. */
+  rangeBearing: number;
+  /** Nombre d'etages de tir (une entree de shootingLines par etage). */
+  stages?: number;
+}
+
+function unitVector(dx: number, dz: number): Vec2 {
+  const length = Math.hypot(dx, dz);
+  return length > 1e-6 ? { x: dx / length, z: dz / length } : { x: 1, z: 0 };
+}
+
+/** Virage cumule sur +/- window points : nul sur une ligne droite. */
+function turnAt(points: Vec2[], index: number, window: number): number {
+  const n = points.length;
+  const back = points[(index - window + n * 2) % n];
+  const here = points[index % n];
+  const ahead = points[(index + window) % n];
+  const a = unitVector(here.x - back.x, here.z - back.z);
+  const b = unitVector(ahead.x - here.x, ahead.z - here.z);
+  return Math.acos(clamp(a.x * b.x + a.z * b.z, -1, 1));
+}
+
+/** Tangente lissee en un point du trace (difference centree sur +/- window). */
+function tangentAt(points: Vec2[], index: number, window: number): Vec2 {
+  const n = points.length;
+  const back = points[(index - window + n * 2) % n];
+  const ahead = points[(index + window) % n];
+  return unitVector(ahead.x - back.x, ahead.z - back.z);
+}
+
+interface CorridorStats {
+  /** Denivele total sur l'emprise du pas de tir, en metres : plus bas, plus plat. */
+  flatness: number;
+  /** Ecart moyen a la hauteur de la piste, en metres : evite de s'enterrer. */
+  drop: number;
+  /** Distance minimale entre la dalle du pas de tir et l'axe de piste, en metres. */
+  pad: number;
+  /** Distance minimale entre le mur de cibles et l'axe de piste, en metres. */
+  target: number;
+  /** Distance minimale entre la bande des gradins et l'axe de piste, en metres. */
+  stands: number;
+  /** Denivele sous la rangee de gradins, en metres : un gradin ne flotte pas. */
+  standDrop: number;
+}
+
+/** Abscisses d'echantillonnage en travers de la ligne de tir, en demi-largeurs. */
+const CORRIDOR_ACROSS: ReadonlyArray<number> = [-1, -0.5, 0, 0.5, 1];
+/** Ordonnees d'echantillonnage le long de l'axe de tir, en metres. */
+const CORRIDOR_ALONG: ReadonlyArray<number> = [-6, 6, 18, 30, 42, 52];
+
+/**
+ * Aplatissement et degagement d'une des deux rives du trace, a l'ancre donnee.
+ * Le balayage couvre la dalle du pas de tir puis, plus large, la bande des
+ * gradins : c'est la seule facon de voir qu'une autre boucle de piste passe
+ * derriere le mur de cibles ou le long des tribunes.
+ */
+function corridorStats(
+  points: Vec2[],
+  heights: number[],
+  anchor: Vec2,
+  tangent: Vec2,
+  normal: Vec2,
+  heightAt: (x: number, z: number) => number,
+  standHalfSpan: number,
+): CorridorStats {
+  const base = heightAt(anchor.x, anchor.z);
+  let min = Infinity;
+  let max = -Infinity;
+  let sum = 0;
+  let count = 0;
+  let pad = Infinity;
+  let target = Infinity;
+  let stands = Infinity;
+  for (const across of CORRIDOR_ACROSS) {
+    const ox = anchor.x + tangent.x * across * RANGE_HALF_WIDTH;
+    const oz = anchor.z + tangent.z * across * RANGE_HALF_WIDTH;
+    for (const along of CORRIDOR_ALONG) {
+      const px = ox + normal.x * along;
+      const pz = oz + normal.z * along;
+      const height = heightAt(px, pz);
+      if (height < min) min = height;
+      if (height > max) max = height;
+      sum += Math.abs(height - base);
+      count += 1;
+      const near = nearestTrack(points, heights, px, pz).distance;
+      if (near < pad) pad = near;
+      if (along >= RANGE_DEPTH - 10 && near < target) target = near;
+    }
+  }
+
+  // Bande des gradins : elle s'etend bien au dela de la dalle. On retient
+  // surtout la pente en travers (sous la profondeur d'un gradin), pas la pente
+  // le long de la piste, qui suit naturellement le trace.
+  const standAlong = [STAND_EDGE_CLEARANCE, STAND_EDGE_CLEARANCE + 5, RANGE_SIDE_OFFSET];
+  let standDrop = 0;
+  for (const across of CORRIDOR_ACROSS) {
+    const ox = anchor.x + tangent.x * across * standHalfSpan;
+    const oz = anchor.z + tangent.z * across * standHalfSpan;
+    let acrossMin = Infinity;
+    let acrossMax = -Infinity;
+    for (const along of standAlong) {
+      const px = ox + normal.x * along;
+      const pz = oz + normal.z * along;
+      const height = heightAt(px, pz);
+      if (height < acrossMin) acrossMin = height;
+      if (height > acrossMax) acrossMax = height;
+      const near = nearestTrack(points, heights, px, pz).distance;
+      if (near < stands) stands = near;
+    }
+    if (acrossMax - acrossMin > standDrop) standDrop = acrossMax - acrossMin;
+  }
+
+  return {
+    flatness: max - min,
+    drop: sum / Math.max(1, count),
+    pad,
+    target,
+    stands,
+    standDrop,
+  };
+}
+
+/**
+ * Choisit l'ancre et la rive du pas de tir. Les candidats sont les points du
+ * trace les plus rectilignes autour de la reference (stade OSM ou centre du
+ * trace) ; entre eux, on garde la rive la plus plate dont l'emprise (dalle,
+ * mur de cibles, bande des gradins) ne mord pas sur la piste.
+ */
+function chooseRangeSeat(
+  points: Vec2[],
+  heights: number[],
+  reference: Vec2 | null,
+  heightAt: (x: number, z: number) => number,
+  standHalfSpan: number,
+): RangeSeat {
+  const n = points.length;
+  // Deux fenetres : la rectitude se juge sur l'emprise complete du stand (sinon
+  // on croit droite une piste qui se referme juste au dela), mais l'axe de tir
+  // se prend sur une tangente courte, pour rester parallele au trace A CET
+  // ENDROIT la et pas a sa tendance moyenne.
+  const spacing = Math.max(1, polylineLength(points) / n);
+  const turnWindow = clamp(Math.round(standHalfSpan / spacing), 4, 22);
+  const axisWindow = clamp(Math.round(20 / spacing), 2, 6);
+
+  // Reference : le stade OSM s'il est proche du trace, sinon le centre du trace.
+  let refDistance = Infinity;
+  if (reference) {
+    for (let i = 0; i < n; i++) {
+      const distance = Math.hypot(points[i].x - reference.x, points[i].z - reference.z);
+      if (distance < refDistance) refDistance = distance;
+    }
+  }
+  const useStadium = reference !== null && refDistance <= 420;
+  const origin = useStadium && reference ? reference : centroid(points);
+
+  const candidates: Array<{ index: number; turn: number; distance: number }> = [];
+  for (let i = 0; i < n; i++) {
+    const distance = Math.hypot(points[i].x - origin.x, points[i].z - origin.z);
+    if (useStadium && distance > refDistance + RANGE_SEARCH_BAND) continue;
+    candidates.push({ index: i, turn: turnAt(points, i, turnWindow), distance });
+  }
+  candidates.sort((a, b) => a.turn - b.turn || a.distance - b.distance);
+
+  // On ne discute l'aplatissement qu'entre passages a peu pres droits.
+  const straightest = candidates[0].turn;
+  const shortlist = candidates.filter((candidate) => candidate.turn <= straightest + RANGE_STRAIGHT_TOLERANCE).slice(0, 60);
+
+  const seats: Array<RangeSeat & { score: number; pad: number }> = [];
+  for (const candidate of shortlist) {
+    const anchor = points[candidate.index];
+    const tangent = tangentAt(points, candidate.index, axisWindow);
+    for (const normal of [
+      { x: tangent.z, z: -tangent.x },
+      { x: -tangent.z, z: tangent.x },
+    ]) {
+      const stats = corridorStats(points, heights, anchor, tangent, normal, heightAt, standHalfSpan);
+      const score =
+        stats.flatness +
+        stats.drop * 0.5 +
+        Math.max(0, 18 - stats.pad) * 8 +
+        Math.max(0, 24 - stats.target) * 3 +
+        Math.max(0, STAND_EDGE_CLEARANCE + 1 - stats.stands) * 6 +
+        Math.max(0, stats.standDrop - 1.5) * 2;
+      seats.push({ anchor, tangent, normal, score, pad: stats.pad });
+    }
+  }
+  // Une dalle qui touche la piste est disqualifiee ; a egalite, la plus plate.
+  seats.sort((a, b) => {
+    const blocked = (a.pad >= 10 ? 0 : 1) - (b.pad >= 10 ? 0 : 1);
+    return blocked !== 0 ? blocked : a.score - b.score;
+  });
+  const seat = seats[0];
+  return { anchor: seat.anchor, tangent: seat.tangent, normal: seat.normal };
+}
+
+/**
+ * Distance minimale entre l'emprise d'un gradin et l'axe de la piste.
+ * L'emprise est echantillonnee sur sa surface : un gradin long peut se
+ * rapprocher du trace par son extremite sans que son centre bouge.
+ */
+function standClearance(points: Vec2[], heights: number[], stand: VenueGeometry['grandstands'][number]): number {
+  const cos = Math.cos(stand.rotation);
+  const sin = Math.sin(stand.rotation);
+  let clearance = Infinity;
+  for (let i = 0; i <= 8; i += 1) {
+    const localX = (i / 8 - 0.5) * stand.width;
+    for (let j = 0; j <= 2; j += 1) {
+      const localZ = (j / 2 - 0.5) * stand.depth;
+      const x = stand.x + localX * cos + localZ * sin;
+      const z = stand.z - localX * sin + localZ * cos;
+      const near = nearestTrack(points, heights, x, z).distance;
+      if (near < clearance) clearance = near;
+    }
+  }
+  return clearance;
+}
+
+/** Cap de profil equivalent a une orientation de pas de tir donnee (degres). */
+function bearingFromFacing(facing: number): number {
+  const turn = Math.PI - facing;
+  return ((turn / DEG) % 360 + 360) % 360;
+}
+
+/** Place le pas de tir et les gradins par rapport au trace. */
+export function placeRangeAndStands(track: VenueGeometry['track'], opts: RangePlacementOptions): RangeLayout {
+  const stages = Math.max(1, Math.round(opts.stages ?? SHOOTING_STAGES));
+  const profileFacing = Math.PI - opts.rangeBearing * DEG;
+  const requested = Number.isFinite(opts.stands) ? Math.round(opts.stands) : 0;
+  const standCount = clamp(requested, 0, 6);
+
+  const points: Vec2[] = [];
+  for (const point of track) {
+    const [x, , z] = point;
+    if (Number.isFinite(x) && Number.isFinite(z)) points.push({ x, z });
+  }
+
+  // Trace inutilisable : on retombe sur l'ancien comportement, sans jamais lever.
+  if (points.length < 8) {
+    return {
+      shootingLines: Array.from({ length: stages }, (_, stage) => ({ stage, x: 0, z: 0, facing: profileFacing })),
+      stadium: { x: 0, z: 0, rangeBearing: opts.rangeBearing },
+      grandstands: [],
+    };
+  }
+
+  // Gradins : entre la piste et la ligne de tir. Le bord avant (cote piste)
+  // est a STAND_EDGE_CLEARANCE de l'axe de piste ; le bord oppose reste a
+  // STAND_RANGE_GAP de la ligne de tir, pour degager les tapis. La profondeur
+  // utile est donc l'ecart entre ces deux distances.
+  const depth = clamp(RANGE_SIDE_OFFSET - STAND_EDGE_CLEARANCE - STAND_RANGE_GAP, 8, 14);
+  const centerFromTrack = STAND_EDGE_CLEARANCE + depth / 2;
+  const localZ = centerFromTrack - RANGE_SIDE_OFFSET;
+  const width = clamp(STAND_BAND / Math.max(1, standCount) - STAND_GAP, STAND_MIN_WIDTH, 52);
+  const spacing = width + STAND_GAP;
+  const standHalfSpan = standCount > 0 ? ((standCount - 1) / 2) * spacing + width / 2 : 0;
+
+  // Les hauteurs ne servent pas au placement du stand, seulement aux distances.
+  const heights = new Array<number>(points.length).fill(0);
+  const seat = chooseRangeSeat(points, heights, opts.reference ?? null, opts.heightAt, standHalfSpan);
+  const facing = Math.atan2(seat.normal.x, seat.normal.z);
+  const lineX = seat.anchor.x + seat.normal.x * RANGE_SIDE_OFFSET;
+  const lineZ = seat.anchor.z + seat.normal.z * RANGE_SIDE_OFFSET;
+
+  const shootingLines = Array.from({ length: stages }, (_, stage) => ({
+    stage,
+    x: lineX,
+    z: lineZ,
+    facing,
+  }));
+
+  const grandstands: VenueGeometry['grandstands'] = [];
+  for (let index = 0; index < standCount; index++) {
+    const localX = (index - (standCount - 1) / 2) * spacing;
+    const world = rotateToWorld({ x: localX, z: localZ }, facing);
+    grandstands.push({
+      x: lineX + world.x,
+      z: lineZ + world.z,
+      width,
+      depth,
+      height: 9 + (index % 2) * 2.5,
+      rotation: facing,
+    });
+  }
+
+  // Filet de securite : sur une piste qui se referme, l'extremite d'un gradin
+  // peut se rapprocher du trace. On retaille alors la largeur (jamais la
+  // position, donc l'alignement et l'espacement restent valables).
+  for (const stand of grandstands) {
+    for (let guard = 0; guard < 16; guard += 1) {
+      if (stand.width <= STAND_MIN_WIDTH || standClearance(points, heights, stand) >= STAND_EDGE_CLEARANCE - 0.25) break;
+      stand.width -= 1;
+    }
+  }
+
+  return {
+    shootingLines,
+    stadium: {
+      x: lineX,
+      z: lineZ,
+      rangeBearing: Number.isFinite(facing) ? bearingFromFacing(facing) : opts.rangeBearing,
+    },
+    grandstands,
+  };
+}
+
 function buildProceduralVenue(profile: VenueProfile): VenueGeometry {
   const site = normalizeProfile(profile);
   const seed = site.seed >>> 0;
@@ -625,39 +1000,21 @@ function buildProceduralVenue(profile: VenueProfile): VenueGeometry {
     p.z,
   ]);
 
-  // 5. pas de tir : centre de la ligne de tir, oriente dans l'axe de tir
-  const firingWorld = rotateToWorld({ x: 0, z: 0 }, theta);
-  const facing = theta;
-  const shootingLines = Array.from({ length: SHOOTING_STAGES }, (_, stage) => ({
-    stage,
-    x: firingWorld.x,
-    z: firingWorld.z,
-    facing,
-  }));
-
-  // 6. tribunes : de part et d'autre de la ligne droite d'arrivee
-  const standCount = site.stands;
-  const grandstands = Array.from({ length: standCount }, (_, index) => {
-    const spacing = 52;
-    const localX = (index - (standCount - 1) / 2) * spacing;
-    const localZ = -90 - (index % 2) * 3;
-    const world = rotateToWorld({ x: localX, z: localZ }, theta);
-    return {
-      x: world.x,
-      z: world.z,
-      width: standCount === 1 ? 62 : 46,
-      depth: 16,
-      height: 9 + (index % 2) * 2.5,
-      rotation: theta,
-    };
+  // 5. pas de tir et tribunes : ancres sur le trace, orientation prise sur la
+  // tangente locale. La ligne de tir du trace procedural passe par l'origine.
+  const layout = placeRangeAndStands(track, {
+    reference: { x: 0, z: 0 },
+    heightAt: (x, z) => sampleField(heightfield, x, z),
+    stands: site.stands,
+    rangeBearing: bearing,
   });
 
   return {
     profile: site,
     track,
-    stadium: { x: 0, z: 0, rangeBearing: bearing },
-    shootingLines,
-    grandstands,
+    stadium: layout.stadium,
+    shootingLines: layout.shootingLines,
+    grandstands: layout.grandstands,
     heightfield,
   };
 }
@@ -707,6 +1064,9 @@ export function treeLineFor(profile: VenueProfile): number {
 export interface RealVenueLike {
   half: number;
   grid: number;
+  /** trace officiel (relation OSM du stade), quand il existe */
+  route?: Array<[number, number]> | null;
+  routeSource?: string | null;
   tracks: Array<{ points: Array<[number, number]>; kind: string }>;
   buildings: Array<{ points: Array<[number, number]>; height: number }>;
   stadium: { x: number; z: number; area?: number } | null;
@@ -879,7 +1239,12 @@ function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeomet
   }
 
   // 1. boucle de course a partir des pistes OSM (coordonnees locales -> monde)
-  const loop = assembleLoop(real.tracks, real.half);
+  // Une relation OSM du stade (trace officiel) passe avant la reconstitution.
+  const official = (real.route ?? []).filter(
+    (point) => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]),
+  );
+  const loop =
+    official.length >= 8 ? official.map(([x, z]) => [x, z] as [number, number]) : assembleLoop(real.tracks, real.half);
   if (loop.length < 8) return null;
   // Les pistes OSM peuvent depasser l'emprise du relief (2 x half). Un point
   // hors grille serait echantillonne sur le bord et la piste sortirait du
@@ -910,37 +1275,25 @@ function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeomet
     }
   }
 
-  // 4. ancrage du stade : le pas de tir est SUR le trace, pas au village.
-  // On part du stade OSM quand il existe, mais si le trace en est eloigne
-  // (cas des stades mal cartographies) on se rabat sur le point du trace le
-  // plus proche de son centre de gravite.
-  const osmStadium = real.stadium
-    ? { x: real.stadium.x - real.half, z: real.stadium.z - real.half }
-    : null;
-  const trackCenter = centroid(resampled);
-  const reference = osmStadium ?? trackCenter;
-  let stadiumPoint = reference;
-  let bestDistance = Infinity;
-  for (const point of resampled) {
-    const distance = Math.hypot(point.x - reference.x, point.z - reference.z);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      stadiumPoint = point;
-    }
-  }
-  if (bestDistance > 400) {
-    bestDistance = Infinity;
-    for (const point of resampled) {
-      const distance = Math.hypot(point.x - trackCenter.x, point.z - trackCenter.z);
-      if (distance < bestDistance) {
-        bestDistance = distance;
-        stadiumPoint = point;
-      }
-    }
-  }
+  // 4. pas de tir et tribunes : ancres sur le trace, orientation prise sur la
+  // tangente locale (voir placeRangeAndStands). Le recadrage vertical qui suit
+  // est une constante : il ne change ni l'aplatissement des deux rives ni les
+  // distances mesurees ici.
+  const beforeShift = { size, samples, heights: flat };
+  const provisional: Array<[number, number, number]> = resampled.map((p) => [
+    p.x,
+    sampleField(beforeShift, p.x, p.z),
+    p.z,
+  ]);
+  const layout = placeRangeAndStands(provisional, {
+    reference: real.stadium ? { x: real.stadium.x - real.half, z: real.stadium.z - real.half } : null,
+    heightAt: (x, z) => sampleField(beforeShift, x, z),
+    stands: Math.max(2, site.stands),
+    rangeBearing: site.rangeBearing,
+  });
 
-  // 5. origine verticale : le parvis du stade est a Y = 0
-  const base = sampleField({ size, samples, heights: flat }, stadiumPoint.x, stadiumPoint.z);
+  // 5. origine verticale : le parvis du stand est a Y = 0
+  const base = sampleField(beforeShift, layout.stadium.x, layout.stadium.z);
   for (let i = 0; i < flat.length; i++) flat[i] -= base;
 
   const heightfield = { size, samples, heights: flat };
@@ -950,38 +1303,12 @@ function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeomet
     p.z,
   ]);
 
-  // 5. pas de tir et tribunes, autour du stade reel
-  const bearing = site.rangeBearing;
-  const shootingLines = Array.from({ length: SHOOTING_STAGES }, (_, stage) => ({
-    stage,
-    x: stadiumPoint.x,
-    z: stadiumPoint.z,
-    facing: Math.PI - bearing * DEG,
-  }));
-
-  const standCount = Math.max(2, site.stands);
-  const theta = Math.PI - bearing * DEG;
-  const grandstands = Array.from({ length: standCount }, (_, index) => {
-    const spacing = 48;
-    const localX = (index - (standCount - 1) / 2) * spacing;
-    const localZ = -70 - (index % 2) * 4;
-    const world = rotateToWorld({ x: localX, z: localZ }, theta);
-    return {
-      x: stadiumPoint.x + world.x,
-      z: stadiumPoint.z + world.z,
-      width: standCount === 1 ? 62 : 42,
-      depth: 15,
-      height: 9 + (index % 2) * 2.5,
-      rotation: theta,
-    };
-  });
-
   return {
     profile: site,
     track,
-    stadium: { x: stadiumPoint.x, z: stadiumPoint.z, rangeBearing: bearing },
-    shootingLines,
-    grandstands,
+    stadium: layout.stadium,
+    shootingLines: layout.shootingLines,
+    grandstands: layout.grandstands,
     heightfield,
     real: {
       buildings: real.buildings.map((building) => ({

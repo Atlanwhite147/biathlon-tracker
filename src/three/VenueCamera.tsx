@@ -162,14 +162,17 @@ export function computePresets(geometry: VenueGeometry, aspect = 1.5, fovDeg = D
     0.9,
   );
 
-  // Pas de tir : serre sur la ligne de tir, legerement en retrait et en hauteur
+  // Pas de tir : les tribunes occupent desormais la bande entre la piste et la
+  // ligne de tir, donc un cadrage droit derriere la ligne les prenait en plein
+  // premier plan et masquait les tapis. On decale la camera sur le cote et on
+  // la rapproche de la ligne pour voir les couloirs en enfilade.
   const rangePos = new THREE.Vector3(line.x, 0, line.z)
-    .addScaledVector(forward, -46)
-    .addScaledVector(right, 26)
-    .add(new THREE.Vector3(0, 26, 0));
+    .addScaledVector(forward, -16)
+    .addScaledVector(right, 52)
+    .add(new THREE.Vector3(0, 30, 0));
   const rangeTarget = new THREE.Vector3(line.x, 0, line.z)
-    .addScaledVector(forward, 20)
-    .add(new THREE.Vector3(0, 1.5, 0));
+    .addScaledVector(forward, 12)
+    .add(new THREE.Vector3(0, 2, 0));
 
   // Piste : quasi verticale, toute la boucle dans le cadre
   const track = framePoints(

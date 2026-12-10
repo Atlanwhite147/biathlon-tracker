@@ -82,8 +82,9 @@ export default function App() {
         </p>
         <p className="footer__note">
           Données de course : IBU. Relief : SRTM/Copernicus. Pistes et bâtiments :
-          © OpenStreetMap contributors (ODbL). Heures affichées en heure locale du
-          navigateur.
+          © OpenStreetMap contributors (ODbL). Orthophotos : IGN BD ORTHO (Licence
+          Ouverte 2.0) pour la France, Esri, Maxar et Earthstar Geographics ailleurs.
+          Heures affichées en heure locale du navigateur.
         </p>
       </footer>
     </div>

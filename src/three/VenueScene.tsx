@@ -302,9 +302,11 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: 
           // 0,3 m du sol scintille (z-fighting) des que la camera s'eloigne.
           gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', logarithmicDepthBuffer: true }}
           camera={{ position: presets.overview.position.toArray(), fov: 46, near: 1.5, far: 16000 }}
-          onCreated={({ gl }) => {
+          onCreated={({ gl, scene }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.12;
+            // accroche de diagnostic : inspecter le materiau du terrain a chaud
+            (window as unknown as { __scene?: unknown }).__scene = scene;
           }}
         >
           <Scene
@@ -340,7 +342,14 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: 
             <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '0.01em' }}>{venueTitle(site)}</div>
             <div style={{ fontSize: 12, opacity: 0.7, marginTop: 2 }}>
               {site.altitude ? `${Math.round(site.altitude)} m · ` : ''}
-              {Math.round(site.lapLength)} m par tour · {Math.round(site.climb)} m de denivele
+              {Math.round(site.lapLength)} m par tour · {Math.round(site.climb)} m de dénivelé
+            </div>
+            {/* provenance du trace : on ne fait pas passer une reconstitution
+                pour le trace officiel de la course */}
+            <div style={{ fontSize: 11, opacity: 0.55, marginTop: 2 }}>
+              {real?.route && real.route.length > 8
+                ? 'Tracé officiel du stade (OpenStreetMap)'
+                : 'Tracé reconstitué à partir des pistes du site'}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
