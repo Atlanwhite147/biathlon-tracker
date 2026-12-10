@@ -2,7 +2,7 @@
 
 Suivi du biathlon en direct : tout le calendrier IBU de la saison (Coupe du monde,
 IBU Cup, Coupe junior, championnats, Jeux et festivals), les résultats, les tirs
-pas de tir par pas de tir, et une vue 3D procédurale de chacun des 25 sites de la
+pas de tir par pas de tir, et une vue 3D de chacun des 25 sites, bâtie sur le relief
 saison 2026-2027.
 
 Application **100 % statique** (Vite + React + TypeScript), hébergée sur GitHub
@@ -20,8 +20,11 @@ repli figé dans le dépôt.
   monde, rangs de départ.
 - **Tirs en direct** : chaque pas de tir (coucher / debout) avec le détail des
   cibles touchées.
-- **Vue 3D** de chaque site, générée à partir d'un profil (`src/data/venues.ts`) :
-  relief, trace de piste, pas de tir, tribunes, densité de foule.
+- **Vue 3D réaliste** de chaque site : relief réel (SRTM/Copernicus, grille
+  128×128 sur 2,6 km), réseau de pistes de ski de fond et bâtiments issus
+  d'OpenStreetMap, pas de tir posé sur le tracé, tribunes et foule. Chaque site
+  a sa géographie propre ; la scène ne retombe sur un modèle procédural que si
+  le site n'a aucune piste cartographiée (Brasov, par exemple).
 - **Repli statique** : si l'API est indisponible ou trop lente, l'application lit
   `public/data/season.json` et les derniers snapshots de course.
 
@@ -63,9 +66,10 @@ Endpoints utilisés par le proxy :
 │   │   ├── useSeason.ts         chargement du calendrier (direct ou repli statique)
 │   │   ├── useLive.ts           polling d'une course
 │   │   └── time.ts              formatage des temps
-│   ├── three/                   scène 3D procédurale (relief, piste, stade)
+│   ├── three/                   scène 3D (relief réel, piste, stade, bâtiments)
 │   └── ui/                      écrans calendrier, course, site, composants
 ├── scripts/
+│   ├── venues-build.mjs         génère la géométrie réelle des 25 sites
 │   └── snapshot.mjs             génère le repli statique de public/data/
 ├── public/
 │   └── data/                    snapshot commité (season.json + race-*.json)
@@ -169,6 +173,24 @@ au code, définir `BIATHLON_PROXY` au moment du snapshot.
   fraîcheur à quelques heures en cas d'API coupée.
 - **API non officielle** : elle peut changer de forme, renvoyer des 404 sur les
   courses futures ou être momentanément indisponible.
-- **Vue 3D approximative** : relief, trace et orientation du pas de tir sont
-  générés de façon procédurale à partir de la graine du site, ce ne sont pas des
-  relevés topographiques.
+- **Vue 3D reconstituée** : le relief (SRTM/Copernicus, pas de 20 m environ) et
+  le réseau de pistes (OpenStreetMap) sont réels, mais **la boucle de course
+  exacte d'une épreuve n'est pas publiée** : elle est reconstituée en assemblant
+  les pistes du site les plus proches, et l'ordre des virages n'est donc pas
+  celui du jour. Les tribunes, la foule et l'orientation fine du pas de tir
+  restent des choix de mise en scène. Trois sites n'ont pas de piste cartographiée
+  dans OSM (Brasov notamment) et retombent sur le modèle procédural.
+
+## Régénérer la géométrie des sites
+
+```bash
+node scripts/venues-build.mjs                 # les 25 sites (cache .cache/venues)
+node scripts/venues-build.mjs --only=hochfilzen --force
+node scripts/venues-build.mjs --half=1600 --grid=160   # emprise et résolution
+```
+
+Sources : tuiles d'élévation `terrarium` (SRTM/Copernicus) sur
+`s3.amazonaws.com/elevation-tiles-prod`, et API OSM
+`api.openstreetmap.org/api/0.6/map`. Aucune clé n'est nécessaire. Les données
+OpenStreetMap sont sous licence **ODbL** : le pied de page du site crédite
+« © OpenStreetMap contributors », à conserver si vous réutilisez ce travail.
