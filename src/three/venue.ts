@@ -27,7 +27,7 @@ export const WORLD_SIZE = 1400;
 /** Largeur de la piste damassee, en metres. */
 export const TRACK_WIDTH = 7.2;
 /** Surélévation du ruban de piste au-dessus du terrain, en metres. */
-export const TRACK_LIFT = 0.15;
+export const TRACK_LIFT = 0.32;
 /** Nombre de pas de tir (etages) : un par entree de shootingLines. */
 export const SHOOTING_STAGES = 4;
 /** Nombre de couloirs du pas de tir. */
@@ -676,7 +676,7 @@ export interface RealVenueLike {
   grid: number;
   tracks: Array<{ points: Array<[number, number]>; kind: string }>;
   buildings: Array<{ points: Array<[number, number]>; height: number }>;
-  stadium: { x: number; z: number } | null;
+  stadium: { x: number; z: number; area?: number } | null;
   elevation: { min: number; max: number; heights: ArrayLike<number> };
 }
 
@@ -818,6 +818,32 @@ function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeomet
     raw[i] = Number.isFinite(value) ? value : 0;
   }
   const field = smoothGrid(raw, samples);
+
+  // Cuvette du stade. Dans la realite le pas de tir et les tribunes sont
+  // construits sur un replat ; sans cela, sur un relief de montagne, les
+  // tribunes sortent de la pente comme des caisses en porte-a-faux. On
+  // aplatit un disque autour du stade, avec un raccord progressif.
+  if (real.stadium) {
+    const scx = real.stadium.x - real.half;
+    const scz = real.stadium.z - real.half;
+    const area = Math.max(400, real.stadium.area ?? 400);
+    const flat = Math.max(85, Math.sqrt(area) * 1.35);
+    const blend = flat * 0.85;
+    const gi = Math.round(((scx + real.half) / size) * (samples - 1));
+    const gj = Math.round(((scz + real.half) / size) * (samples - 1));
+    const target = field[Math.min(samples - 1, Math.max(0, gj)) * samples + Math.min(samples - 1, Math.max(0, gi))];
+    for (let j = 0; j < samples; j++) {
+      for (let i = 0; i < samples; i++) {
+        const wx = (i / (samples - 1)) * size - real.half;
+        const wz = (j / (samples - 1)) * size - real.half;
+        const d = Math.hypot(wx - scx, wz - scz);
+        if (d >= flat + blend) continue;
+        const t = d <= flat ? 0 : (d - flat) / blend;
+        const weight = 1 - t * t * (3 - 2 * t);
+        field[j * samples + i] = field[j * samples + i] * (1 - weight) + target * weight;
+      }
+    }
+  }
 
   // 1. boucle de course a partir des pistes OSM (coordonnees locales -> monde)
   const loop = assembleLoop(real.tracks, real.half);

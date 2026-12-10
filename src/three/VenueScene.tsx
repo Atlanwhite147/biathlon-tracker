@@ -287,8 +287,10 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: 
           shadows="soft"
           dpr={[1, 2]}
           frameloop={active ? 'always' : 'never'}
-          gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
-          camera={{ position: presets.overview.position.toArray(), fov: 46, near: 2, far: 6000 }}
+          // Sans buffer logarithmique, une scene de 3 km avec un ruban a
+          // 0,3 m du sol scintille (z-fighting) des que la camera s'eloigne.
+          gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', logarithmicDepthBuffer: true }}
+          camera={{ position: presets.overview.position.toArray(), fov: 46, near: 1.5, far: 9000 }}
           onCreated={({ gl }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.12;

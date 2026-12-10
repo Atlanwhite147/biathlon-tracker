@@ -75,11 +75,11 @@ function buildStands(geometry: VenueGeometry, palette: VenuePalette): StandData 
       const [px, pz] = local(0, 0);
       steps.push({
         x: px,
-        y: groundY - 0.9,
+        y: groundY - 2.2,
         z: pz,
         yaw,
         width: stand.width + 1.2,
-        height: 2.4,
+        height: 5.0,
         depth: stand.depth + 1.2,
       });
     }

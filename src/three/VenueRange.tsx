@@ -11,7 +11,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { AthleteState, VenueGeometry, VenuePalette } from '../data/types';
-import { LANE_SPACING, RANGE_DEPTH, SHOOTING_LANES } from './venue';
+import { LANE_SPACING, RANGE_DEPTH, SHOOTING_LANES, groundHeight } from './venue';
 import { laneForAthlete } from './venueMotion';
 import { labelTexture } from './venueKit';
 
@@ -177,23 +177,57 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
     (lane - (SHOOTING_LANES - 1) / 2) * LANE_SPACING,
   );
 
+  // Le pas de tir doit etre pose a la hauteur du terrain a cet endroit : a
+  // y = 0 sur un site de montagne, la plateforme traversait la pente.
+  const rangeY = groundHeight(geometry, line.x, line.z);
+
+  // Le sol du stand n'est pas un plan : sur une pente, un plan de 60 m coupe
+  // le terrain a l'amont et flotte a l'aval. On echantillonne le terrain sur
+  // une grille, comme le ruban de piste.
+  const floorGeometry = useMemo(() => {
+    const width = RANGE_HALF * 2;
+    const depth = RANGE_DEPTH + 14;
+    const geo = new THREE.PlaneGeometry(width, depth, 30, 18);
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(0, 0, RANGE_DEPTH / 2);
+    const position = geo.attributes.position as THREE.BufferAttribute;
+    const cos = Math.cos(line.facing);
+    const sin = Math.sin(line.facing);
+    for (let i = 0; i < position.count; i += 1) {
+      const lx = position.getX(i);
+      const lz = position.getZ(i);
+      const wx = line.x + lx * cos + lz * sin;
+      const wz = line.z - lx * sin + lz * cos;
+      position.setY(i, groundHeight(geometry, wx, wz) - rangeY + 0.18);
+    }
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    return geo;
+  }, [geometry, line.x, line.z, line.facing, rangeY]);
+
   return (
-    <group position={[line.x, 0, line.z]} rotation={[0, line.facing, 0]}>
+    <group position={[line.x, rangeY, line.z]} rotation={[0, line.facing, 0]}>
       {/* sol damassee du pas de tir */}
-      <mesh position={[0, 0.04, RANGE_DEPTH / 2]} receiveShadow rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[RANGE_HALF * 2, RANGE_DEPTH + 12]} />
-        <meshStandardMaterial color={palette.snow} roughness={0.88} metalness={0} />
+      <mesh geometry={floorGeometry} receiveShadow>
+        <meshStandardMaterial
+          color={palette.snow}
+          roughness={0.88}
+          metalness={0}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-2}
+        />
       </mesh>
 
       {/* ligne de tir */}
-      <mesh position={[0, 0.1, 0.35]} receiveShadow>
+      <mesh position={[0, 0.36, 0.35]} receiveShadow>
         <boxGeometry args={[RANGE_HALF * 2 - 2, 0.08, 0.7]} />
         <meshStandardMaterial color="#20303f" roughness={0.75} />
       </mesh>
 
       {/* tapis de tir */}
       {laneCenters.map((x) => (
-        <mesh key={`mat-${x}`} position={[x, 0.07, -1.05]} receiveShadow>
+        <mesh key={`mat-${x}`} position={[x, 0.32, -1.05]} receiveShadow>
           <boxGeometry args={[LANE_SPACING - 0.5, 0.06, 2.1]} />
           <meshStandardMaterial color="#16222e" roughness={0.85} />
         </mesh>
@@ -203,7 +237,7 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
       {Array.from({ length: SHOOTING_LANES + 1 }, (_, i) => {
         const x = (i - SHOOTING_LANES / 2) * LANE_SPACING;
         return (
-          <mesh key={`sep-${i}`} position={[x, 0.05, RANGE_DEPTH / 2]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh key={`sep-${i}`} position={[x, 0.3, RANGE_DEPTH / 2]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.12, RANGE_DEPTH - 2]} />
             <meshStandardMaterial color="#2b3d4f" roughness={0.8} />
           </mesh>

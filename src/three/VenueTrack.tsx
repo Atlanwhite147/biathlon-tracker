@@ -131,10 +131,10 @@ function ribbonStrips(palette: VenuePalette): { surface: Strip[]; details: Strip
   return {
     surface: [{ offset: 0, halfWidth: HALF_WIDTH, lift: TRACK_LIFT, color: surface, variation: 0.022 }],
     details: [
-      { offset: -edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.016, color: edge, variation: 0.0 },
-      { offset: edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.016, color: edge, variation: 0.0 },
-      { offset: -1.15, halfWidth: 0.3, lift: TRACK_LIFT + 0.024, color: groove, variation: 0.03 },
-      { offset: 1.15, halfWidth: 0.3, lift: TRACK_LIFT + 0.024, color: groove, variation: 0.03 },
+      { offset: -edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.06, color: edge, variation: 0.0 },
+      { offset: edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.06, color: edge, variation: 0.0 },
+      { offset: -1.15, halfWidth: 0.3, lift: TRACK_LIFT + 0.12, color: groove, variation: 0.03 },
+      { offset: 1.15, halfWidth: 0.3, lift: TRACK_LIFT + 0.12, color: groove, variation: 0.03 },
     ],
   };
 }
@@ -455,7 +455,7 @@ export default function VenueTrack({ geometry, palette }: Props) {
   return (
     <group>
       {/* ruban : surface damassee, nettement plus claire que la neige */}
-      <mesh geometry={surface} receiveShadow>
+      <mesh geometry={surface} receiveShadow renderOrder={0}>
         <meshStandardMaterial
           vertexColors
           map={damage ?? undefined}
@@ -464,17 +464,35 @@ export default function VenueTrack({ geometry, palette }: Props) {
           envMapIntensity={0.2}
           emissive="#cfe4f5"
           emissiveIntensity={0.42}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-2}
         />
       </mesh>
 
       {/* liserés sombres de bord et traces de fartage */}
-      <mesh geometry={details} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.9} metalness={0} />
+      <mesh geometry={details} receiveShadow renderOrder={1}>
+        <meshStandardMaterial
+          vertexColors
+          roughness={0.9}
+          metalness={0}
+          polygonOffset
+          polygonOffsetFactor={-2}
+          polygonOffsetUnits={-4}
+        />
       </mesh>
 
       {/* ligne centrale : matiere non soumise au brouillard, elle reste vive */}
-      <mesh geometry={centerline} renderOrder={2}>
-        <meshBasicMaterial color={CENTER_COLOR} toneMapped={false} fog={false} side={THREE.DoubleSide} />
+      <mesh geometry={centerline} renderOrder={3}>
+        <meshBasicMaterial
+          color={CENTER_COLOR}
+          toneMapped={false}
+          fog={false}
+          side={THREE.DoubleSide}
+          polygonOffset
+          polygonOffsetFactor={-4}
+          polygonOffsetUnits={-8}
+        />
       </mesh>
 
       {/* fanions */}

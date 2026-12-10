@@ -66,7 +66,9 @@ export default function VenueBuildings({
       });
       // Le plan du Shape est XY : on le couche sur le sol (XZ) puis on le pose.
       extruded.rotateX(-Math.PI / 2);
-      extruded.translate(cx, minY - 0.4, cz);
+      // Enfonce d'un metre : un batiment pose pile sur le terrain scintille
+      // avec lui sur les pentes.
+      extruded.translate(cx, minY - 3.0, cz);
       pieces.push(extruded);
     }
 
