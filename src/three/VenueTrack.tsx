@@ -26,7 +26,7 @@ const HALF_WIDTH = 3.5;
 /** Largeur du liseré sombre de bord, en metres. */
 const EDGE_WIDTH = 0.25;
 /** Demi-largeur de la ligne centrale pointillee, en metres. */
-const CENTER_HALF = 0.4;
+const CENTER_HALF = 0.85;
 /** Longueur d'un tiret et periode du pointille, en metres. */
 const DASH_LENGTH = 3;
 const DASH_PERIOD = 6;
@@ -118,7 +118,7 @@ function cumulativeDistances(track: VenueGeometry['track']): Float64Array {
  * fartage) : elle seule recoit une emissivite douce, qui la garde plus claire
  * que la neige du terrain meme a contre-jour. Les liserés restent sombres.
  */
-function ribbonStrips(palette: VenuePalette): { surface: Strip[]; details: Strip[] } {
+function ribbonStrips(palette: VenuePalette): { halo: Strip[]; surface: Strip[]; details: Strip[] } {
   const snow = new THREE.Color(palette.snow);
   // surface nettement plus claire que la neige du terrain
   const surface = snow.clone().lerp(new THREE.Color('#ffffff'), 0.9);
@@ -127,8 +127,15 @@ function ribbonStrips(palette: VenuePalette): { surface: Strip[]; details: Strip
   // traces de fartage : bleu-gris doux, elles ne concurrencent pas la ligne
   const groove = snow.clone().lerp(new THREE.Color('#9fbdd8'), 0.55).multiplyScalar(0.95);
   const edgeOffset = HALF_WIDTH - EDGE_WIDTH / 2;
+  // Halo : une bande large et translucide sous le ruban. De loin, un ruban de
+  // 7 m n'est plus que deux pixels ; le halo rend le trace lisible en vue
+  // d'ensemble sans grossir la piste elle-meme.
+  const halo = [
+    { offset: 0, halfWidth: HALF_WIDTH + 6.5, lift: TRACK_LIFT - 0.02, color: surface, variation: 0.0 },
+  ];
 
   return {
+    halo,
     surface: [{ offset: 0, halfWidth: HALF_WIDTH, lift: TRACK_LIFT, color: surface, variation: 0.022 }],
     details: [
       { offset: -edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.06, color: edge, variation: 0.0 },
@@ -399,6 +406,7 @@ interface Props {
 
 export default function VenueTrack({ geometry, palette }: Props) {
   const strips = useMemo(() => ribbonStrips(palette), [palette]);
+  const halo = useMemo(() => buildRibbonGeometry(geometry, strips.halo), [geometry, strips.halo]);
   const surface = useMemo(() => buildRibbonGeometry(geometry, strips.surface), [geometry, strips.surface]);
   const details = useMemo(() => buildRibbonGeometry(geometry, strips.details), [geometry, strips.details]);
   const centerline = useMemo(() => buildCenterline(geometry), [geometry]);
@@ -455,6 +463,19 @@ export default function VenueTrack({ geometry, palette }: Props) {
   return (
     <group>
       {/* ruban : surface damassee, nettement plus claire que la neige */}
+      {/* halo translucide : rend le trace lisible a 700 m */}
+      <mesh geometry={halo} renderOrder={1}>
+        <meshBasicMaterial
+          color="#e8f2ff"
+          transparent
+          opacity={0.42}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          polygonOffset
+          polygonOffsetFactor={-3}
+          polygonOffsetUnits={-6}
+        />
+      </mesh>
       <mesh geometry={surface} receiveShadow renderOrder={2}>
         <meshStandardMaterial
           vertexColors

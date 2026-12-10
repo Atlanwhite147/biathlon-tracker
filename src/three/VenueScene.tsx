@@ -161,6 +161,10 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
     const raw = new URLSearchParams(window.location.search).get('hide') ?? '';
     return new Set(raw.split(',').map((value) => value.trim()).filter(Boolean));
   }, []);
+  const showStands = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('tribunes') === '1';
+  }, []);
   return (
     <>
       <color attach="background" args={[palette.skyBottom]} />
@@ -208,7 +212,11 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
       {hidden.has('pasdetir') ? null : (
         <VenueRange geometry={geometry} palette={palette} athletes={athletes} />
       )}
-      {hidden.has('tribunes') ? null : <VenueStands geometry={geometry} palette={palette} />}
+      {/* Les gradins ont ete retires de la scene a la demande : les tribunes
+          en escalier ne ressemblaient a rien de credible sur ces pentes et
+          masquaient la ligne de tir. Le code reste disponible derriere
+          ?tribunes=1 pour pouvoir les revoir. */}
+      {showStands ? <VenueStands geometry={geometry} palette={palette} /> : null}
       <VenueAthletes
         geometry={geometry}
         athletes={athletes}

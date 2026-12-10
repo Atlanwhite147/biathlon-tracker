@@ -15,6 +15,41 @@ import { bibTexture, nationColor } from './venueKit';
 import { athletePose, createMotion, laneForAthlete, stepMotion } from './venueMotion';
 import type { AthleteMotion } from './venueMotion';
 
+/**
+ * Balise de position : un disque de la couleur du pays, cerne de blanc.
+ * De loin, un athlete de 1,8 m ne fait plus que deux pixels ; la balise garde
+ * une taille constante a l'ecran (environ 12 px) quelle que soit la distance.
+ */
+const BEACON_CACHE = new Map<string, THREE.Texture>();
+
+function beaconTexture(color: string): THREE.Texture {
+  const hit = BEACON_CACHE.get(color);
+  if (hit) return hit;
+  const size = 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 9, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.stroke();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  BEACON_CACHE.set(color, texture);
+  return texture;
+}
+
 interface AthleteProps {
   athlete: AthleteState;
   geometry: VenueGeometry;
@@ -40,6 +75,8 @@ function Athlete({ athlete, geometry, lane, slot, accent, onSelect }: AthletePro
     return bibTexture(athlete.bib, jersey, luma > 0.62);
   }, [athlete.bib, jersey]);
   const phase = useRef(0);
+  const beacon = useRef<THREE.Sprite>(null);
+  const beaconMap = useMemo(() => beaconTexture(jersey), [jersey]);
 
   useFrame((state, delta) => {
     const node = group.current;
@@ -63,6 +100,18 @@ function Athlete({ athlete, geometry, lane, slot, accent, onSelect }: AthletePro
     node.position.y += bob * 0.06;
     node.rotation.x = skiing ? 0.1 + bob * 0.02 : current.phase === 'shooting' ? -0.06 : 0;
     node.visible = current.phase !== 'waiting';
+
+    // la balise garde une taille constante a l'ecran : elle grossit avec la
+    // distance pour rester lisible a 700 m, et s'efface de pres pour laisser
+    // voir le modele.
+    const mark = beacon.current;
+    if (mark) {
+      const distance = state.camera.position.distanceTo(node.position);
+      const size = THREE.MathUtils.clamp(distance * 0.02, 2.2, 19);
+      mark.scale.set(size, size, 1);
+      mark.position.y = 2.6 + size * 0.12;
+      mark.visible = node.visible && distance > 42;
+    }
   });
 
   const shooting = athlete.phase === 'shooting';
@@ -108,6 +157,15 @@ function Athlete({ athlete, geometry, lane, slot, accent, onSelect }: AthletePro
         <boxGeometry args={[0.07, 0.07, 1.15]} />
         <meshStandardMaterial color="#151a20" roughness={0.45} metalness={0.4} />
       </mesh>
+      <sprite ref={beacon} position={[0, 2.8, 0]} scale={[3, 3, 1]}>
+        <spriteMaterial
+          map={beaconMap}
+          transparent
+          depthWrite={false}
+          depthTest
+          toneMapped={false}
+        />
+      </sprite>
       {bib ? (
         <sprite position={[0, 2.3, 0]} scale={[2.1, 2.1, 1]}>
           <spriteMaterial map={bib} transparent depthWrite={false} toneMapped={false} />
