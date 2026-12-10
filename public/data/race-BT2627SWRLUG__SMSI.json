@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLUG__SMSI",
+    "eventId": "BT2627SWRLUG__",
+    "title": "Brezno-Osrblie — Men 15 km Short Individual",
+    "discipline": "SI",
+    "disciplineLabel": "Super sprint",
+    "category": "hommes",
+    "venueId": "brezno-osrblie",
+    "venueName": "Brezno-Osrblie",
+    "country": "Slovakia",
+    "startTime": "2027-02-04T08:30:00Z",
+    "state": "upcoming",
+    "km": 15,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Narodne Biatlonove Centrum Osrblie"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.803Z",
+  "stale": true
+}

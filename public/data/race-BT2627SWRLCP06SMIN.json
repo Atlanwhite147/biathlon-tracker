@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCP06SMIN",
+    "eventId": "BT2627SWRLCP06",
+    "title": "Antholz-Anterselva — Men 20 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "hommes",
+    "venueId": "antholz-anterselva",
+    "venueName": "Antholz-Anterselva",
+    "country": "Italy",
+    "startTime": "2027-01-14T13:15:00Z",
+    "state": "upcoming",
+    "km": 20,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Suedtirol Olympic Arena Alto Adige"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.797Z",
+  "stale": true
+}

@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCP08SMSP",
+    "eventId": "BT2627SWRLCP08",
+    "title": "Oberhof — Men 10 km Sprint",
+    "discipline": "SP",
+    "disciplineLabel": "Sprint",
+    "category": "hommes",
+    "venueId": "oberhof",
+    "venueName": "Oberhof",
+    "country": "Germany",
+    "startTime": "2027-03-04T13:45:00Z",
+    "state": "upcoming",
+    "km": 10,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "ARENA am Rennsteig"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.807Z",
+  "stale": true
+}

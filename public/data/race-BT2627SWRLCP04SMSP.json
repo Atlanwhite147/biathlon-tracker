@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCP04SMSP",
+    "eventId": "BT2627SWRLCP04",
+    "title": "Pokljuka — Men 10 km Sprint",
+    "discipline": "SP",
+    "disciplineLabel": "Sprint",
+    "category": "hommes",
+    "venueId": "pokljuka",
+    "venueName": "Pokljuka",
+    "country": "Slovenia",
+    "startTime": "2027-01-02T10:25:00Z",
+    "state": "upcoming",
+    "km": 10,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Sports Centre Triglav Pokljuka"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.793Z",
+  "stale": true
+}

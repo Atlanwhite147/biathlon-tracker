@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCP09SWIN",
+    "eventId": "BT2627SWRLCP09",
+    "title": "Oestersund — Women 15 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "femmes",
+    "venueId": "oestersund",
+    "venueName": "Oestersund",
+    "country": "Sweden",
+    "startTime": "2027-03-11T15:10:00Z",
+    "state": "upcoming",
+    "km": 15,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Swedish National Biathlon Arena"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.810Z",
+  "stale": true
+}

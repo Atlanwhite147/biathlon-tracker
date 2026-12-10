@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCP05SWRL",
+    "eventId": "BT2627SWRLCP05",
+    "title": "Ruhpolding — Women 4x6 km Relay",
+    "discipline": "RL",
+    "disciplineLabel": "Relais",
+    "category": "femmes",
+    "venueId": "ruhpolding",
+    "venueName": "Ruhpolding",
+    "country": "Germany",
+    "startTime": "2027-01-06T13:15:00Z",
+    "state": "upcoming",
+    "km": 0,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Chiemgau Arena"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.794Z",
+  "stale": true
+}
