@@ -1,0 +1,954 @@
+{
+  "race": {
+    "raceId": "SB2627SIBUL1MUSMSF",
+    "eventId": "SB2627SIBUL1MU",
+    "title": "Munich — Men Super Sprint Final",
+    "discipline": "SF",
+    "disciplineLabel": "SF",
+    "category": "hommes",
+    "venueId": "munich",
+    "venueName": "Munich",
+    "country": "Germany",
+    "startTime": "2026-10-18T14:25:00Z",
+    "state": "finished",
+    "km": 0,
+    "stages": 4,
+    "shootingPattern": "PPSS",
+    "penaltySeconds": 0,
+    "location": "Olympiapark Munich"
+  },
+  "athletes": [
+    {
+      "ibuId": "BTSWE10809199501",
+      "name": "PONSILUOMA Martin",
+      "shortName": "PONSILUOMA M.",
+      "familyName": "PONSILUOMA",
+      "nat": "SWE",
+      "bib": 4,
+      "rank": 1,
+      "totalTime": 1294.2,
+      "behind": 0,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR11205199201",
+      "name": "CHRISTIANSEN Vetle Sjaastad",
+      "shortName": "CHRISTIANSEN V.",
+      "familyName": "CHRISTIANSEN",
+      "nat": "NOR",
+      "bib": 12,
+      "rank": 2,
+      "totalTime": 1298.2,
+      "behind": 4,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA12906200101",
+      "name": "PERROT Eric",
+      "shortName": "PERROT E.",
+      "familyName": "PERROT",
+      "nat": "FRA",
+      "bib": 1,
+      "rank": 3,
+      "totalTime": 1302.7,
+      "behind": 8.5,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR11806199901",
+      "name": "BOTN Johan-Olav Smoerdal",
+      "shortName": "BOTN J.",
+      "familyName": "BOTN",
+      "nat": "NOR",
+      "bib": 3,
+      "rank": 4,
+      "totalTime": 1309.3,
+      "behind": 15.1,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR12002199701",
+      "name": "LAEGREID Sturla Holm",
+      "shortName": "LAEGREID S.",
+      "familyName": "LAEGREID",
+      "nat": "NOR",
+      "bib": 2,
+      "rank": 5,
+      "totalTime": 1315.8,
+      "behind": 21.6,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR12305200101",
+      "name": "ULDAL Martin",
+      "shortName": "ULDAL M.",
+      "familyName": "ULDAL",
+      "nat": "NOR",
+      "bib": 5,
+      "rank": 6,
+      "totalTime": 1325.2,
+      "behind": 31,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER10811199401",
+      "name": "HORN Philipp",
+      "shortName": "HORN P.",
+      "familyName": "HORN",
+      "nat": "GER",
+      "bib": 8,
+      "rank": 7,
+      "totalTime": 1329.8,
+      "behind": 35.6,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE10202200001",
+      "name": "MIKYSKA Tomas",
+      "shortName": "MIKYSKA T.",
+      "familyName": "MIKYSKA",
+      "nat": "CZE",
+      "bib": 14,
+      "rank": 8,
+      "totalTime": 1335.7,
+      "behind": 41.5,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT10905199901",
+      "name": "UNTERWEGER Dominic",
+      "shortName": "UNTERWEGER D.",
+      "familyName": "UNTERWEGER",
+      "nat": "AUT",
+      "bib": 15,
+      "rank": 9,
+      "totalTime": 1338.1,
+      "behind": 43.9,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA13009198901",
+      "name": "HOFER Lukas",
+      "shortName": "HOFER L.",
+      "familyName": "HOFER",
+      "nat": "ITA",
+      "bib": 6,
+      "rank": 10,
+      "totalTime": 1349.6,
+      "behind": 55.4,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR12808200301",
+      "name": "FREY Isak Leknes",
+      "shortName": "FREY I.",
+      "familyName": "FREY",
+      "nat": "NOR",
+      "bib": 11,
+      "rank": 11,
+      "totalTime": 1354.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 7,
+      "penaltyLaps": 7,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER11302199301",
+      "name": "NAWRATH Philipp",
+      "shortName": "NAWRATH P.",
+      "familyName": "NAWRATH",
+      "nat": "GER",
+      "bib": 7,
+      "rank": 12,
+      "totalTime": 1354.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA12906200102",
+      "name": "LEVET Damien",
+      "shortName": "LEVET D.",
+      "familyName": "LEVET",
+      "nat": "FRA",
+      "bib": 9,
+      "rank": 13,
+      "totalTime": 1405.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN10202199101",
+      "name": "HIIDENSALO Olli",
+      "shortName": "HIIDENSALO O.",
+      "familyName": "HIIDENSALO",
+      "nat": "FIN",
+      "bib": 13,
+      "rank": 14,
+      "totalTime": 1408.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR10504200301",
+      "name": "MANDZYN Vitalii",
+      "shortName": "MANDZYN V.",
+      "familyName": "MANDZYN",
+      "nat": "UKR",
+      "bib": 10,
+      "rank": 15,
+      "totalTime": 1422.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    }
+  ],
+  "updatedAt": "2026-12-10T14:55:02.783Z",
+  "stale": true
+}

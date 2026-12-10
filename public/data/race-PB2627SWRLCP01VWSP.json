@@ -1,0 +1,344 @@
+{
+  "race": {
+    "raceId": "PB2627SWRLCP01VWSP",
+    "eventId": "PB2627SWRLCP01",
+    "title": "Vuokatti — Vision Impaired Women 7.5 km Sprint",
+    "discipline": "SP",
+    "disciplineLabel": "Sprint",
+    "category": "femmes",
+    "venueId": "vuokatti",
+    "venueName": "Vuokatti",
+    "country": "Finland",
+    "startTime": "2026-12-09T10:30:00Z",
+    "state": "finished",
+    "km": 7.5,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Biathlon Stadium"
+  },
+  "athletes": [
+    {
+      "ibuId": "BTCZE21308199801",
+      "name": "EDLINGEROVA Carina",
+      "shortName": "EDLINGEROVA C.",
+      "familyName": "EDLINGEROVA",
+      "nat": "CZE",
+      "bib": 88,
+      "rank": 1,
+      "totalTime": 1300.6,
+      "behind": 0,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 0,
+      "penaltyLaps": 0,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR21711200201",
+      "name": "DANYLENKO Oleksandra",
+      "shortName": "DANYLENKO O.",
+      "familyName": "DANYLENKO",
+      "nat": "UKR",
+      "bib": 86,
+      "rank": 2,
+      "totalTime": 1356.5,
+      "behind": 55.9,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER21106200101",
+      "name": "RECKTENWALD Johanna",
+      "shortName": "RECKTENWALD J.",
+      "familyName": "RECKTENWALD",
+      "nat": "GER",
+      "bib": 85,
+      "rank": 3,
+      "totalTime": 1359.1,
+      "behind": 58.5,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER21701200401",
+      "name": "WALTER Leonie",
+      "shortName": "WALTER L.",
+      "familyName": "WALTER",
+      "nat": "GER",
+      "bib": 87,
+      "rank": 4,
+      "totalTime": 1367.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 0,
+      "penaltyLaps": 0,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR20505200401",
+      "name": "LOBASHEVA Romana",
+      "shortName": "LOBASHEVA R.",
+      "familyName": "LOBASHEVA",
+      "nat": "UKR",
+      "bib": 84,
+      "rank": 5,
+      "totalTime": 1486.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUSA21007200301",
+      "name": "CORSO Elizabeth",
+      "shortName": "CORSO E.",
+      "familyName": "CORSO",
+      "nat": "USA",
+      "bib": 83,
+      "rank": 6,
+      "totalTime": 1883.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTJPN20207200101",
+      "name": "MATSUDO Kotoha",
+      "shortName": "MATSUDO K.",
+      "familyName": "MATSUDO",
+      "nat": "JPN",
+      "bib": 82,
+      "rank": 7,
+      "totalTime": 2011.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTKOR20411200301",
+      "name": "BONG Hyunchae",
+      "shortName": "BONG H.",
+      "familyName": "BONG",
+      "nat": "KOR",
+      "bib": 81,
+      "rank": 8,
+      "totalTime": 2024.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    }
+  ],
+  "updatedAt": "2026-12-10T14:55:02.791Z",
+  "stale": true
+}
