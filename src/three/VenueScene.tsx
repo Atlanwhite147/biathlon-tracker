@@ -1,0 +1,365 @@
+/**
+ * Scene 3D d'un site de biathlon.
+ *
+ * Direction artistique : diffusion hivernale — ciel en degrade froid, lumiere
+ * rasante, neige damassee, sapins instancies, tribunes et foule, pas de tir
+ * avec cibles qui basculent, athletes colores par nation.
+ *
+ * Robustesse : aucun WebGL => repli texte, aucune donnee => scene vide valide,
+ * onglet cache => rendu en pause, profil inconnu => site procedural.
+ */
+
+import { Component, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { AthleteState, VenueGeometry, VenueProfile } from '../data/types';
+import { buildVenue } from './venue';
+import { DEG, paletteOf, venueTitle } from './venueKit';
+import VenueSky from './VenueSky';
+import VenueTerrain from './VenueTerrain';
+import VenueTrees from './VenueTrees';
+import VenueTrack from './VenueTrack';
+import VenueRange from './VenueRange';
+import VenueStands from './VenueStands';
+import VenueAthletes from './VenueAthletes';
+import VenueCamera, { computePresets } from './VenueCamera';
+import type { Focus } from './VenueCamera';
+
+export interface VenueSceneProps {
+  venue: VenueProfile;
+  athletes: AthleteState[];
+  /** cadrage initial / impose */
+  focus?: 'overview' | 'range' | 'track';
+  onSelectAthlete?: (ibuId: string) => void;
+}
+
+/* ------------------------------------------------------------------ */
+/* Geometrie : cache par signature de profil                           */
+/* ------------------------------------------------------------------ */
+
+const geometryCache = new Map<string, VenueGeometry>();
+
+function geometryFor(venue: VenueProfile | null | undefined): VenueGeometry {
+  const source = (venue ?? {}) as VenueProfile;
+  const key = [
+    source.id ?? '',
+    source.seed ?? 0,
+    source.lapLength ?? 0,
+    source.climb ?? 0,
+    source.rangeBearing ?? 0,
+    source.stands ?? 0,
+    source.terrain ?? '',
+  ].join('|');
+  const cached = geometryCache.get(key);
+  if (cached) return cached;
+  const geometry = buildVenue(source);
+  geometryCache.set(key, geometry);
+  if (geometryCache.size > 4) {
+    const oldest = geometryCache.keys().next().value;
+    if (oldest !== undefined && oldest !== key) geometryCache.delete(oldest);
+  }
+  return geometry;
+}
+
+/* ------------------------------------------------------------------ */
+/* Capacites WebGL                                                     */
+/* ------------------------------------------------------------------ */
+
+function detectWebGL(): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    return Boolean(context);
+  } catch {
+    return false;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Repli visuel                                                        */
+/* ------------------------------------------------------------------ */
+
+interface FallbackProps {
+  venue: VenueProfile | null | undefined;
+  message: string;
+}
+
+function Fallback({ venue, message }: FallbackProps) {
+  const palette = paletteOf(venue?.palette);
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        minHeight: 320,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 12,
+        padding: 24,
+        textAlign: 'center',
+        color: '#0d1b2a',
+        background: `linear-gradient(180deg, ${palette.skyTop} 0%, ${palette.skyBottom} 68%, ${palette.snow} 100%)`,
+      }}
+    >
+      <div style={{ fontSize: 22, fontWeight: 700, letterSpacing: '0.02em' }}>{venueTitle(venue)}</div>
+      <div style={{ fontSize: 13, maxWidth: 460, lineHeight: 1.5, opacity: 0.85 }}>{message}</div>
+      <div
+        style={{
+          marginTop: 6,
+          width: 120,
+          height: 4,
+          borderRadius: 2,
+          background: palette.accent,
+          opacity: 0.9,
+        }}
+      />
+    </div>
+  );
+}
+
+class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  render(): ReactNode {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Scene interne                                                       */
+/* ------------------------------------------------------------------ */
+
+interface SceneProps {
+  geometry: VenueGeometry;
+  palette: ReturnType<typeof paletteOf>;
+  athletes: AthleteState[];
+  preset: Focus;
+  sunDirection: THREE.Vector3;
+  onSelectAthlete?: (ibuId: string) => void;
+}
+
+function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthlete }: SceneProps) {
+  const sun = sunDirection;
+  return (
+    <>
+      <color attach="background" args={[palette.skyBottom]} />
+      <fogExp2 attach="fog" args={[palette.skyBottom, 0.00115]} />
+
+      <VenueSky palette={palette} sunDirection={sun} />
+
+      <hemisphereLight args={[palette.skyBottom, palette.ground, 0.7]} />
+      <directionalLight
+        position={[sun.x * 620, sun.y * 620, sun.z * 620]}
+        intensity={3.5}
+        color="#eaf3ff"
+        castShadow
+        shadow-radius={3}
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-near={120}
+        shadow-camera-far={1400}
+        shadow-camera-left={-210}
+        shadow-camera-right={210}
+        shadow-camera-top={210}
+        shadow-camera-bottom={-210}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.6}
+      />
+      <directionalLight
+        position={[-sun.x * 320, 240, -sun.z * 320]}
+        intensity={0.32}
+        color="#9db9da"
+      />
+
+      <VenueTerrain geometry={geometry} palette={palette} />
+      <VenueTrees geometry={geometry} palette={palette} />
+      <VenueTrack geometry={geometry} palette={palette} />
+      <VenueRange geometry={geometry} palette={palette} athletes={athletes} />
+      <VenueStands geometry={geometry} palette={palette} />
+      <VenueAthletes
+        geometry={geometry}
+        athletes={athletes}
+        accent={palette.accent}
+        onSelectAthlete={onSelectAthlete}
+      />
+
+      <VenueCamera geometry={geometry} focus={preset} />
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Composant public                                                    */
+/* ------------------------------------------------------------------ */
+
+const PRESET_LABELS: Array<{ id: Focus; label: string }> = [
+  { id: 'overview', label: 'Vue d\u2019ensemble' },
+  { id: 'range', label: 'Pas de tir' },
+  { id: 'track', label: 'Piste' },
+];
+
+export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: VenueSceneProps) {
+  const safeVenue = venue ?? ({} as VenueProfile);
+  const palette = useMemo(() => paletteOf(safeVenue.palette), [safeVenue.palette]);
+  const geometry = useMemo(() => geometryFor(safeVenue), [safeVenue]);
+  const presets = useMemo(() => computePresets(geometry), [geometry]);
+  const webgl = useMemo(detectWebGL, []);
+
+  const [preset, setPreset] = useState<Focus>(focus ?? 'overview');
+  const [active, setActive] = useState<boolean>(() =>
+    typeof document === 'undefined' ? true : document.visibilityState !== 'hidden',
+  );
+
+  useEffect(() => {
+    if (focus) setPreset(focus);
+  }, [focus]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onChange = (): void => setActive(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', onChange);
+    return () => document.removeEventListener('visibilitychange', onChange);
+  }, []);
+
+  const sunDirection = useMemo(() => {
+    const bearing = Number.isFinite(safeVenue.rangeBearing) ? safeVenue.rangeBearing : 0;
+    const azimuth = bearing * DEG + 2.35;
+    const elevation = 0.3;
+    return new THREE.Vector3(
+      Math.sin(azimuth) * Math.cos(elevation),
+      Math.sin(elevation),
+      -Math.cos(azimuth) * Math.cos(elevation),
+    ).normalize();
+  }, [safeVenue.rangeBearing]);
+
+  const list = Array.isArray(athletes) ? athletes : [];
+  // le profil normalise porte les valeurs affichees (un profil inconnu a des defauts)
+  const site = geometry.profile;
+
+  if (!webgl) {
+    return (
+      <Fallback
+        venue={venue}
+        message="La vue 3D n'est pas disponible : ce navigateur n'expose pas de contexte WebGL. Les resultats et le suivi des tirs restent accessibles dans le reste de l'application."
+      />
+    );
+  }
+
+  return (
+    <SceneBoundary fallback={<Fallback venue={venue} message="La vue 3D n'a pas pu demarrer (contexte graphique indisponible)." />}>
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          minHeight: 320,
+          borderRadius: 14,
+          overflow: 'hidden',
+          background: palette.skyBottom,
+          boxShadow: '0 18px 40px rgba(9, 18, 30, 0.28)',
+        }}
+      >
+        <Canvas
+          shadows="soft"
+          dpr={[1, 2]}
+          frameloop={active ? 'always' : 'never'}
+          gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
+          camera={{ position: presets.overview.position.toArray(), fov: 46, near: 2, far: 6000 }}
+          onCreated={({ gl }) => {
+            gl.toneMapping = THREE.ACESFilmicToneMapping;
+            gl.toneMappingExposure = 1.12;
+          }}
+        >
+          <Scene
+            geometry={geometry}
+            palette={palette}
+            athletes={list}
+            preset={preset}
+            sunDirection={sunDirection}
+            onSelectAthlete={onSelectAthlete}
+          />
+        </Canvas>
+
+        {/* bandeau superieur facon retransmission */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: '0 0 auto 0',
+            padding: '14px 18px 26px',
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 16,
+            pointerEvents: 'none',
+            background: 'linear-gradient(180deg, rgba(6, 14, 24, 0.58) 0%, rgba(6, 14, 24, 0) 100%)',
+            color: '#f4f8ff',
+            fontFamily: 'Inter, "Helvetica Neue", Arial, sans-serif',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', opacity: 0.72 }}>
+              {site.country || 'Biathlon'}
+            </div>
+            <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '0.01em' }}>{venueTitle(site)}</div>
+            <div style={{ fontSize: 12, opacity: 0.7, marginTop: 2 }}>
+              {site.altitude ? `${Math.round(site.altitude)} m · ` : ''}
+              {Math.round(site.lapLength)} m par tour · {Math.round(site.climb)} m de denivele
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
+            {PRESET_LABELS.map((entry) => {
+              const selected = entry.id === preset;
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => setPreset(entry.id)}
+                  style={{
+                    border: '1px solid rgba(244, 248, 255, 0.28)',
+                    background: selected ? palette.accent : 'rgba(10, 20, 32, 0.55)',
+                    color: selected ? '#ffffff' : 'rgba(244, 248, 255, 0.86)',
+                    borderRadius: 999,
+                    padding: '6px 13px',
+                    fontSize: 11.5,
+                    letterSpacing: '0.02em',
+                    cursor: 'pointer',
+                    backdropFilter: 'blur(6px)',
+                  }}
+                >
+                  {entry.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* pied de scene discret */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 'auto 0 0 0',
+            padding: '10px 18px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: 11,
+            color: 'rgba(244, 248, 255, 0.78)',
+            pointerEvents: 'none',
+            background: 'linear-gradient(0deg, rgba(6, 14, 24, 0.55) 0%, rgba(6, 14, 24, 0) 100%)',
+            fontFamily: 'Inter, "Helvetica Neue", Arial, sans-serif',
+          }}
+        >
+          <span>{list.length} athletes sur le site</span>
+          <span>glisser pour tourner · molette pour zoomer</span>
+        </div>
+      </div>
+    </SceneBoundary>
+  );
+}
