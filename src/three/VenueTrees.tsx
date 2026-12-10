@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { VenueGeometry, VenuePalette } from '../data/types';
 import { fbm2D, makeRng, smoothstep } from './noise';
 import { DEG } from './venueKit';
-import { distanceToTrack, groundHeight, treeLineFor } from './venue';
+import { distanceToTrack, groundHeight, RANGE_DEPTH, RANGE_HALF_WIDTH, treeLineFor } from './venue';
 
 interface Tree {
   x: number;
@@ -59,6 +59,34 @@ function buildTrees(geometry: VenueGeometry): Tree[] {
       const lx = x * cos - z * sin;
       const lz = x * sin + z * cos;
       if (Math.abs(lx) < 150 && lz > -125 && lz < 70) continue;
+
+      // Le pas de tir est desormais pose sur la piste, avec son propre cap :
+      // le degagement ci-dessus ne le couvre plus. On ecarte les arbres de
+      // l'emprise reelle du stand, gradins et batiments compris.
+      const line = geometry.shootingLines[0];
+      if (line) {
+        const lc = Math.cos(line.facing);
+        const ls = Math.sin(line.facing);
+        const dx = x - line.x;
+        const dz = z - line.z;
+        const rx = dx * lc - dz * ls;
+        const rz = dx * ls + dz * lc;
+        if (Math.abs(rx) < RANGE_HALF_WIDTH + 16 && rz > -26 && rz < RANGE_DEPTH + 24) continue;
+      }
+      let inStand = false;
+      for (const stand of geometry.grandstands) {
+        const sc = Math.cos(stand.rotation);
+        const ss = Math.sin(stand.rotation);
+        const sdx = x - stand.x;
+        const sdz = z - stand.z;
+        const sx = sdx * sc - sdz * ss;
+        const sz = sdx * ss + sdz * sc;
+        if (Math.abs(sx) < stand.width / 2 + 9 && Math.abs(sz) < stand.depth / 2 + 9) {
+          inStand = true;
+          break;
+        }
+      }
+      if (inStand) continue;
 
       const radius = Math.sqrt(x * x + z * z);
       // clairsemage progressif vers l'horizon
