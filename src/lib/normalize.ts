@@ -420,6 +420,14 @@ export function normalizeAthletes(
   const pattern = competitionShootingPattern(competition);
   const validRows = valid;
 
+  // Departs echalonnes : l'API donne l'heure de depart de chacun. On la
+  // ramene a un decalage en secondes, indispensable au replay (sinon tout le
+  // monde part a t = 0 et la course parait durer 20 minutes au lieu de 50).
+  const startStamps = validRows
+    .map((row) => (row.StartTime ? Date.parse(row.StartTime) : Number.NaN))
+    .filter((value): value is number => Number.isFinite(value) && value > 0);
+  const firstStart = startStamps.length > 0 ? Math.min(...startStamps) : null;
+
   const finishedTimes = validRows
     .map((row) => parseRaceTime(row.TotalTime))
     .filter((value): value is number => value !== null && value > 0);
@@ -514,6 +522,9 @@ export function normalizeAthletes(
       progress,
       phase,
       shootingStage,
+      startOffset:
+        hasStart && firstStart !== null ? Math.max(0, (startMs - firstStart) / 1000) : null,
+      startTime: typeof row.StartTime === 'string' ? row.StartTime : null,
     };
   });
 }

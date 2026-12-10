@@ -210,6 +210,13 @@ export interface AthleteState {
   shootingStage: number | null;
   /** detail des passages, pour les relais */
   legs?: AthleteLeg[];
+  /**
+   * Secondes entre le premier depart et le sien (courses a intervalles :
+   * sprint, individuel). Null quand l'heure de depart n'est pas fournie.
+   */
+  startOffset?: number | null;
+  /** heure de depart ISO, telle que publiee par l'IBU */
+  startTime?: string | null;
 }
 
 export interface RaceView {
