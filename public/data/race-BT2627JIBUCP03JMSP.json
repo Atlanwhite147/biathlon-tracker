@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627JIBUCP03JMSP",
+    "eventId": "BT2627JIBUCP03",
+    "title": "Brezno-Osrblie — Junior Men 10 km Sprint",
+    "discipline": "SP",
+    "disciplineLabel": "Sprint",
+    "category": "hommes",
+    "venueId": "brezno-osrblie",
+    "venueName": "Brezno-Osrblie",
+    "country": "Slovakia",
+    "startTime": "2027-03-05T09:30:00Z",
+    "state": "upcoming",
+    "km": 10,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Narodne Biatlonove Centrum Osrblie"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.808Z",
+  "stale": true
+}

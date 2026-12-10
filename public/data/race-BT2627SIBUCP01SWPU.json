@@ -1,0 +1,3610 @@
+{
+  "race": {
+    "raceId": "BT2627SIBUCP01SWPU",
+    "eventId": "BT2627SIBUCP01",
+    "title": "Idre Fjaell — Women 10 km Pursuit",
+    "discipline": "PU",
+    "disciplineLabel": "Poursuite",
+    "category": "femmes",
+    "venueId": "idre-fjaell",
+    "venueName": "Idre Fjaell",
+    "country": "Sweden",
+    "startTime": "2026-11-29T12:45:00Z",
+    "state": "finished",
+    "km": 10,
+    "stages": 4,
+    "shootingPattern": "PPSS",
+    "penaltySeconds": 0,
+    "location": "Idre Fjaell "
+  },
+  "athletes": [
+    {
+      "ibuId": "BTNOR21703200602",
+      "name": "TRONRUD Sara",
+      "shortName": "TRONRUD S.",
+      "familyName": "TRONRUD",
+      "nat": "NOR",
+      "bib": 1,
+      "rank": 1,
+      "totalTime": 1834,
+      "behind": 0,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA21206199901",
+      "name": "CHAUVEAU Sophie",
+      "shortName": "CHAUVEAU S.",
+      "familyName": "CHAUVEAU",
+      "nat": "FRA",
+      "bib": 3,
+      "rank": 2,
+      "totalTime": 1848.3,
+      "behind": 14.3,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR21511199701",
+      "name": "ERDAL Karoline",
+      "shortName": "ERDAL K.",
+      "familyName": "ERDAL",
+      "nat": "NOR",
+      "bib": 4,
+      "rank": 3,
+      "totalTime": 1945.3,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE21811199302",
+      "name": "NILSSON Emma",
+      "shortName": "NILSSON E.",
+      "familyName": "NILSSON",
+      "nat": "SWE",
+      "bib": 5,
+      "rank": 4,
+      "totalTime": 1954.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA20310200401",
+      "name": "MENGIN Amandine",
+      "shortName": "MENGIN A.",
+      "familyName": "MENGIN",
+      "nat": "FRA",
+      "bib": 9,
+      "rank": 5,
+      "totalTime": 1972.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE22009200501",
+      "name": "BRANDT Elsa",
+      "shortName": "BRANDT E.",
+      "familyName": "BRANDT",
+      "nat": "SWE",
+      "bib": 17,
+      "rank": 6,
+      "totalTime": 1979.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA21304200201",
+      "name": "RICHARD Jeanne",
+      "shortName": "RICHARD J.",
+      "familyName": "RICHARD",
+      "nat": "FRA",
+      "bib": 2,
+      "rank": 7,
+      "totalTime": 1990.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 7,
+      "penaltyLaps": 7,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE22104199701",
+      "name": "HEDSTROM Anna",
+      "shortName": "HEDSTROM A.",
+      "familyName": "HEDSTROM",
+      "nat": "SWE",
+      "bib": 7,
+      "rank": 8,
+      "totalTime": 1991.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE21301200301",
+      "name": "ANDERSSON Sara",
+      "shortName": "ANDERSSON S.",
+      "familyName": "ANDERSSON",
+      "nat": "SWE",
+      "bib": 16,
+      "rank": 9,
+      "totalTime": 2022.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE20312199801",
+      "name": "VINKLARKOVA Tereza",
+      "shortName": "VINKLARKOVA T.",
+      "familyName": "VINKLARKOVA",
+      "nat": "CZE",
+      "bib": 23,
+      "rank": 10,
+      "totalTime": 2024.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR20311200401",
+      "name": "YTTERHUS Guro",
+      "shortName": "YTTERHUS G.",
+      "familyName": "YTTERHUS",
+      "nat": "NOR",
+      "bib": 27,
+      "rank": 11,
+      "totalTime": 2027,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT23112200101",
+      "name": "ROTHSCHOPF Lea",
+      "shortName": "ROTHSCHOPF L.",
+      "familyName": "ROTHSCHOPF",
+      "nat": "AUT",
+      "bib": 21,
+      "rank": 12,
+      "totalTime": 2032.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE22109200701",
+      "name": "TANGLANDER Elsa",
+      "shortName": "TANGLANDER E.",
+      "familyName": "TANGLANDER",
+      "nat": "SWE",
+      "bib": 14,
+      "rank": 13,
+      "totalTime": 2034,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER21209199701",
+      "name": "SCHNEIDER Sophia",
+      "shortName": "SCHNEIDER S.",
+      "familyName": "SCHNEIDER",
+      "nat": "GER",
+      "bib": 22,
+      "rank": 14,
+      "totalTime": 2039.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE21406200701",
+      "name": "HAGG EVEBY Lydia",
+      "shortName": "HAGG EVEBY L.",
+      "familyName": "HAGG EVEBY",
+      "nat": "SWE",
+      "bib": 35,
+      "rank": 15,
+      "totalTime": 2047.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA22110200501",
+      "name": "GALMACE PAULIN Voldiya",
+      "shortName": "GALMACE PAULIN V.",
+      "familyName": "GALMACE PAULIN",
+      "nat": "FRA",
+      "bib": 8,
+      "rank": 16,
+      "totalTime": 2053.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 8,
+      "penaltyLaps": 8,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA21605200501",
+      "name": "FONTAINE Themice",
+      "shortName": "FONTAINE T.",
+      "familyName": "FONTAINE",
+      "nat": "FRA",
+      "bib": 13,
+      "rank": 17,
+      "totalTime": 2056.3,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR22612200601",
+      "name": "KVELVANE Julie",
+      "shortName": "KVELVANE J.",
+      "familyName": "KVELVANE",
+      "nat": "NOR",
+      "bib": 6,
+      "rank": 18,
+      "totalTime": 2057.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA20509200101",
+      "name": "LANGEL Coralie",
+      "shortName": "LANGEL C.",
+      "familyName": "LANGEL",
+      "nat": "SUI",
+      "bib": 25,
+      "rank": 19,
+      "totalTime": 2058.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA22907200401",
+      "name": "HENAFF Celia",
+      "shortName": "HENAFF C.",
+      "familyName": "HENAFF",
+      "nat": "FRA",
+      "bib": 12,
+      "rank": 20,
+      "totalTime": 2059.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER23003200101",
+      "name": "KASTL Selina Marie",
+      "shortName": "KASTL S.",
+      "familyName": "KASTL",
+      "nat": "GER",
+      "bib": 18,
+      "rank": 21,
+      "totalTime": 2063.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL20709200101",
+      "name": "GEMBICKA Daria",
+      "shortName": "GEMBICKA D.",
+      "familyName": "GEMBICKA",
+      "nat": "POL",
+      "bib": 33,
+      "rank": 22,
+      "totalTime": 2068,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE21702200601",
+      "name": "MIKOLASOVA Heda",
+      "shortName": "MIKOLASOVA H.",
+      "familyName": "MIKOLASOVA",
+      "nat": "CZE",
+      "bib": 29,
+      "rank": 23,
+      "totalTime": 2071,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTDEN22510200601",
+      "name": "ROENHEDE Leonora",
+      "shortName": "ROENHEDE L.",
+      "familyName": "ROENHEDE",
+      "nat": "DEN",
+      "bib": 20,
+      "rank": 24,
+      "totalTime": 2074.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA21802200601",
+      "name": "MARIOTTI CAVAGNET Nayeli",
+      "shortName": "MARIOTTI CAVAGNET N.",
+      "familyName": "MARIOTTI CAVAGNET",
+      "nat": "ITA",
+      "bib": 19,
+      "rank": 25,
+      "totalTime": 2076,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER21410200401",
+      "name": "NUSSBICKER Alina",
+      "shortName": "NUSSBICKER A.",
+      "familyName": "NUSSBICKER",
+      "nat": "GER",
+      "bib": 28,
+      "rank": 26,
+      "totalTime": 2083,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE22612200601",
+      "name": "PLECHACOVA Ilona",
+      "shortName": "PLECHACOVA I.",
+      "familyName": "PLECHACOVA",
+      "nat": "CZE",
+      "bib": 39,
+      "rank": 27,
+      "totalTime": 2089.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA21409200201",
+      "name": "ZINGERLE Linda",
+      "shortName": "ZINGERLE L.",
+      "familyName": "ZINGERLE",
+      "nat": "ITA",
+      "bib": 15,
+      "rank": 28,
+      "totalTime": 2096.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 8,
+      "penaltyLaps": 8,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSUI20601200501",
+      "name": "LAAGER Alessia",
+      "shortName": "LAAGER A.",
+      "familyName": "LAAGER",
+      "nat": "SUI",
+      "bib": 32,
+      "rank": 29,
+      "totalTime": 2104.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL22907199702",
+      "name": "CICHON Kamila",
+      "shortName": "CICHON K.",
+      "familyName": "CICHON",
+      "nat": "POL",
+      "bib": 26,
+      "rank": 30,
+      "totalTime": 2108.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR21908200101",
+      "name": "CHALYK Daryna",
+      "shortName": "CHALYK D.",
+      "familyName": "CHALYK",
+      "nat": "UKR",
+      "bib": 24,
+      "rank": 31,
+      "totalTime": 2116.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER20707200501",
+      "name": "PATZ Sophie",
+      "shortName": "PATZ S.",
+      "familyName": "PATZ",
+      "nat": "GER",
+      "bib": 41,
+      "rank": 32,
+      "totalTime": 2120.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA21212200301",
+      "name": "SCHOELZHORN Birgit",
+      "shortName": "SCHOELZHORN B.",
+      "familyName": "SCHOELZHORN",
+      "nat": "ITA",
+      "bib": 40,
+      "rank": 33,
+      "totalTime": 2127.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN21804200401",
+      "name": "SANDNAES Rebecca",
+      "shortName": "SANDNAES R.",
+      "familyName": "SANDNAES",
+      "nat": "FIN",
+      "bib": 38,
+      "rank": 34,
+      "totalTime": 2132.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR20608200501",
+      "name": "BRATHAGEN Agathe",
+      "shortName": "BRATHAGEN A.",
+      "familyName": "BRATHAGEN",
+      "nat": "NOR",
+      "bib": 31,
+      "rank": 35,
+      "totalTime": 2144.3,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTRUS22808198401",
+      "name": "KUZMINA Anastasiya",
+      "shortName": "KUZMINA A.",
+      "familyName": "KUZMINA",
+      "nat": "SVK",
+      "bib": 11,
+      "rank": 36,
+      "totalTime": 2147.3,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 8,
+      "penaltyLaps": 8,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTEST23107200501",
+      "name": "KALJUMAE Kretel",
+      "shortName": "KALJUMAE K.",
+      "familyName": "KALJUMAE",
+      "nat": "EST",
+      "bib": 43,
+      "rank": 37,
+      "totalTime": 2151,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER20105200001",
+      "name": "BRAUN Mareike",
+      "shortName": "BRAUN M.",
+      "familyName": "BRAUN",
+      "nat": "GER",
+      "bib": 30,
+      "rank": 38,
+      "totalTime": 2155.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT21310200501",
+      "name": "MILLINGER Anna",
+      "shortName": "MILLINGER A.",
+      "familyName": "MILLINGER",
+      "nat": "AUT",
+      "bib": 44,
+      "rank": 39,
+      "totalTime": 2173,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN22203200701",
+      "name": "KOSKI Hanni",
+      "shortName": "KOSKI H.",
+      "familyName": "KOSKI",
+      "nat": "FIN",
+      "bib": 34,
+      "rank": 40,
+      "totalTime": 2189.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA22002200401",
+      "name": "PLOSCH Astrid",
+      "shortName": "PLOSCH A.",
+      "familyName": "PLOSCH",
+      "nat": "ITA",
+      "bib": 45,
+      "rank": 41,
+      "totalTime": 2194.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT22903199801",
+      "name": "OBERTHALER Kristina",
+      "shortName": "OBERTHALER K.",
+      "familyName": "OBERTHALER",
+      "nat": "AUT",
+      "bib": 46,
+      "rank": 42,
+      "totalTime": 2200,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTBUL22711200701",
+      "name": "ADZHAMOVA Raya",
+      "shortName": "ADZHAMOVA R.",
+      "familyName": "ADZHAMOVA",
+      "nat": "BUL",
+      "bib": 58,
+      "rank": 43,
+      "totalTime": 2203.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR21401200601",
+      "name": "SHEIHAS Valeriia",
+      "shortName": "SHEIHAS V.",
+      "familyName": "SHEIHAS",
+      "nat": "UKR",
+      "bib": 49,
+      "rank": 44,
+      "totalTime": 2204.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER20602199201",
+      "name": "DE MAEYER Rieke",
+      "shortName": "DE MAEYER R.",
+      "familyName": "DE MAEYER",
+      "nat": "BEL",
+      "bib": 53,
+      "rank": 45,
+      "totalTime": 2230.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSVK20712200301",
+      "name": "PACEROVA Sara",
+      "shortName": "PACEROVA S.",
+      "familyName": "PACEROVA",
+      "nat": "SVK",
+      "bib": 37,
+      "rank": 46,
+      "totalTime": 2233.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTKAZ20409200201",
+      "name": "KRYUKOVA Arina",
+      "shortName": "KRYUKOVA A.",
+      "familyName": "KRYUKOVA",
+      "nat": "KAZ",
+      "bib": 56,
+      "rank": 47,
+      "totalTime": 2235.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL20501200301",
+      "name": "SKROBISZEWSKA Barbara",
+      "shortName": "SKROBISZEWSKA B.",
+      "familyName": "SKROBISZEWSKA",
+      "nat": "POL",
+      "bib": 51,
+      "rank": 48,
+      "totalTime": 2242.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSUI22702200301",
+      "name": "BERWERT Lara",
+      "shortName": "BERWERT L.",
+      "familyName": "BERWERT",
+      "nat": "SUI",
+      "bib": 57,
+      "rank": 49,
+      "totalTime": 2251.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR22103200701",
+      "name": "KHVOSTENKO Viktoriia",
+      "shortName": "KHVOSTENKO V.",
+      "familyName": "KHVOSTENKO",
+      "nat": "UKR",
+      "bib": 36,
+      "rank": 50,
+      "totalTime": 2252.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN20208200401",
+      "name": "RAINIO Lyydia",
+      "shortName": "RAINIO L.",
+      "familyName": "RAINIO",
+      "nat": "FIN",
+      "bib": 54,
+      "rank": 51,
+      "totalTime": 2254,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTKAZ20512200101",
+      "name": "TITIYEVSKAYA Kristina",
+      "shortName": "TITIYEVSKAYA K.",
+      "familyName": "TITIYEVSKAYA",
+      "nat": "KAZ",
+      "bib": 48,
+      "rank": 52,
+      "totalTime": 2257.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCAN20808200701",
+      "name": "CSONKA Flora",
+      "shortName": "CSONKA F.",
+      "familyName": "CSONKA",
+      "nat": "CAN",
+      "bib": 55,
+      "rank": 53,
+      "totalTime": 2308.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT21411200201",
+      "name": "PITZER Leonie",
+      "shortName": "PITZER L.",
+      "familyName": "PITZER",
+      "nat": "AUT",
+      "bib": 50,
+      "rank": 54,
+      "totalTime": 2330,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL21107200501",
+      "name": "SADOWNIK Zuzanna",
+      "shortName": "SADOWNIK Z.",
+      "familyName": "SADOWNIK",
+      "nat": "POL",
+      "bib": 47,
+      "rank": 10055,
+      "totalTime": null,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 0,
+      "phase": "waiting",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE20101200601",
+      "name": "MATEJKOVA Anna",
+      "shortName": "MATEJKOVA A.",
+      "familyName": "MATEJKOVA",
+      "nat": "CZE",
+      "bib": 52,
+      "rank": 10056,
+      "totalTime": null,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 0,
+      "phase": "waiting",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSLO20211200501",
+      "name": "HACE Kiara",
+      "shortName": "HACE K.",
+      "familyName": "HACE",
+      "nat": "SLO",
+      "bib": 59,
+      "rank": 10057,
+      "totalTime": null,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 0,
+      "phase": "waiting",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTEST22503200801",
+      "name": "KALDVEE Rosibel Marii",
+      "shortName": "KALDVEE R.",
+      "familyName": "KALDVEE",
+      "nat": "EST",
+      "bib": 60,
+      "rank": 10058,
+      "totalTime": null,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 0,
+      "phase": "waiting",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN21710200101",
+      "name": "KERANEN Noora Kaisa",
+      "shortName": "KERANEN N.",
+      "familyName": "KERANEN",
+      "nat": "FIN",
+      "bib": 10,
+      "rank": 10059,
+      "totalTime": null,
+      "behind": null,
+      "shooting": [],
+      "misses": 0,
+      "penaltyLaps": 0,
+      "progress": 0,
+      "phase": "waiting",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER22503200401",
+      "name": "GROTIAN Selina",
+      "shortName": "GROTIAN S.",
+      "familyName": "GROTIAN",
+      "nat": "GER",
+      "bib": 42,
+      "rank": 10060,
+      "totalTime": null,
+      "behind": null,
+      "shooting": [],
+      "misses": 0,
+      "penaltyLaps": 0,
+      "progress": 0,
+      "phase": "waiting",
+      "shootingStage": null
+    }
+  ],
+  "updatedAt": "2026-12-10T14:55:02.785Z",
+  "stale": true
+}

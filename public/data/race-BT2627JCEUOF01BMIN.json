@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627JCEUOF01BMIN",
+    "eventId": "BT2627JCEUOF01",
+    "title": "Brasov — Boys 12.5 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "hommes",
+    "venueId": "brasov",
+    "venueName": "Brasov",
+    "country": "Romania",
+    "startTime": "2027-02-16T08:00:00Z",
+    "state": "upcoming",
+    "km": 12.5,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Cheile Gradistei Biathlon Stadium"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.803Z",
+  "stale": true
+}

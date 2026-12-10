@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627JIBUCP02JWIN",
+    "eventId": "BT2627JIBUCP02",
+    "title": "Ridnaun-Val Ridanna — Junior Women 12.5 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "femmes",
+    "venueId": "ridnaun-val-ridanna",
+    "venueName": "Ridnaun-Val Ridanna",
+    "country": "Italy",
+    "startTime": "2027-02-04T09:30:00Z",
+    "state": "upcoming",
+    "km": 12.5,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Biathlonstadion Ridnaun"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.800Z",
+  "stale": true
+}

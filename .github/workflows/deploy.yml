@@ -1,0 +1,75 @@
+# Deploiement du site statique sur GitHub Pages.
+#
+# Un seul workflow fait tout :
+#   1. build : installe les dependances, fabrique le repli statique des donnees
+#      IBU (best effort), compile l'application, publie l'artefact Pages ;
+#   2. deploy : publie l'artefact sur GitHub Pages.
+#
+# Le cron toutes les 3 h rafraichit le snapshot : les donnees figees dans
+# public/data/ evoluent donc meme sans commit.
+
+name: Deploiement GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Toutes les 3 heures : rafraichit le repli statique des donnees.
+    - cron: '0 */3 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Un seul deploiement a la fois, sans annuler celui en cours : un snapshot
+# interrompu laisserait le site sur des donnees plus anciennes.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperation du depot
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependances
+        run: npm ci
+
+      # Le snapshot est un confort : si l'API IBU est indisponible, le site se
+      # construit quand meme et interroge le proxy en direct.
+      - name: Snapshot des donnees IBU
+        run: node scripts/snapshot.mjs --season=2627 --out=public/data
+        continue-on-error: true
+
+      - name: Build Vite
+        run: npm run build
+        env:
+          VITE_BASE: /biathlon-tracker/
+
+      - name: Artefact Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publication
+        id: deployment
+        uses: actions/deploy-pages@v4
