@@ -156,6 +156,11 @@ interface SceneProps {
 
 function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthlete }: SceneProps) {
   const sun = sunDirection;
+  const hidden = useMemo(() => {
+    if (typeof window === 'undefined') return new Set<string>();
+    const raw = new URLSearchParams(window.location.search).get('hide') ?? '';
+    return new Set(raw.split(',').map((value) => value.trim()).filter(Boolean));
+  }, []);
   return (
     <>
       <color attach="background" args={[palette.skyBottom]} />
@@ -192,12 +197,18 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
         color="#9db9da"
       />
 
+      {/* `?hide=batiments,arbres,tribunes,piste,pasdetir` : isolation d'un
+          element pour les captures de controle. */}
       <VenueTerrain geometry={geometry} palette={palette} />
-      <VenueBuildings geometry={geometry} palette={{ wall: palette.tree, roof: palette.snow }} />
-      <VenueTrees geometry={geometry} palette={palette} />
-      <VenueTrack geometry={geometry} palette={palette} />
-      <VenueRange geometry={geometry} palette={palette} athletes={athletes} />
-      <VenueStands geometry={geometry} palette={palette} />
+      {hidden.has('batiments') ? null : (
+        <VenueBuildings geometry={geometry} palette={{ wall: palette.tree, roof: palette.snow }} />
+      )}
+      {hidden.has('arbres') ? null : <VenueTrees geometry={geometry} palette={palette} />}
+      {hidden.has('piste') ? null : <VenueTrack geometry={geometry} palette={palette} />}
+      {hidden.has('pasdetir') ? null : (
+        <VenueRange geometry={geometry} palette={palette} athletes={athletes} />
+      )}
+      {hidden.has('tribunes') ? null : <VenueStands geometry={geometry} palette={palette} />}
       <VenueAthletes
         geometry={geometry}
         athletes={athletes}

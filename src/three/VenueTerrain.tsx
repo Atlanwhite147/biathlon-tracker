@@ -11,10 +11,9 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import type { VenueGeometry, VenuePalette } from '../data/types';
 import { fbm2D, hash2, smoothstep } from './noise';
-import { groundHeight } from './venue';
+import { groundHeight, terrainGrid } from './venue';
 
 /** Nombre de cellules du maillage visuel (la grille de donnees reste 64). */
-const RESOLUTION = 128;
 /** Rayon de la couronne de montagnes, en metres. */
 
 interface SceneData {
@@ -26,9 +25,7 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   // Le relief est dessine plus large que les donnees (x 1,75). Au-dela de
   // l'emprise, groundHeight renvoie la hauteur du bord : le terrain se
   // prolonge en plateau au lieu de s'arreter net sur une falaise.
-  const EXTENT = 1.75;
-  const size = geometry.heightfield.size * EXTENT;
-  const RES = Math.round(RESOLUTION * EXTENT);
+  const { size, res: RES } = terrainGrid(geometry);
   const seed = geometry.profile.seed;
   const step = size / RES;
   const half = size / 2;
@@ -40,10 +37,22 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   // hauteurs lisses sur la grille fine
   const stride = RES + 1;
   const grid = new Float32Array(stride * stride);
+  // Au-dela de l'emprise des donnees, groundHeight renvoie la hauteur du bord :
+  // le terrain se prolongerait en plaine rigoureusement plate. On ajoute une
+  // ondulation douce, nulle au bord des donnees et croissante vers l'exterieur.
+  const dataHalf = geometry.heightfield.size / 2;
+  const relief = (x: number, z: number, y: number): number => {
+    const outside = Math.max(Math.abs(x), Math.abs(z)) - dataHalf;
+    if (outside <= 0) return y;
+    const t = Math.min(1, outside / 700);
+    const wave = Math.sin(x * 0.0021) * Math.cos(z * 0.0018) + 0.45 * Math.sin(x * 0.0047 + z * 0.0039);
+    return y + wave * 34 * t * t;
+  };
   for (let j = 0; j <= RES; j++) {
     const z = -half + j * step;
     for (let i = 0; i <= RES; i++) {
-      grid[j * stride + i] = groundHeight(geometry, -half + i * step, z);
+      const x = -half + i * step;
+      grid[j * stride + i] = relief(x, z, groundHeight(geometry, x, z));
     }
   }
 

@@ -18,7 +18,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { VenueGeometry, VenuePalette } from '../data/types';
 import { hash2, makeRng } from './noise';
-import { TRACK_LIFT, groundHeight, trackLength } from './venue';
+import { TRACK_LIFT, terrainSurfaceHeight, trackLength } from './venue';
 import { labelTexture } from './venueKit';
 
 /** Demi-largeur du ruban : 7 m au total, largeur d'une piste de biathlon. */
@@ -174,8 +174,8 @@ function buildRibbonGeometry(geometry: VenueGeometry, strips: Strip[]): THREE.Bu
       const lz = current[2] + pz * (strip.offset + strip.halfWidth);
       const rx = current[0] + px * (strip.offset - strip.halfWidth);
       const rz = current[2] + pz * (strip.offset - strip.halfWidth);
-      const ly = Math.max(groundHeight(geometry, lx, lz), current[1]) + strip.lift;
-      const ry = Math.max(groundHeight(geometry, rx, rz), current[1]) + strip.lift;
+      const ly = Math.max(terrainSurfaceHeight(geometry, lx, lz), current[1]) + strip.lift;
+      const ry = Math.max(terrainSurfaceHeight(geometry, rx, rz), current[1]) + strip.lift;
 
       // section suivante : sa normale propre, sinon le ruban se tord
       const nextPoint = track[(i + 1) % n];
@@ -188,8 +188,8 @@ function buildRibbonGeometry(geometry: VenueGeometry, strips: Strip[]): THREE.Bu
       const nlz = nextPoint[2] + npz * (strip.offset + strip.halfWidth);
       const nrx = nextPoint[0] + npx * (strip.offset - strip.halfWidth);
       const nrz = nextPoint[2] + npz * (strip.offset - strip.halfWidth);
-      const nly = Math.max(groundHeight(geometry, nlx, nlz), nextPoint[1]) + strip.lift;
-      const nry = Math.max(groundHeight(geometry, nrx, nrz), nextPoint[1]) + strip.lift;
+      const nly = Math.max(terrainSurfaceHeight(geometry, nlx, nlz), nextPoint[1]) + strip.lift;
+      const nry = Math.max(terrainSurfaceHeight(geometry, nrx, nrz), nextPoint[1]) + strip.lift;
 
       const v0 = dist[i] / GROOM_PERIOD;
       const v1 = (dist[i + 1] || dist[i] + 1) / GROOM_PERIOD;
@@ -269,8 +269,8 @@ function sampleAtDistance(
   const pz = -tx;
 
   // hauteur du ruban au centre : moyenne des deux bords (comme le quad)
-  const ly = Math.max(groundHeight(geometry, x + px * HALF_WIDTH, z + pz * HALF_WIDTH), y) + TRACK_LIFT;
-  const ry = Math.max(groundHeight(geometry, x - px * HALF_WIDTH, z - pz * HALF_WIDTH), y) + TRACK_LIFT;
+  const ly = Math.max(terrainSurfaceHeight(geometry, x + px * HALF_WIDTH, z + pz * HALF_WIDTH), y) + TRACK_LIFT;
+  const ry = Math.max(terrainSurfaceHeight(geometry, x - px * HALF_WIDTH, z - pz * HALF_WIDTH), y) + TRACK_LIFT;
 
   return { x, y: (ly + ry) / 2 + 0.035, z, px, pz };
 }
@@ -350,7 +350,7 @@ function buildFlags(geometry: VenueGeometry, palette: VenuePalette): FlagData {
     for (const side of [-1, 1]) {
       const x = current[0] + px * side * (HALF_WIDTH + 1.15);
       const z = current[2] + pz * side * (HALF_WIDTH + 1.15);
-      const y = groundHeight(geometry, x, z) + TRACK_LIFT;
+      const y = terrainSurfaceHeight(geometry, x, z) + TRACK_LIFT;
       const roll = rng.next();
       const color = roll < 0.42 ? accent : roll < 0.82 ? white : dark;
       entries.push({ x, y, z, yaw, color });
@@ -455,7 +455,7 @@ export default function VenueTrack({ geometry, palette }: Props) {
   return (
     <group>
       {/* ruban : surface damassee, nettement plus claire que la neige */}
-      <mesh geometry={surface} receiveShadow renderOrder={0}>
+      <mesh geometry={surface} receiveShadow renderOrder={2}>
         <meshStandardMaterial
           vertexColors
           map={damage ?? undefined}
@@ -465,33 +465,33 @@ export default function VenueTrack({ geometry, palette }: Props) {
           emissive="#cfe4f5"
           emissiveIntensity={0.42}
           polygonOffset
-          polygonOffsetFactor={-1}
-          polygonOffsetUnits={-2}
+          polygonOffsetFactor={-4}
+          polygonOffsetUnits={-8}
         />
       </mesh>
 
       {/* liserés sombres de bord et traces de fartage */}
-      <mesh geometry={details} receiveShadow renderOrder={1}>
+      <mesh geometry={details} receiveShadow renderOrder={3}>
         <meshStandardMaterial
           vertexColors
           roughness={0.9}
           metalness={0}
           polygonOffset
-          polygonOffsetFactor={-2}
-          polygonOffsetUnits={-4}
+          polygonOffsetFactor={-6}
+          polygonOffsetUnits={-12}
         />
       </mesh>
 
       {/* ligne centrale : matiere non soumise au brouillard, elle reste vive */}
-      <mesh geometry={centerline} renderOrder={3}>
+      <mesh geometry={centerline} renderOrder={4}>
         <meshBasicMaterial
           color={CENTER_COLOR}
           toneMapped={false}
           fog={false}
           side={THREE.DoubleSide}
           polygonOffset
-          polygonOffsetFactor={-4}
-          polygonOffsetUnits={-8}
+          polygonOffsetFactor={-8}
+          polygonOffsetUnits={-16}
         />
       </mesh>
 

@@ -193,12 +193,20 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
     const position = geo.attributes.position as THREE.BufferAttribute;
     const cos = Math.cos(line.facing);
     const sin = Math.sin(line.facing);
+    const cols = 30 + 1;
+    const rows = 18 + 1;
     for (let i = 0; i < position.count; i += 1) {
       const lx = position.getX(i);
       const lz = position.getZ(i);
       const wx = line.x + lx * cos + lz * sin;
       const wz = line.z - lx * sin + lz * cos;
-      position.setY(i, groundHeight(geometry, wx, wz) - rangeY + 0.18);
+      // Le pourtour est pose EXACTEMENT sur le terrain : la dalle se fond dans
+      // la neige au lieu de former une marche tout autour. Seul l'interieur
+      // est legerement sureleve pour rester au-dessus des facettes.
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const border = col === 0 || row === 0 || col === cols - 1 || row === rows - 1;
+      position.setY(i, groundHeight(geometry, wx, wz) - rangeY + (border ? 0.02 : 0.14));
     }
     geo.computeVertexNormals();
     geo.computeBoundingSphere();

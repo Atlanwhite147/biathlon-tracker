@@ -27,7 +27,7 @@ export const WORLD_SIZE = 1400;
 /** Largeur de la piste damassee, en metres. */
 export const TRACK_WIDTH = 7.2;
 /** Surélévation du ruban de piste au-dessus du terrain, en metres. */
-export const TRACK_LIFT = 0.32;
+export const TRACK_LIFT = 0.45;
 /** Nombre de pas de tir (etages) : un par entree de shootingLines. */
 export const SHOOTING_STAGES = 4;
 /** Nombre de couloirs du pas de tir. */
@@ -501,6 +501,39 @@ function sampleField(field: { samples: number; size: number; heights: number[] }
 /** Hauteur du terrain en un point du monde (utilisee par la scene pour poser les objets). */
 export function groundHeight(geometry: VenueGeometry, x: number, z: number): number {
   return sampleField(geometry.heightfield, x, z);
+}
+
+/** Le terrain est dessine plus large que les donnees de relief. */
+export const TERRAIN_EXTENT = 1.75;
+
+/** Maillage du terrain : meme decoupage que VenueTerrain, pour rester cale. */
+export function terrainGrid(geometry: VenueGeometry): { size: number; res: number; step: number } {
+  const res = Math.round(geometry.heightfield.samples * TERRAIN_EXTENT);
+  const size = geometry.heightfield.size * TERRAIN_EXTENT;
+  return { size, res, step: size / res };
+}
+
+/**
+ * Hauteur de la surface REELLEMENT affichee : le terrain est un maillage
+ * triangulaire, et entre deux sommets sa surface passe au-dessus de la
+ * hauteur bilineaire. Poser le ruban de piste sur la seule hauteur bilineaire
+ * le fait donc passer sous le terrain dans les virages. On prend le maximum
+ * des quatre coins de la maille : le ruban ne peut plus etre recouvert.
+ */
+export function terrainSurfaceHeight(geometry: VenueGeometry, x: number, z: number): number {
+  const { size, step } = terrainGrid(geometry);
+  const half = size / 2;
+  const gi = Math.floor((x + half) / step);
+  const gj = Math.floor((z + half) / step);
+  let best = sampleField(geometry.heightfield, x, z);
+  for (let dj = 0; dj <= 1; dj += 1) {
+    for (let di = 0; di <= 1; di += 1) {
+      const px = (gi + di) * step - half;
+      const pz = (gj + dj) * step - half;
+      best = Math.max(best, sampleField(geometry.heightfield, px, pz));
+    }
+  }
+  return best;
 }
 
 /** Distance au trace (en metres), pour ecarter arbres et decors de la piste. */

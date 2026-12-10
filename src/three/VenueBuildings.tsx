@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VenueGeometry } from '../data/types';
-import { groundHeight } from './venue';
+import { distanceToTrack, groundHeight } from './venue';
 
 export interface BuildingsPalette {
   wall: string;
@@ -47,6 +47,9 @@ export default function VenueBuildings({
       cx /= points.length;
       cz /= points.length;
       if (Math.abs(cx) > half || Math.abs(cz) > half) continue;
+      // Un batiment traverse par la piste se voit comme une faute de rendu :
+      // la piste entre dans le mur et ressort de l'autre cote. On l'ecarte.
+      if (distanceToTrack(geometry, cx, cz) < 15) continue;
       if (!Number.isFinite(minY)) minY = 0;
 
       const shape = new THREE.Shape();
@@ -59,16 +62,19 @@ export default function VenueBuildings({
       shape.closePath();
 
       const height = Math.max(3, Math.min(22, building.height));
+      // Fondation : le batiment descend de 3,5 m sous le point bas de son
+      // emprise, et sa hauteur visible reste `height` AU-DESSUS du sol. Avant,
+      // la hauteur totale valait `height` et le batiment etait enterre : il ne
+      // restait qu'un aplat sombre a la surface de la neige.
+      const SINK = 3.5;
       const extruded = new THREE.ExtrudeGeometry(shape, {
-        depth: height,
+        depth: height + SINK,
         bevelEnabled: false,
         curveSegments: 1,
       });
       // Le plan du Shape est XY : on le couche sur le sol (XZ) puis on le pose.
       extruded.rotateX(-Math.PI / 2);
-      // Enfonce d'un metre : un batiment pose pile sur le terrain scintille
-      // avec lui sur les pentes.
-      extruded.translate(cx, minY - 3.0, cz);
+      extruded.translate(cx, minY - SINK, cz);
       pieces.push(extruded);
     }
 
@@ -78,16 +84,31 @@ export default function VenueBuildings({
     if (geometryMerged) {
       geometryMerged.computeVertexNormals();
       geometryMerged.computeBoundingSphere();
+      // Toits clairs, murs sombres. Sans cela tout le batiment prend la
+      // couleur des murs et, vu de dessus, il se lit comme une plaque noire
+      // posee sur la neige.
+      const position = geometryMerged.attributes.position;
+      const normal = geometryMerged.attributes.normal;
+      const colors = new Float32Array(position.count * 3);
+      const wall = new THREE.Color(palette.wall).lerp(new THREE.Color('#ffffff'), 0.22);
+      const roof = new THREE.Color(palette.roof).lerp(new THREE.Color('#8fa2b6'), 0.42);
+      for (let i = 0; i < position.count; i += 1) {
+        const tone = normal.getY(i) > 0.55 ? roof : wall;
+        colors[i * 3] = tone.r;
+        colors[i * 3 + 1] = tone.g;
+        colors[i * 3 + 2] = tone.b;
+      }
+      geometryMerged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     }
     return geometryMerged;
-  }, [geometry]);
+  }, [geometry, palette.wall, palette.roof]);
 
   if (!merged) return null;
 
   return (
     <mesh geometry={merged} receiveShadow castShadow>
       <meshStandardMaterial
-        color={palette.wall}
+        vertexColors
         roughness={0.85}
         metalness={0.02}
         flatShading

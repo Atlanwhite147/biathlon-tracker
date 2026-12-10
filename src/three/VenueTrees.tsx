@@ -71,7 +71,7 @@ function buildTrees(geometry: VenueGeometry): Tree[] {
 
       const y = groundHeight(geometry, x, z);
       if (y > treeLine) continue;
-      if (distanceToTrack(geometry, x, z) < 12) continue;
+      if (distanceToTrack(geometry, x, z) < 17) continue;
 
       const eps = 7;
       const dx = groundHeight(geometry, x + eps, z) - groundHeight(geometry, x - eps, z);
