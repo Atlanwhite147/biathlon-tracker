@@ -66,6 +66,13 @@ export function StartList({
                 </td>
                 <td className="cell-name">
                   <span className="athlete-static">{athlete.name}</span>
+                  {athlete.legs && athlete.legs.length > 0 ? (
+                    <span className="startlist-legs">
+                      {athlete.legs
+                        .map((leg) => `${leg.leg}. ${leg.name}`)
+                        .join(' · ')}
+                    </span>
+                  ) : null}
                 </td>
                 <td className="cell-nat">
                   <span className="nat-code">{athlete.nat}</span>

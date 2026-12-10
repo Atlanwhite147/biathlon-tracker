@@ -24,8 +24,12 @@ export interface Filters {
   query: string;
 }
 
+/**
+ * Vue par defaut : la Coupe du monde. C'est le circuit que suit l'utilisateur
+ * au quotidien ; les autres niveaux restent a un clic dans la barre de filtres.
+ */
 export const DEFAULT_FILTERS: Filters = {
-  level: 'all',
+  level: 'worldcup',
   gender: 'all',
   state: 'all',
   query: '',

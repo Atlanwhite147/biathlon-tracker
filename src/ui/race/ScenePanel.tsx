@@ -1,7 +1,10 @@
 /** Panneau 3D : cadrage, plein ecran et nom de l'athlete survole. */
-import { Suspense, useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import type { AthleteState, VenueProfile } from '../../data/types';
 import VenueScene from '../../three/VenueSceneLazy';
+// La mini-carte importe le generateur de geometrie (et donc three.js) :
+// on la charge paresseusement pour ne pas alourdir le bundle du calendrier.
+const VenueMinimap = lazy(() => import('../../three/VenueMinimap'));
 import { useBodyLock, useEscape } from '../hooks';
 import { LiveDot } from '../components/common';
 
@@ -114,6 +117,19 @@ export function ScenePanel({
             </p>
           </div>
         )}
+        {venue ? (
+          <div className="scene__minimap">
+            <Suspense fallback={null}>
+              <VenueMinimap
+                venue={venue}
+                athletes={athletes}
+                selectedAthleteId={selected?.ibuId ?? null}
+                onSelectAthlete={onSelectAthlete}
+                height={132}
+              />
+            </Suspense>
+          </div>
+        ) : null}
       </div>
 
       <div className="scene__foot">

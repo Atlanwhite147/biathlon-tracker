@@ -1,8 +1,8 @@
 /** Ecran Calendrier : direct, prochain depart, filtres et mois depliables. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SeasonData } from '../season';
 import { liveRaces, nextRace } from '../season';
-import { formatMonthTitle, monthKey } from '../format';
+import { LEVEL_LABELS, formatMonthTitle, monthKey } from '../format';
 import { useNow } from '../hooks';
 import { DEFAULT_FILTERS, filterSeason, filtersActive } from './filtering';
 import type { FilteredEvent, Filters } from './filtering';
@@ -36,15 +36,58 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
   const now = useNow(30_000);
 
   const filtered = useMemo(() => filterSeason(season, filters, now), [season, filters, now]);
-  const next = useMemo(() => nextRace(season, now), [season, now]);
   const live = useMemo(() => liveRaces(season, now), [season, now]);
+
+  // Le prochain depart suit le perimetre affiche : en vue par defaut (Coupe du
+  // monde), on ne propose pas une course de juniors.
+  const next = useMemo(() => {
+    const upcoming = filtered
+      .flatMap((item) => item.races)
+      .filter((race) => race.state !== 'finished' && race.start > now)
+      .sort((a, b) => a.start - b.start);
+    return upcoming[0] ?? nextRace(season, now);
+  }, [filtered, season, now]);
+
+  /**
+   * Evenement sur lequel se poser a l'ouverture : celui qui se deroule
+   * aujourd'hui, sinon le prochain rendez-vous du perimetre affiche.
+   */
+  const focusEvent = useMemo(() => {
+    const withRaces = filtered.filter((item) => item.races.length > 0);
+    const current = withRaces.find(({ event }) => {
+      const start = Date.parse(event.StartDate);
+      const end = Date.parse(event.EndDate);
+      return Number.isFinite(start) && Number.isFinite(end) && start <= now && now <= end + 12 * 3600_000;
+    });
+    if (current) return current.event.EventId;
+    let best: { id: string; start: number } | null = null;
+    for (const item of withRaces) {
+      for (const race of item.races) {
+        if (race.start <= now) continue;
+        if (!best || race.start < best.start) best = { id: item.event.EventId, start: race.start };
+      }
+    }
+    return best?.id ?? null;
+  }, [filtered, now]);
+
+  // Amene une seule fois la vue sur l'evenement en cours / suivant.
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (scrolled.current || !focusEvent || filtered.length === 0) return;
+    const target = document.getElementById(`event-${focusEvent}`);
+    if (!target) return;
+    scrolled.current = true;
+    const top = target.getBoundingClientRect().top + window.scrollY - 120;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  }, [focusEvent, filtered.length]);
 
   const autoExpanded = useMemo(() => {
     const ids = new Set<string>();
     if (next) ids.add(next.event.EventId);
+    if (focusEvent) ids.add(focusEvent);
     for (const entry of live) ids.add(entry.event.EventId);
     return ids;
-  }, [next, live]);
+  }, [next, live, focusEvent]);
 
   const filteredActive = filtersActive(filters);
 
@@ -68,6 +111,14 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
     }
     return groups;
   }, [filtered]);
+
+  const focusEntry = filtered.find((item) => item.event.EventId === focusEvent) ?? null;
+  const focusEventCity = focusEntry
+    ? focusEntry.event.ShortDescription || focusEntry.event.Organizer
+    : '';
+  const focusEventIsCurrent = focusEntry
+    ? Date.parse(focusEntry.event.StartDate) <= now
+    : false;
 
   const raceCount = filtered.reduce((total, item) => total + item.races.length, 0);
   const totalRaceCount = useMemo(
@@ -133,6 +184,23 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
 
           <FilterBar filters={filters} onChange={setFilters} summary={summary} />
 
+          {filters.level !== 'all' && focusEvent ? (
+            <p className="calendar__focus">
+              <span className="calendar__focus-tag">{LEVEL_LABELS[filters.level]}</span>
+              <span className="calendar__focus-text">
+                {focusEventIsCurrent ? 'En cours en ce moment' : 'Prochain rendez-vous'} :{' '}
+                <strong>{focusEventCity}</strong>
+              </span>
+              <button
+                type="button"
+                className="calendar__focus-action"
+                onClick={() => setFilters({ ...filters, level: 'all' })}
+              >
+                Voir tout le calendrier
+              </button>
+            </p>
+          ) : null}
+
           {filtered.length === 0 ? (
             <EmptyState title="Aucune épreuve ne correspond à ces filtres." tone="warn">
               <p>
@@ -168,7 +236,9 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
                         races={races}
                         expanded={isExpanded(event.EventId)}
                         onToggle={() => toggle(event.EventId)}
-                        isNext={next?.event.EventId === event.EventId}
+                        isNext={
+                          next?.event.EventId === event.EventId || focusEvent === event.EventId
+                        }
                         hasLive={races.some((race) => race.state === 'live')}
                       />
                     ))}

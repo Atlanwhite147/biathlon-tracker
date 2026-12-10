@@ -559,7 +559,15 @@ function normalizeProfile(profile: VenueProfile): VenueProfile {
  * lisse du trace), puis on relit la hauteur du trace directement sur la grille
  * finale. Le ruban 3D echantillonne la meme triangulation : il ne flotte pas.
  */
-export function buildVenue(profile: VenueProfile): VenueGeometry {
+export function buildVenue(profile: VenueProfile, real?: RealVenueLike | null): VenueGeometry {
+  if (real) {
+    const built = buildRealVenue(profile, real);
+    if (built) return built;
+  }
+  return buildProceduralVenue(profile);
+}
+
+function buildProceduralVenue(profile: VenueProfile): VenueGeometry {
   const site = normalizeProfile(profile);
   const seed = site.seed >>> 0;
   const bearing = site.rangeBearing;
@@ -656,4 +664,267 @@ export function trackLength(geometry: VenueGeometry): number {
 /** Limite des arbres, en metres au-dessus du parvis (utile a la vegetation). */
 export function treeLineFor(profile: VenueProfile): number {
   return TERRAIN_TREE_LINE[profile.terrain] ?? 900;
+}
+
+/* ------------------------------------------------------------------ */
+/* Site reel : relief et pistes issus du terrain et d'OpenStreetMap    */
+/* ------------------------------------------------------------------ */
+
+/** Forme attendue de la geometrie reelle (voir src/lib/venueData.ts). */
+export interface RealVenueLike {
+  half: number;
+  grid: number;
+  tracks: Array<{ points: Array<[number, number]>; kind: string }>;
+  buildings: Array<{ points: Array<[number, number]>; height: number }>;
+  stadium: { x: number; z: number } | null;
+  elevation: { min: number; max: number; heights: ArrayLike<number> };
+}
+
+/** Moyenne 3x3 : adoucit les marches du modele numerique de terrain. */
+function smoothGrid(values: number[], samples: number): number[] {
+  const out = new Array<number>(values.length);
+  for (let j = 0; j < samples; j++) {
+    for (let i = 0; i < samples; i++) {
+      let sum = 0;
+      let count = 0;
+      for (let dj = -1; dj <= 1; dj++) {
+        const jj = j + dj;
+        if (jj < 0 || jj >= samples) continue;
+        for (let di = -1; di <= 1; di++) {
+          const ii = i + di;
+          if (ii < 0 || ii >= samples) continue;
+          sum += values[jj * samples + ii];
+          count += 1;
+        }
+      }
+      out[j * samples + i] = sum / count;
+    }
+  }
+  return out;
+}
+
+/** Lissage circulaire d'une serie (hauteurs du trace le long de la boucle). */
+function smoothLoop(values: number[], radius: number): number[] {
+  const n = values.length;
+  if (n === 0) return values;
+  const out = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let count = 0;
+    for (let k = -radius; k <= radius; k++) {
+      sum += values[(i + k + n * 4) % n];
+      count += 1;
+    }
+    out[i] = sum / count;
+  }
+  return out;
+}
+
+/**
+ * Assemble les pistes reelles en une boucle de course.
+ * Meme logique que `raceLoop` cote chargement, dupliquee ici pour que la scene
+ * reste utilisable sans passer par le chargeur (tests, apercus).
+ */
+function assembleLoop(tracks: RealVenueLike['tracks']): Array<[number, number]> {
+  const segments = tracks
+    .filter((track) => track.points.length >= 2)
+    .map((track) => ({ points: track.points.slice(), length: polylineLength(track.points.map(([x, z]) => ({ x, z }))) }))
+    .sort((a, b) => b.length - a.length);
+  if (segments.length === 0) return [];
+  // Point de depart : la piste la plus proche de 3 km et au plus 4,2 km. Un
+  // tour de Coupe du monde ne fait pas 6 km ; demarrer sur une boucle de 6 km
+  // produirait une piste qui n'existe pas.
+  const startIndex = (() => {
+    let best = -1;
+    let bestScore = Infinity;
+    for (let i = 0; i < segments.length; i++) {
+      const length = segments[i].length;
+      if (length < 800 || length > 4200) continue;
+      const score = Math.abs(length - 3000);
+      if (score < bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    return best === -1 ? 0 : best;
+  })();
+  const first = segments.splice(startIndex, 1)[0];
+  if (!first) return [];
+
+  let loop = first.points.slice();
+  const used = new Set<number>([0]);
+  const start = loop[0];
+  let total = first.length;
+  for (let guard = 0; guard < 24; guard++) {
+    const end = loop[loop.length - 1];
+    if (Math.hypot(end[0] - start[0], end[1] - start[1]) < 220 && loop.length > 40) break;
+    // Un tour de Coupe du monde fait 2 a 4 km : au-dela, on garde la boucle
+    // deja assemblee plutot que d'enchainer tout le reseau de pistes du site.
+    if (total > 4800) break;
+    let bestIndex = -1;
+    let bestReversed = false;
+    let bestDistance = 260;
+    for (let i = 0; i < segments.length; i++) {
+      if (used.has(i)) continue;
+      const points = segments[i].points;
+      const head = points[0];
+      const tail = points[points.length - 1];
+      const dHead = Math.hypot(head[0] - end[0], head[1] - end[1]);
+      const dTail = Math.hypot(tail[0] - end[0], tail[1] - end[1]);
+      if (dHead < bestDistance) {
+        bestDistance = dHead;
+        bestIndex = i;
+        bestReversed = false;
+      }
+      if (dTail < bestDistance) {
+        bestDistance = dTail;
+        bestIndex = i;
+        bestReversed = true;
+      }
+    }
+    if (bestIndex === -1) break;
+    used.add(bestIndex);
+    const next = bestReversed ? segments[bestIndex].points.slice().reverse() : segments[bestIndex].points;
+    loop = loop.concat(next.slice(1));
+    total += segments[bestIndex].length;
+  }
+  return loop;
+}
+
+/** Construit la geometrie d'un site a partir du relief et des pistes reels. */
+function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeometry | null {
+  const site = normalizeProfile(profile);
+  const samples = Math.max(16, Math.round(real.grid));
+  const size = real.half * 2;
+  if (!Number.isFinite(size) || size <= 0) return null;
+
+  const raw: number[] = new Array(samples * samples);
+  for (let i = 0; i < raw.length; i++) {
+    const value = Number(real.elevation.heights[i]);
+    raw[i] = Number.isFinite(value) ? value : 0;
+  }
+  const field = smoothGrid(raw, samples);
+
+  // 1. boucle de course a partir des pistes OSM (coordonnees locales -> monde)
+  const loop = assembleLoop(real.tracks);
+  if (loop.length < 8) return null;
+  const local: Vec2[] = loop.map(([x, z]) => ({ x: x - real.half, z: z - real.half }));
+  const resampled = resampleClosed(local, TRACK_SAMPLES);
+
+  // 2. hauteurs du trace, lissees pour eviter les dents de scie du relief
+  const grid = { size, samples, heights: field };
+  const sampled = resampled.map((p) => sampleField(grid, p.x, p.z));
+  const heights = smoothLoop(sampled, 9);
+
+  // 3. le terrain est encastre sous la piste (corridor), comme en procedural
+  const flat = field.slice();
+  for (let j = 0; j < samples; j++) {
+    const z = -size / 2 + (j * size) / (samples - 1);
+    for (let i = 0; i < samples; i++) {
+      const x = -size / 2 + (i * size) / (samples - 1);
+      const near = nearestTrack(resampled, heights, x, z);
+      if (near.distance < 34) {
+        const blend = 1 - smoothstep(6, 34, near.distance);
+        flat[j * samples + i] = lerp(flat[j * samples + i], near.height, blend);
+      }
+    }
+  }
+
+  // 4. ancrage du stade : le pas de tir est SUR le trace, pas au village.
+  // On part du stade OSM quand il existe, mais si le trace en est eloigne
+  // (cas des stades mal cartographies) on se rabat sur le point du trace le
+  // plus proche de son centre de gravite.
+  const osmStadium = real.stadium
+    ? { x: real.stadium.x - real.half, z: real.stadium.z - real.half }
+    : null;
+  const trackCenter = centroid(resampled);
+  const reference = osmStadium ?? trackCenter;
+  let stadiumPoint = reference;
+  let bestDistance = Infinity;
+  for (const point of resampled) {
+    const distance = Math.hypot(point.x - reference.x, point.z - reference.z);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      stadiumPoint = point;
+    }
+  }
+  if (bestDistance > 400) {
+    bestDistance = Infinity;
+    for (const point of resampled) {
+      const distance = Math.hypot(point.x - trackCenter.x, point.z - trackCenter.z);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        stadiumPoint = point;
+      }
+    }
+  }
+
+  // 5. origine verticale : le parvis du stade est a Y = 0
+  const base = sampleField({ size, samples, heights: flat }, stadiumPoint.x, stadiumPoint.z);
+  for (let i = 0; i < flat.length; i++) flat[i] -= base;
+
+  const heightfield = { size, samples, heights: flat };
+  const track: Array<[number, number, number]> = resampled.map((p) => [
+    p.x,
+    sampleField(heightfield, p.x, p.z),
+    p.z,
+  ]);
+
+  // 5. pas de tir et tribunes, autour du stade reel
+  const bearing = site.rangeBearing;
+  const shootingLines = Array.from({ length: SHOOTING_STAGES }, (_, stage) => ({
+    stage,
+    x: stadiumPoint.x,
+    z: stadiumPoint.z,
+    facing: Math.PI - bearing * DEG,
+  }));
+
+  const standCount = Math.max(2, site.stands);
+  const theta = Math.PI - bearing * DEG;
+  const grandstands = Array.from({ length: standCount }, (_, index) => {
+    const spacing = 48;
+    const localX = (index - (standCount - 1) / 2) * spacing;
+    const localZ = -70 - (index % 2) * 4;
+    const world = rotateToWorld({ x: localX, z: localZ }, theta);
+    return {
+      x: stadiumPoint.x + world.x,
+      z: stadiumPoint.z + world.z,
+      width: standCount === 1 ? 62 : 42,
+      depth: 15,
+      height: 9 + (index % 2) * 2.5,
+      rotation: theta,
+    };
+  });
+
+  return {
+    profile: site,
+    track,
+    stadium: { x: stadiumPoint.x, z: stadiumPoint.z, rangeBearing: bearing },
+    shootingLines,
+    grandstands,
+    heightfield,
+    real: {
+      buildings: real.buildings.map((building) => ({
+        points: building.points.map(([x, z]) => [x - real.half, z - real.half] as [number, number]),
+        height: building.height,
+      })),
+      tracks: real.tracks.map((item) => ({
+        kind: item.kind,
+        points: item.points.map(([x, z]) => [x - real.half, z - real.half] as [number, number]),
+      })),
+      elevationMin: real.elevation.min - base,
+      elevationMax: real.elevation.max - base,
+    },
+  };
+}
+
+/** Centre du trace (moyenne des points). */
+function centroid(points: Vec2[]): Vec2 {
+  let x = 0;
+  let z = 0;
+  for (const point of points) {
+    x += point.x;
+    z += point.z;
+  }
+  return { x: x / points.length, z: z / points.length };
 }

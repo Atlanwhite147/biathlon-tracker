@@ -1,6 +1,8 @@
 /** Ecran Course : en-tete, scene 3D, chronometrage et tirs en direct. */
 import { useMemo, useState } from 'react';
 import { useLiveRace } from '../../lib/useLive';
+import { buildReplay } from '../../lib/replay';
+import type { ReplayFrame, ReplayMode } from '../../lib/replay';
 import { useDocumentTitle } from '../hooks';
 import { formatDateTimeLong, formatTimeWithSeconds } from '../format';
 import { HashLink } from '../router';
@@ -12,6 +14,7 @@ import type { SceneFocus } from './ScenePanel';
 import { TimingTable } from './TimingTable';
 import { StartList } from './StartList';
 import { ShootingFeed } from './ShootingFeed';
+import { ReplayPanel } from './ReplayPanel';
 
 export function RaceScreen({ raceId }: { raceId: string }) {
   const [attempt, setAttempt] = useState(0);
@@ -29,11 +32,20 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const [focus, setFocus] = useState<SceneFocus>('overview');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const [view, setView] = useState<'live' | 'replay'>('live');
+  const [replayMode, setReplayMode] = useState<ReplayMode>('continuous');
+  const [replayFrame, setReplayFrame] = useState<ReplayFrame | null>(null);
 
   const venueId = snapshot?.race.venueId ?? null;
   const venue = useMemo(() => (venueId ? venueOrNull(venueId) : null), [venueId]);
 
-  const athletes = snapshot?.athletes ?? [];
+  // La reconstitution n'a de sens qu'avec des resultats : le moteur renvoie
+  // null tant qu'il n'y a pas deux athletes classes.
+  const replay = useMemo(() => (snapshot ? buildReplay(snapshot) : null), [snapshot]);
+  const canReplay = replay !== null;
+  const liveAthletes = snapshot?.athletes ?? [];
+  const athletes =
+    view === 'replay' && replayFrame !== null ? replayFrame.athletes : liveAthletes;
   const selected = athletes.find((athlete) => athlete.ibuId === selectedId) ?? null;
   const hovered = athletes.find((athlete) => athlete.ibuId === hoverId) ?? null;
 
@@ -148,6 +160,42 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
         </p>
       ) : null}
 
+      {canReplay ? (
+        <div className="race-view" role="group" aria-label="Mode d'affichage de la course">
+          <button
+            type="button"
+            className={view === 'live' ? 'race-view__btn is-active' : 'race-view__btn'}
+            aria-pressed={view === 'live'}
+            onClick={() => setView('live')}
+          >
+            Direct
+          </button>
+          <button
+            type="button"
+            className={view === 'replay' ? 'race-view__btn is-active' : 'race-view__btn'}
+            aria-pressed={view === 'replay'}
+            onClick={() => setView('replay')}
+          >
+            Replay
+          </button>
+          <span className="race-view__hint">
+            {view === 'replay'
+              ? 'Reconstitution de la course à partir des temps finaux et des tirs officiels.'
+              : `Dernier pointage : ${formatTimeWithSeconds(snapshot.updatedAt)}`}
+          </span>
+        </div>
+      ) : null}
+
+      {view === 'replay' && replay ? (
+        <ReplayPanel
+          replay={replay}
+          mode={replayMode}
+          onModeChange={setReplayMode}
+          selectedAthleteId={selectedId}
+          onTime={setReplayFrame}
+        />
+      ) : null}
+
       <div className="race-layout">
         <ScenePanel
           venue={venue}
@@ -197,11 +245,13 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 onSelect={handleSelect}
                 onHover={setHoverId}
               />
-              <ShootingFeed
-                athletes={athletes}
-                pattern={race.shootingPattern}
-                live={race.state === 'live'}
-              />
+              {view === 'live' ? (
+                <ShootingFeed
+                  athletes={athletes}
+                  pattern={race.shootingPattern}
+                  live={race.state === 'live'}
+                />
+              ) : null}
             </>
           )}
         </div>
