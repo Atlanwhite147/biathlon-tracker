@@ -8,7 +8,7 @@
  *    documentees comme des estimations.
  */
 
-import type {
+import type { AthleteLeg,
   AthleteShooting,
   AthleteState,
   DisciplineId,
@@ -97,18 +97,39 @@ function toNumber(value: unknown): number | null {
 }
 
 /** Nombre de pas de tir d'une competition (champ API ou discipline). */
+/**
+ * Nombre de relayeurs (1 hors relais). Un relais compte 4 passages, chacun
+ * avec ses deux pas de tir : le classement porte sur les equipes, pas sur les
+ * athletes pris separement.
+ */
+export function competitionLegs(competition: IbuCompetition | null | undefined): number {
+  const declared = toNumber(competition?.NrLegs);
+  const discipline = String(competition?.DisciplineId ?? '').toUpperCase();
+  const relay =
+    discipline === 'RL' || discipline === 'MR' || discipline === 'SR' || (declared !== null && declared > 1);
+  if (!relay) return 1;
+  return clamp(Math.trunc(declared ?? 4), 2, 6);
+}
+
+export function isRelayRace(competition: IbuCompetition | null | undefined): boolean {
+  return competitionLegs(competition) > 1;
+}
+
 export function competitionStages(competition: IbuCompetition | null | undefined): number {
+  const legs = competitionLegs(competition);
   const declared = toNumber(competition?.NrShootings);
-  if (declared !== null && declared > 0) return clamp(Math.trunc(declared), 1, MAX_STAGES);
+  if (declared !== null && declared > 0) {
+    return clamp(Math.trunc(declared) * legs, 1, MAX_STAGES);
+  }
 
   const positions =
     typeof competition?.ShootingPositions === 'string'
       ? competition.ShootingPositions.replace(/[^PS]/gi, '').length
       : 0;
-  if (positions > 0) return clamp(positions, 1, MAX_STAGES);
+  if (positions > 0) return clamp(positions * legs, 1, MAX_STAGES);
 
   const discipline = String(competition?.DisciplineId ?? '');
-  return clamp(DEFAULT_STAGES[discipline] ?? 2, 1, MAX_STAGES);
+  return clamp((DEFAULT_STAGES[discipline] ?? 2) * legs, 1, MAX_STAGES);
 }
 
 /** Alternance couche/debout, ex "PPSS" ; complete si l'API est muette. */
@@ -121,13 +142,17 @@ export function competitionShootingPattern(competition: IbuCompetition | null | 
   const discipline = String(competition?.DisciplineId ?? '');
   const fallback = DEFAULT_PATTERN[discipline] ?? 'PS';
 
-  return Array.from({ length: stages }, (_, index) => {
+  const legs = competitionLegs(competition);
+  const perLeg = Math.max(1, Math.round(stages / legs));
+  const sequence = Array.from({ length: perLeg }, (_, index) => {
     const declaredChar = declared[index];
     if (declaredChar === 'P' || declaredChar === 'S') return declaredChar;
     const fallbackChar = fallback[index % fallback.length];
     if (fallbackChar === 'P' || fallbackChar === 'S') return fallbackChar;
     return index % 2 === 0 ? 'P' : 'S';
   }).join('');
+  // Un relais enchaine les memes deux pas de tir a chaque passage.
+  return sequence.repeat(legs);
 }
 
 export function disciplineLabel(discipline: string | null | undefined): string {
@@ -179,6 +204,45 @@ export function parseShootings(
   return shooting;
 }
 
+/**
+ * Tirs d'un relais.
+ *
+ * L'API change de forme sur les relais : `Shootings` vaut par exemple
+ * `"0+1 0+1"`, soit un groupe par pas de tir, separe par une espace. Dans
+ * chaque groupe, seul le dernier nombre est le nombre de cibles manquees
+ * (le premier est un code a zero). Verification sur le relais de Hochfilzen :
+ * la somme des derniers nombres des quatre relayeurs retombe exactement sur
+ * le `ShootingTotal` de l'equipe (8 manques pour la Norvege).
+ */
+export function parseRelayShootings(
+  value: string | null | undefined,
+  pattern = '',
+  stageOffset = 0,
+): AthleteShooting[] {
+  if (typeof value !== 'string') return [];
+  const groups = value.trim().split(/\s+/).filter(Boolean);
+
+  const shooting: AthleteShooting[] = [];
+  for (const group of groups) {
+    const numbers = group
+      .split('+')
+      .map((token) => token.trim())
+      .filter((token) => /^\d+$/.test(token));
+    if (numbers.length === 0) continue;
+
+    const misses = clamp(Number(numbers[numbers.length - 1]), 0, 99);
+    // Un relais dispose de 8 balles par pas de tir (5 + 3 de rechange).
+    const length = Math.max(8, misses);
+    const hits = Math.max(0, length - misses);
+    const shots = Array.from({ length }, (_, shotIndex) => shotIndex < hits);
+    const index = shooting.length;
+    const position = pattern[index];
+    const prone = position === 'S' ? false : position === 'P' ? true : index % 2 === 0;
+    shooting.push({ stage: stageOffset + index, prone, shots });
+  }
+  return shooting;
+}
+
 /* ------------------------------------------------------------------ */
 /* Estimation de duree / progression                                   */
 /* ------------------------------------------------------------------ */
@@ -207,7 +271,7 @@ function expectedDuration(
     if (reference !== null && reference > 300) return reference;
   }
 
-  const km = toNumber(competition?.km) ?? 0;
+  const km = parseKm(competition?.km);
   const discipline = String(competition?.DisciplineId ?? '');
   const pace = NOMINAL_PACE[discipline] ?? 155;
   const courseSeconds = km > 0 ? km * pace : 1500;
@@ -238,6 +302,110 @@ function parseRank(value: unknown): number | null {
  *
  * `now` est injectable pour les tests (progression estimee).
  */
+/**
+ * Relais : le classement porte sur les equipes. L'API renvoie une ligne
+ * d'equipe (`IsTeam`) suivie d'une ligne par relayeur ; on recompose les huit
+ * pas de tir a partir des relayeurs, dans l'ordre des passages.
+ */
+function normalizeRelayTeams(
+  rows: IbuResultRow[],
+  competition: IbuCompetition | null | undefined,
+): AthleteState[] {
+  const pattern = competitionShootingPattern(competition);
+  const legs = competitionLegs(competition);
+  const teams = rows.filter((row) => row.IsTeam === true);
+  const source = teams.length > 0 ? teams : rows.filter((row) => !row.Leg || row.Leg === 0);
+  if (source.length === 0) return [];
+
+  const byBib = new Map<string, IbuResultRow[]>();
+  for (const row of rows) {
+    // Une ligne d'equipe porte Leg = 0 (ou pas de Leg du tout) : elle ne doit
+    // pas etre comptee comme un relayeur.
+    if (row.IsTeam || (row.Leg ?? 0) < 1) continue;
+    const key = String(row.Bib ?? '');
+    if (!key) continue;
+    const list = byBib.get(key) ?? [];
+    list.push(row);
+    byBib.set(key, list);
+  }
+
+  const times = source
+    .map((row) => parseRaceTime(row.TotalTime))
+    .filter((value): value is number => value !== null && value > 0);
+  const leaderTime = times.length > 0 ? Math.min(...times) : null;
+  const penaltySeconds = toNumber(competition?.PenaltySeconds) ?? 0;
+
+  return source.map((row) => {
+    const key = String(row.Bib ?? '');
+    const teamLegs = (byBib.get(key) ?? [])
+      .slice()
+      .sort((a, b) => (a.Leg ?? 0) - (b.Leg ?? 0));
+
+    const shooting: AthleteShooting[] = [];
+    const legDetails: AthleteLeg[] = [];
+    teamLegs.forEach((legRow, index) => {
+      const legStages = parseRelayShootings(
+        legRow.Shootings,
+        pattern.slice(index * 2, index * 2 + 2),
+        index * 2,
+      );
+      shooting.push(...legStages);
+      legDetails.push({
+        leg: legRow.Leg ?? index + 1,
+        name: athleteName(legRow),
+        nat: legRow.Nat ?? '',
+        time: parseRaceTime(legRow.TotalTime),
+        shooting: legStages,
+      });
+    });
+
+    // Repli : l'API ne detaille pas toujours les relayeurs, la ligne d'equipe
+    // porte alors le cumul par position (couche / debout).
+    const fallback = shooting.length === 0 ? parseRelayShootings(row.Shootings, 'PS') : [];
+    const finalShooting = shooting.length > 0 ? shooting : fallback;
+    const misses = finalShooting.reduce(
+      (sum, stage) => sum + stage.shots.filter((hit) => !hit).length,
+      0,
+    );
+
+    const totalTime = parseRaceTime(row.TotalTime);
+    let behind = parseRaceTime(row.Behind);
+    if (totalTime !== null && leaderTime !== null) {
+      if (Math.abs(totalTime - leaderTime) < 0.05) behind = 0;
+      else if (behind === null) behind = totalTime - leaderTime;
+    }
+    if (behind !== null) behind = Math.max(0, behind);
+
+    const irm = typeof row.IRM === 'string' ? row.IRM.trim().toUpperCase() : '';
+    const finished = totalTime !== null;
+    const phase: AthleteState['phase'] = finished
+      ? 'finished'
+      : irm === 'DNS'
+        ? 'waiting'
+        : 'course';
+    const progress = finished ? 1 : clamp(finalShooting.length / (legs * 2 + 1), 0, 0.95);
+
+    return {
+      ibuId: row.IBUId ?? `team-${key}`,
+      name: athleteName(row),
+      shortName: (row.ShortName ?? '').trim() || athleteName(row),
+      familyName: (row.FamilyName ?? '').trim() || athleteName(row),
+      nat: row.Nat ?? '',
+      bib: toNumber(row.Bib) !== null ? Math.trunc(toNumber(row.Bib) as number) : null,
+      rank: parseRank(row.Rank),
+      totalTime,
+      behind,
+      shooting: finalShooting,
+      misses,
+      penaltyLaps: penaltySeconds > 0 ? 0 : misses,
+      progress,
+      phase,
+      shootingStage: null,
+      legs: legDetails,
+    };
+  });
+}
+
 export function normalizeAthletes(
   rows: IbuResultRow[] | null | undefined,
   competition: IbuCompetition | null | undefined,
@@ -245,9 +413,12 @@ export function normalizeAthletes(
 ): AthleteState[] {
   if (!Array.isArray(rows) || rows.length === 0) return [];
 
+  const valid = rows.filter((row): row is IbuResultRow => Boolean(row) && typeof row === 'object');
+  if (isRelayRace(competition)) return normalizeRelayTeams(valid, competition);
+
   const stages = competitionStages(competition);
   const pattern = competitionShootingPattern(competition);
-  const validRows = rows.filter((row): row is IbuResultRow => Boolean(row) && typeof row === 'object');
+  const validRows = valid;
 
   const finishedTimes = validRows
     .map((row) => parseRaceTime(row.TotalTime))
@@ -400,6 +571,20 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** "4x7.5" (relais) -> 30 ; "12.5" -> 12.5 ; "7,5" -> 7.5. */
+export function parseKm(value: unknown): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  const text = String(value ?? '').trim();
+  const relay = text.match(/^(\d+)\s*[x×]\s*([\d.,]+)$/i);
+  if (relay) {
+    const legs = Number(relay[1]);
+    const perLeg = Number(relay[2].replace(',', '.'));
+    if (Number.isFinite(legs) && Number.isFinite(perLeg)) return legs * perLeg;
+  }
+  const plain = Number(text.replace(',', '.'));
+  return Number.isFinite(plain) ? plain : 0;
+}
+
 function formatKm(km: number): string {
   if (!Number.isFinite(km) || km <= 0) return '';
   return `${Number.isInteger(km) ? km : km.toFixed(1).replace('.', ',')} km`;
@@ -442,7 +627,7 @@ export function normalizeRace(
   // RaceId = EventId + categorie (2) + discipline (2) quand l'evenement manque.
   const eventId = (evt?.EventId ?? '').trim() || (raceId.length > 4 ? raceId.slice(0, -4) : raceId);
 
-  const km = toNumber(competition.km) ?? 0;
+  const km = parseKm(competition.km);
   const discipline = (competition.DisciplineId ?? 'SP') as DisciplineId;
   const category = categoryFromCompetition(competition);
   const venue = resolveVenue(evt, eventId);

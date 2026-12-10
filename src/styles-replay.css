@@ -1,0 +1,456 @@
+/* =====================================================================
+   Replay — nuit d'hiver, accent cyan glace, rouge biathlon.
+   Tous les selecteurs sont prefixes `.replay-` : ce fichier est importe
+   globalement et ne doit rien toucher d'autre.
+   ===================================================================== */
+
+.replay-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 150% at 0% 0%, rgba(0, 212, 255, 0.07), transparent 56%),
+    linear-gradient(180deg, rgba(9, 16, 28, 0.96), rgba(4, 8, 14, 0.98));
+  box-shadow: var(--shadow-soft);
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------------
+   En-tete
+   --------------------------------------------------------------------- */
+
+.replay-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.replay-eyebrow {
+  margin: 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ice);
+}
+
+.replay-meta {
+  margin: 0;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-mute);
+}
+
+/* ---------------------------------------------------------------------
+   Timeline : chapitres cliquables
+   --------------------------------------------------------------------- */
+
+.replay-chapters {
+  position: relative;
+  z-index: 2;
+  height: 30px;
+  /* Le rail remonte sous les traits : les chapitres sont poses sur la ligne. */
+  margin-bottom: -11px;
+}
+
+.replay-chapter {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* Etroit : deux chapitres voisins (tirs puis changement de leader) ne
+     doivent pas se recouvrir et rester chacun cliquable. */
+  width: 8px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  transform: translateX(-50%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.replay-chapter__mark {
+  display: block;
+  width: 2px;
+  height: 11px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.42);
+  transform-origin: bottom center;
+  transition: height 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.replay-chapter--start .replay-chapter__mark {
+  height: 16px;
+  background: var(--ice);
+  box-shadow: 0 0 8px rgba(0, 212, 255, 0.55);
+}
+
+.replay-chapter--shooting .replay-chapter__mark {
+  background: rgba(233, 239, 248, 0.55);
+}
+
+.replay-chapter--lead .replay-chapter__mark {
+  height: 13px;
+  background: var(--red);
+  box-shadow: 0 0 6px rgba(226, 0, 26, 0.35);
+}
+
+.replay-chapter--finish .replay-chapter__mark {
+  width: 3px;
+  height: 18px;
+  background: var(--ice);
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.65);
+}
+
+.replay-chapter:hover .replay-chapter__mark,
+.replay-chapter:focus-visible .replay-chapter__mark {
+  height: 21px;
+  background: var(--ice);
+}
+
+.replay-chapter.is-active .replay-chapter__mark {
+  width: 3px;
+  height: 24px;
+  background: var(--ice);
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.85);
+}
+
+/* Libelle sous le rail (le panneau est en haut de colonne, une infobulle
+   au-dessus sortirait du cadre). */
+.replay-chapter__tip {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  z-index: 6;
+  width: max-content;
+  max-width: 240px;
+  padding: 5px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: rgba(3, 8, 15, 0.97);
+  box-shadow: 0 12px 26px -18px rgba(0, 0, 0, 0.95);
+  color: var(--text);
+  font-size: 0.7rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: left;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.replay-chapter:hover .replay-chapter__tip,
+.replay-chapter:focus-visible .replay-chapter__tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(2px);
+}
+
+.replay-chapter__tip-title {
+  display: block;
+  font-weight: 650;
+}
+
+.replay-chapter__tip-list {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-mute);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+/* Aux extremites de la timeline, l'infobulle s'aligne sur le bord pour ne
+   pas sortir du panneau. */
+.replay-chapter--tip-start .replay-chapter__tip {
+  left: 0;
+  transform: none;
+}
+
+.replay-chapter--tip-start:hover .replay-chapter__tip,
+.replay-chapter--tip-start:focus-visible .replay-chapter__tip {
+  transform: translateY(2px);
+}
+
+.replay-chapter--tip-end .replay-chapter__tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
+.replay-chapter--tip-end:hover .replay-chapter__tip,
+.replay-chapter--tip-end:focus-visible .replay-chapter__tip {
+  transform: translateY(2px);
+}
+
+/* ---------------------------------------------------------------------
+   Rail et curseur
+   --------------------------------------------------------------------- */
+
+.replay-rail {
+  position: relative;
+  z-index: 1;
+  height: 22px;
+  margin-top: 0;
+}
+
+.replay-track {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  transform: translateY(-50%);
+}
+
+.replay-track__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(0, 212, 255, 0.35), var(--ice));
+  transition: width 0.08s linear;
+}
+
+.replay-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.replay-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.replay-range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border: 2px solid #04080f;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 0 1px var(--ice-line), 0 0 12px rgba(0, 212, 255, 0.55);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.replay-range::-moz-range-track {
+  height: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.replay-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #04080f;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 0 1px var(--ice-line), 0 0 12px rgba(0, 212, 255, 0.55);
+}
+
+.replay-range:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------------------------------
+   Chapitre actif
+   --------------------------------------------------------------------- */
+
+.replay-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 1.35rem;
+  margin: 0;
+  overflow: hidden;
+}
+
+.replay-now__kind {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.replay-now__kind--start,
+.replay-now__kind--finish {
+  border-color: var(--ice-line);
+  color: var(--ice);
+}
+
+.replay-now__kind--lead {
+  border-color: var(--red-line);
+  color: var(--red-text);
+}
+
+.replay-now__label {
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------
+   Commandes
+   --------------------------------------------------------------------- */
+
+.replay-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.replay-play {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--ice-line);
+  border-radius: 50%;
+  background: var(--ice);
+  color: #03131a;
+  box-shadow: 0 0 18px -6px rgba(0, 212, 255, 0.85);
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.replay-play:hover {
+  background: #4ce3ff;
+  box-shadow: 0 0 22px -5px rgba(0, 212, 255, 0.95);
+}
+
+.replay-play:active {
+  transform: translateY(1px);
+}
+
+.replay-group {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.replay-seg {
+  padding: 0.28rem 0.5rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-weight: 550;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.replay-seg:hover {
+  color: var(--text);
+}
+
+.replay-seg[aria-pressed='true'] {
+  background: var(--ice);
+  color: #03131a;
+  font-weight: 700;
+}
+
+.replay-follow {
+  padding: 0.32rem 0.62rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.replay-follow:hover {
+  color: var(--text);
+}
+
+.replay-follow[aria-pressed='true'] {
+  border-color: var(--ice-line);
+  background: var(--ice-soft);
+  color: var(--ice);
+}
+
+/* ---------------------------------------------------------------------
+   Mentions
+   --------------------------------------------------------------------- */
+
+.replay-hint {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.replay-hint--facts {
+  color: rgba(0, 212, 255, 0.78);
+}
+
+/* ---------------------------------------------------------------------
+   Petits ecrans
+   --------------------------------------------------------------------- */
+
+@media (max-width: 560px) {
+  .replay-chapter__tip {
+    max-width: 220px;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Mouvement reduit
+   --------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .replay-panel *,
+  .replay-panel *::before,
+  .replay-panel *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .replay-track__fill {
+    transition: none;
+  }
+}

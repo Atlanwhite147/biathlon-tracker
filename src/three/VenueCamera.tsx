@@ -1,6 +1,16 @@
 /**
  * Camera : OrbitControls bride (jamais sous le sol) et trois cadrages
- * (overview / range / track) rejoints par interpolation dans useFrame.
+ * (overview / range / track) rejoints par une interpolation douce de 0,9 s.
+ *
+ * Depuis l'arrivee de la geometrie reelle (relief SRTM, pistes OSM), l'emprise
+ * d'un site atteint 2,6 km : un cadrage « tout le site » rend le stade
+ * minuscule. Les trois vues sont donc calibrees separement :
+ *  - overview : centree sur le stade reel, plongee ~32 deg, emprise ~700 m ;
+ *  - range    : serree sur la ligne de tir ;
+ *  - track    : quasi verticale (66 deg), toute la boucle a 80 % de la largeur.
+ *
+ * La distance de chaque plan est calculee par projection reelle de points de
+ * reference, donc elle s'adapte a l'aspect du canvas et au site.
  */
 
 import { useEffect, useMemo, useRef } from 'react';
@@ -23,8 +33,96 @@ interface ControlsLike {
   update: () => void;
 }
 
+/** Duree de la transition entre deux cadrages, en secondes. */
+const TRANSITION_SECONDS = 0.9;
+/** Plongee de la vue « Piste », en radians (66 degres). */
+const TRACK_PLUNGE = (66 * Math.PI) / 180;
+/** Plongee de la vue d'ensemble, en radians (32 degres). */
+const OVERVIEW_PLUNGE = (32 * Math.PI) / 180;
+/** Part de l'image occupee par le trace en vue « Piste ». */
+const TRACK_FILL = 0.8;
+/** Part maximale de la hauteur occupee en vue « Piste ». */
+const TRACK_MAX_VERTICAL = 0.86;
+/** FOV de repli : le Canvas impose 46 degres (VenueScene). */
+const DEFAULT_FOV = 46;
+
+type Triple = readonly [number, number, number];
+
+const scratch = new THREE.Vector3();
+
+/**
+ * Distance de camera pour qu'un nuage de points remplisse `fill` de la largeur
+ * (et au plus `maxVertical` de la hauteur). Iteration : la projection depend de
+ * la distance, mais converge en trois ou quatre passes.
+ */
+function framePoints(
+  points: ReadonlyArray<Triple>,
+  center: THREE.Vector3,
+  target: THREE.Vector3,
+  viewDir: THREE.Vector3,
+  plunge: number,
+  aspect: number,
+  fovDeg: number,
+  fill: number,
+  maxVertical: number,
+): CameraPreset {
+  const fov = (fovDeg * Math.PI) / 180;
+  const camera = new THREE.PerspectiveCamera(fovDeg, Math.max(0.2, aspect), 1, 12000);
+  camera.updateProjectionMatrix();
+
+  const box = new THREE.Box3();
+  for (const p of points) box.expandByPoint(scratch.set(p[0], p[1], p[2]));
+  const size = box.isEmpty() ? new THREE.Vector3(400, 0, 400) : box.getSize(new THREE.Vector3());
+  const radius = Math.max(40, Math.hypot(size.x, size.z) * 0.5);
+
+  let distance = radius / Math.max(0.15, fill * Math.tan(fov / 2) * Math.max(0.5, aspect));
+  const position = center.clone();
+
+  for (let pass = 0; pass < 6; pass++) {
+    const horizontal = distance * Math.cos(plunge);
+    const height = distance * Math.sin(plunge);
+    position.copy(center).addScaledVector(viewDir, horizontal);
+    position.y = center.y + height;
+
+    camera.position.copy(position);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+
+    let maxX = 0;
+    let maxY = 0;
+    for (const p of points) {
+      scratch.set(p[0], p[1], p[2]).project(camera);
+      const ax = Math.abs(scratch.x);
+      const ay = Math.abs(scratch.y);
+      if (ax > maxX) maxX = ax;
+      if (ay > maxY) maxY = ay;
+    }
+
+    // en NDC, 1 = bord de l'image : maxX est la fraction de largeur occupee
+    const factor = Math.max(maxX / fill, maxY / maxVertical, 0.2);
+    if (!Number.isFinite(factor) || Math.abs(factor - 1) < 0.004) break;
+    distance *= factor;
+  }
+
+  return { position: position.clone(), target: target.clone() };
+}
+
+/** Points d'un disque au sol : reference de cadrage pour la vue d'ensemble. */
+function discPoints(center: THREE.Vector3, radius: number): Triple[] {
+  const points: Triple[] = [[center.x, center.y, center.z]];
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    points.push([
+      center.x + Math.cos(angle) * radius,
+      center.y,
+      center.z + Math.sin(angle) * radius,
+    ]);
+  }
+  return points;
+}
+
 /** Cadrages calcules a partir de l'emprise du trace : valables pour tout site. */
-export function computePresets(geometry: VenueGeometry): CameraPresets {
+export function computePresets(geometry: VenueGeometry, aspect = 1.5, fovDeg = DEFAULT_FOV): CameraPresets {
   const box = new THREE.Box3();
   const point = new THREE.Vector3();
   for (const p of geometry.track) {
@@ -39,37 +137,64 @@ export function computePresets(geometry: VenueGeometry): CameraPresets {
   const facing = Number.isFinite(line.facing) ? line.facing : 0;
   const forward = new THREE.Vector3(Math.sin(facing), 0, Math.cos(facing));
   const right = new THREE.Vector3(Math.cos(facing), 0, -Math.sin(facing));
-  const ground = new THREE.Vector3(0, 0, 0);
 
-  const overviewPos = center
-    .clone()
-    .addScaledVector(forward, -radius * 0.9)
-    .addScaledVector(right, -radius * 0.62)
-    .add(new THREE.Vector3(0, radius * 0.95 + 120, 0));
+  // Le stade est le point de reference de la vue d'ensemble (pas le centre
+  // geometrique de la boucle, qui peut etre vide sur un site reel etale).
+  const stadium = geometry.stadium ?? { x: center.x, z: center.z, rangeBearing: 0 };
+  const stadiumCenter = new THREE.Vector3(
+    Number.isFinite(stadium.x) ? stadium.x : center.x,
+    0,
+    Number.isFinite(stadium.z) ? stadium.z : center.z,
+  );
 
-  const rangePos = ground
-    .clone()
-    .add(new THREE.Vector3(line.x, 0, line.z))
-    .addScaledVector(forward, -52)
-    .addScaledVector(right, 34)
-    .add(new THREE.Vector3(0, 34, 0));
-  const rangeTarget = ground
-    .clone()
-    .add(new THREE.Vector3(line.x, 0, line.z))
-    .addScaledVector(forward, 22)
-    .add(new THREE.Vector3(0, 2, 0));
+  // ~700 m de large : stade, tribunes, pas de tir et premiers virages lisibles
+  const overviewRadius = Math.min(360, Math.max(220, radius * 0.28));
+  const overviewView = forward.clone().multiplyScalar(-1).addScaledVector(right, -0.55).normalize();
+  const overview: CameraPreset = framePoints(
+    discPoints(stadiumCenter, overviewRadius),
+    stadiumCenter,
+    stadiumCenter.clone().add(new THREE.Vector3(0, 8, 0)),
+    overviewView,
+    OVERVIEW_PLUNGE,
+    aspect,
+    fovDeg,
+    0.95,
+    0.9,
+  );
 
-  const trackPos = center
-    .clone()
-    .addScaledVector(forward, radius * 0.35)
-    .addScaledVector(right, radius * 1.15)
-    .add(new THREE.Vector3(0, radius * 1.05 + 140, 0));
+  // Pas de tir : serre sur la ligne de tir, legerement en retrait et en hauteur
+  const rangePos = new THREE.Vector3(line.x, 0, line.z)
+    .addScaledVector(forward, -46)
+    .addScaledVector(right, 26)
+    .add(new THREE.Vector3(0, 26, 0));
+  const rangeTarget = new THREE.Vector3(line.x, 0, line.z)
+    .addScaledVector(forward, 20)
+    .add(new THREE.Vector3(0, 1.5, 0));
+
+  // Piste : quasi verticale, toute la boucle dans le cadre
+  const track = framePoints(
+    geometry.track,
+    center,
+    center.clone().add(new THREE.Vector3(0, 6, 0)),
+    forward,
+    TRACK_PLUNGE,
+    aspect,
+    fovDeg,
+    TRACK_FILL,
+    TRACK_MAX_VERTICAL,
+  );
 
   return {
-    overview: { position: overviewPos, target: center.clone().add(new THREE.Vector3(0, 10, 0)) },
+    overview,
     range: { position: rangePos, target: rangeTarget },
-    track: { position: trackPos, target: center.clone().add(new THREE.Vector3(0, 20, 0)) },
+    track,
   };
+}
+
+/** Ease-in-out cubique : aucun a-coup au depart ni a l'arrivee. */
+function easeInOut(t: number): number {
+  const x = t < 0 ? 0 : t > 1 ? 1 : t;
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 interface Props {
@@ -78,28 +203,51 @@ interface Props {
 }
 
 export default function VenueCamera({ geometry, focus }: Props) {
-  const presets = useMemo(() => computePresets(geometry), [geometry]);
   const controls = useThree((state) => state.controls) as unknown as ControlsLike | null;
   const camera = useThree((state) => state.camera);
-  const animating = useRef(true);
+  const size = useThree((state) => state.size);
+
+  const aspect = size.height > 0 ? size.width / size.height : 1.5;
+  const fov = (camera as THREE.PerspectiveCamera).fov || DEFAULT_FOV;
+  const presets = useMemo(() => computePresets(geometry, aspect, fov), [geometry, aspect, fov]);
+
+  const anim = useRef({
+    active: false,
+    elapsed: 0,
+    fromPos: new THREE.Vector3(),
+    fromTarget: new THREE.Vector3(),
+    toPos: new THREE.Vector3(),
+    toTarget: new THREE.Vector3(),
+  });
 
   useEffect(() => {
-    animating.current = true;
-  }, [focus]);
+    const preset = presets[focus];
+    const state = anim.current;
+    // depart = position courante : la transition part toujours d'ou on est
+    state.fromPos.copy(camera.position);
+    state.fromTarget.copy(controls ? controls.target : preset.target);
+    state.toPos.copy(preset.position);
+    state.toTarget.copy(preset.target);
+    state.elapsed = 0;
+    state.active = true;
+  }, [focus, presets, camera, controls]);
 
   useFrame((_, delta) => {
     if (!controls) return;
-    if (!animating.current) {
-      // l'utilisateur a pris la main : on garde la camera au-dessus du sol
-      camera.position.y = Math.max(camera.position.y, 4);
+    const state = anim.current;
+
+    if (state.active) {
+      state.elapsed = Math.min(TRANSITION_SECONDS, state.elapsed + Math.min(delta, 0.1));
+      const k = easeInOut(state.elapsed / TRANSITION_SECONDS);
+      camera.position.lerpVectors(state.fromPos, state.toPos, k);
+      controls.target.lerpVectors(state.fromTarget, state.toTarget, k);
+      controls.update();
+      if (state.elapsed >= TRANSITION_SECONDS) state.active = false;
       return;
     }
-    const preset = presets[focus];
-    const k = 1 - Math.exp(-Math.min(delta, 0.1) * 2.1);
-    camera.position.lerp(preset.position, k);
-    camera.position.y = Math.max(camera.position.y, 6);
-    controls.target.lerp(preset.target, k);
-    controls.update();
+
+    // camera libre : on la garde au-dessus du sol
+    camera.position.y = Math.max(camera.position.y, 4);
   });
 
   return (
@@ -110,12 +258,12 @@ export default function VenueCamera({ geometry, focus }: Props) {
       enablePan
       screenSpacePanning={false}
       minDistance={35}
-      maxDistance={1500}
+      maxDistance={4200}
       maxPolarAngle={Math.PI / 2 - 0.045}
       minPolarAngle={0.12}
       target={presets.overview.target}
       onStart={() => {
-        animating.current = false;
+        anim.current.active = false;
       }}
     />
   );

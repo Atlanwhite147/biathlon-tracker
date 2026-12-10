@@ -14,9 +14,12 @@ import type { ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { AthleteState, VenueGeometry, VenueProfile } from '../data/types';
+import { useVenueData } from '../lib/venueData';
+import type { RealVenue } from '../lib/venueData';
 import { buildVenue } from './venue';
 import { DEG, paletteOf, venueTitle } from './venueKit';
 import VenueSky from './VenueSky';
+import VenueBuildings from './VenueBuildings';
 import VenueTerrain from './VenueTerrain';
 import VenueTrees from './VenueTrees';
 import VenueTrack from './VenueTrack';
@@ -40,7 +43,10 @@ export interface VenueSceneProps {
 
 const geometryCache = new Map<string, VenueGeometry>();
 
-function geometryFor(venue: VenueProfile | null | undefined): VenueGeometry {
+function geometryFor(
+  venue: VenueProfile | null | undefined,
+  real: RealVenue | null,
+): VenueGeometry {
   const source = (venue ?? {}) as VenueProfile;
   const key = [
     source.id ?? '',
@@ -50,10 +56,11 @@ function geometryFor(venue: VenueProfile | null | undefined): VenueGeometry {
     source.rangeBearing ?? 0,
     source.stands ?? 0,
     source.terrain ?? '',
+    real ? 'reel' : 'procedural',
   ].join('|');
   const cached = geometryCache.get(key);
   if (cached) return cached;
-  const geometry = buildVenue(source);
+  const geometry = buildVenue(source, real);
   geometryCache.set(key, geometry);
   if (geometryCache.size > 4) {
     const oldest = geometryCache.keys().next().value;
@@ -152,7 +159,13 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
   return (
     <>
       <color attach="background" args={[palette.skyBottom]} />
-      <fogExp2 attach="fog" args={[palette.skyBottom, 0.00115]} />
+      {/* Densite calee sur l'emprise : un site reel fait 2 600 m de large,
+          un site procedural 1 400 m. Sans ce facteur, tout disparait dans la
+          brume des que le monde s'agrandit. */}
+      <fogExp2
+        attach="fog"
+        args={[palette.skyBottom, 0.0004 * (1400 / Math.max(400, geometry.heightfield.size))]}
+      />
 
       <VenueSky palette={palette} sunDirection={sun} />
 
@@ -180,6 +193,7 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
       />
 
       <VenueTerrain geometry={geometry} palette={palette} />
+      <VenueBuildings geometry={geometry} palette={{ wall: palette.tree, roof: palette.snow }} />
       <VenueTrees geometry={geometry} palette={palette} />
       <VenueTrack geometry={geometry} palette={palette} />
       <VenueRange geometry={geometry} palette={palette} athletes={athletes} />
@@ -209,7 +223,9 @@ const PRESET_LABELS: Array<{ id: Focus; label: string }> = [
 export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: VenueSceneProps) {
   const safeVenue = venue ?? ({} as VenueProfile);
   const palette = useMemo(() => paletteOf(safeVenue.palette), [safeVenue.palette]);
-  const geometry = useMemo(() => geometryFor(safeVenue), [safeVenue]);
+  // Relief et pistes reels du site ; null tant que le fichier n'est pas la.
+  const real = useVenueData(safeVenue.id);
+  const geometry = useMemo(() => geometryFor(safeVenue, real), [safeVenue, real]);
   const presets = useMemo(() => computePresets(geometry), [geometry]);
   const webgl = useMemo(detectWebGL, []);
 

@@ -81,7 +81,9 @@ export default function App() {
           IBU, tirs en direct et sites en 3D.
         </p>
         <p className="footer__note">
-          Données : IBU. Heures affichées en heure locale du navigateur.
+          Données de course : IBU. Relief : SRTM/Copernicus. Pistes et bâtiments :
+          © OpenStreetMap contributors (ODbL). Heures affichées en heure locale du
+          navigateur.
         </p>
       </footer>
     </div>

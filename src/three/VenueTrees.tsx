@@ -37,10 +37,13 @@ const TREE_TARGET: Record<string, number> = {
 function buildTrees(geometry: VenueGeometry): Tree[] {
   const profile = geometry.profile;
   const rng = makeRng((profile.seed ^ 0x7f4a7c15) >>> 0);
-  const target = TREE_TARGET[profile.terrain] ?? 1000;
+  // Densite proportionnelle a la surface : un site reel couvre 2 600 x 2 600 m,
+  // soit 3,4 fois la surface du site procedural de reference (1 400 m).
+  const worldScale = geometry.heightfield.size / 1400;
+  const target = Math.min(4200, Math.round((TREE_TARGET[profile.terrain] ?? 1000) * worldScale * worldScale));
   const treeLine = treeLineFor(profile);
   const half = geometry.heightfield.size / 2 - 60;
-  const cells = 46;
+  const cells = Math.min(64, Math.round(46 * worldScale));
   const cellSize = (half * 2) / cells;
   const theta = Math.PI - profile.rangeBearing * DEG;
   const cos = Math.cos(theta);
@@ -59,7 +62,7 @@ function buildTrees(geometry: VenueGeometry): Tree[] {
 
       const radius = Math.sqrt(x * x + z * z);
       // clairsemage progressif vers l'horizon
-      const keep = 1 - smoothstep(430, 700, radius) * 0.72;
+      const keep = 1 - smoothstep(430 * worldScale, 700 * worldScale, radius) * 0.72;
       if (rng.next() > keep) continue;
 
       // taches de foret : quelques clairieres naturelles

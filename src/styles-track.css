@@ -1,0 +1,215 @@
+/* =====================================================================
+   Mini-carte du trace (overlay de la vue 3D)
+   Fond translucide sombre, bord arrondi, posee en bas a gauche du
+   conteneur parent (la scene). Toutes les classes sont prefixees
+   .minimap- / BEM .minimap__* pour ne rien heurter d'autre.
+   ===================================================================== */
+
+.minimap {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 4;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px 9px;
+  height: fit-content;
+  border: 1px solid rgba(158, 196, 230, 0.18);
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 120% at 0% 0%, rgba(24, 44, 66, 0.55), rgba(4, 9, 16, 0.86) 70%),
+    rgba(5, 11, 19, 0.82);
+  box-shadow:
+    0 18px 36px -22px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #e7eff9;
+  font-family: var(--font, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  pointer-events: auto;
+  overflow: hidden;
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+}
+
+.minimap--loading {
+  min-height: 96px;
+}
+
+.minimap__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.minimap__title {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #93a9bf;
+}
+
+.minimap__meta {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 0.58rem;
+  font-variant-numeric: tabular-nums;
+  color: #c3d7ea;
+}
+
+.minimap__placeholder {
+  padding: 14px 2px 6px;
+  font-size: 0.68rem;
+  color: #8fa4b9;
+}
+
+.minimap__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: manipulation;
+  /* seuls les points des athletes captent les clics */
+  pointer-events: none;
+}
+
+/* --- reseau de pistes ------------------------------------------------- */
+
+.minimap__network {
+  fill: none;
+  stroke: rgba(192, 220, 245, 0.46);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- trace de course : liseré sombre puis trait clair ----------------- */
+
+.minimap__course-edge {
+  fill: none;
+  stroke: rgba(3, 8, 14, 0.92);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.minimap__course {
+  fill: none;
+  stroke: #f2f8ff;
+  stroke-width: 4.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- stade, batiments, reperes --------------------------------------- */
+
+.minimap__stadium {
+  fill: rgba(226, 0, 26, 0.24);
+  stroke: rgba(255, 138, 149, 0.9);
+  stroke-width: 1.1;
+}
+
+.minimap__building {
+  fill: rgba(148, 168, 189, 0.55);
+  stroke: rgba(3, 8, 14, 0.8);
+  stroke-width: 0.8;
+}
+
+.minimap__arrow {
+  fill: #8fd8f7;
+  stroke: rgba(3, 8, 14, 0.9);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.minimap__finish line {
+  stroke: #ff5163;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.minimap__finish-label {
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  fill: #d8e8f7;
+  paint-order: stroke;
+  stroke: rgba(3, 8, 14, 0.85);
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+}
+
+/* --- athletes -------------------------------------------------------- */
+
+.minimap__athlete {
+  stroke: #04101a;
+  stroke-width: 1;
+  cursor: pointer;
+  pointer-events: all;
+  transition: opacity 0.18s ease;
+}
+
+.minimap__athlete:hover {
+  stroke: #ffffff;
+  stroke-width: 1.4;
+}
+
+.minimap__athlete--waiting {
+  opacity: 0.45;
+}
+
+.minimap__athlete--selected {
+  stroke: #ffffff;
+  stroke-width: 1.6;
+}
+
+.minimap__halo {
+  fill: none;
+  stroke: #7fe3ff;
+  stroke-width: 1.6;
+  opacity: 0.9;
+  pointer-events: none;
+  animation: minimap-halo 2.2s ease-in-out infinite;
+}
+
+@keyframes minimap-halo {
+  0%,
+  100% {
+    opacity: 0.85;
+    stroke-width: 1.6;
+  }
+  50% {
+    opacity: 0.3;
+    stroke-width: 2.4;
+  }
+}
+
+/* --- petits ecrans ---------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .minimap {
+    left: 8px;
+    bottom: 8px;
+    padding: 6px 8px 7px;
+    border-radius: 12px;
+  }
+
+  .minimap__finish-label {
+    font-size: 7px;
+  }
+}
+
+/* --- accessibilite : pas de mouvement impose ------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .minimap__halo {
+    animation: none;
+    opacity: 0.75;
+  }
+
+  .minimap__athlete {
+    transition: none;
+  }
+}

@@ -173,6 +173,17 @@ export interface AthleteShooting {
   shots: boolean[];
 }
 
+/** Un passage de relais (relais uniquement). */
+export interface AthleteLeg {
+  /** numero du passage, 1 a 4 */
+  leg: number;
+  name: string;
+  nat: string;
+  /** temps cumule a la sortie de ce passage, en secondes */
+  time: number | null;
+  shooting: AthleteShooting[];
+}
+
 export interface AthleteState {
   ibuId: string;
   name: string;
@@ -197,6 +208,8 @@ export interface AthleteState {
   phase: 'waiting' | 'course' | 'shooting' | 'finished';
   /** pas de tir en cours (index), null sinon */
   shootingStage: number | null;
+  /** detail des passages, pour les relais */
+  legs?: AthleteLeg[];
 }
 
 export interface RaceView {
@@ -290,4 +303,15 @@ export interface VenueGeometry {
   grandstands: Array<{ x: number; z: number; width: number; depth: number; height: number; rotation: number }>;
   /** hauteur du terrain par echantillon (grille 64x64) */
   heightfield: { size: number; samples: number; heights: number[] };
+  /**
+   * Geometrie reelle du site (relief SRTM/Copernicus, pistes et batiments
+   * OpenStreetMap). Absente quand le site n'a pas de donnees : la scene
+   * retombe alors sur la generation procedurale.
+   */
+  real?: {
+    buildings: Array<{ points: Array<[number, number]>; height: number }>;
+    tracks: Array<{ kind: string; points: Array<[number, number]> }>;
+    elevationMin: number;
+    elevationMax: number;
+  } | null;
 }
