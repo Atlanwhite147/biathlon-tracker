@@ -77,7 +77,7 @@ export default function VenueSky({ palette, sunDirection }: Props) {
 
   return (
     <mesh ref={mesh} material={material} frustumCulled={false} renderOrder={-1000}>
-      <sphereGeometry args={[2400, 32, 20]} />
+      <sphereGeometry args={[15000, 32, 20]} />
     </mesh>
   );
 }

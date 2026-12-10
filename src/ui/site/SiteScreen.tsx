@@ -87,8 +87,14 @@ export function SiteScreen({ venueId, season }: { venueId: string; season: Seaso
     ? `${latestRace.competition.Description} — ${latestRace.event.ShortDescription}`
     : null;
 
+  // `?bare=1` : ne garder que la scene 3D plein cadre. Sert aux captures de
+  // controle des sites, une par une et sous plusieurs angles.
+  const bare =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('bare') === '1';
+
   return (
-    <div className="site">
+    <div className={bare ? 'site site--bare' : 'site'}>
       <header className="site-head">
         <div className="site-head__top">
           <HashLink to="/" className="backlink">

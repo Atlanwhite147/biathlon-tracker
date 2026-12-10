@@ -202,6 +202,21 @@ interface Props {
   focus: Focus;
 }
 
+/**
+ * Reglage de camera par l'URL, pour les captures de controle :
+ * `?cam=azimut,elevation,distance` en degres et metres, autour de la cible du
+ * plan courant. Exemple : `?cam=210,22,900`.
+ */
+function cameraOverride(): { az: number; el: number; dist: number } | null {
+  if (typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('cam');
+  if (!raw) return null;
+  const parts = raw.split(',').map((value) => Number.parseFloat(value.trim()));
+  if (parts.length !== 3 || parts.some((value) => !Number.isFinite(value))) return null;
+  const [az, el, dist] = parts;
+  return { az: (az * Math.PI) / 180, el: (el * Math.PI) / 180, dist: Math.max(35, dist) };
+}
+
 export default function VenueCamera({ geometry, focus }: Props) {
   const controls = useThree((state) => state.controls) as unknown as ControlsLike | null;
   const camera = useThree((state) => state.camera);
@@ -226,7 +241,18 @@ export default function VenueCamera({ geometry, focus }: Props) {
     // depart = position courante : la transition part toujours d'ou on est
     state.fromPos.copy(camera.position);
     state.fromTarget.copy(controls ? controls.target : preset.target);
-    state.toPos.copy(preset.position);
+    const override = cameraOverride();
+    if (override) {
+      const { az, el, dist } = override;
+      const horizontal = dist * Math.cos(el);
+      state.toPos.set(
+        preset.target.x + horizontal * Math.sin(az),
+        preset.target.y + dist * Math.sin(el),
+        preset.target.z + horizontal * Math.cos(az),
+      );
+    } else {
+      state.toPos.copy(preset.position);
+    }
     state.toTarget.copy(preset.target);
     state.elapsed = 0;
     state.active = true;

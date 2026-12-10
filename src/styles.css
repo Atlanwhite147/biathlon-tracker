@@ -2963,3 +2963,31 @@ button {
   font-size: 0.7rem;
   line-height: 1.35;
 }
+
+/* ------------------------------------------------------------------ */
+/* Fiche site, mode « scene seule » (?bare=1) : captures de controle   */
+/* ------------------------------------------------------------------ */
+
+.site--bare {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.site--bare .site-head,
+.site--bare .empty-state {
+  display: none;
+}
+
+.site--bare .site-scene {
+  height: 100vh;
+  padding: 0;
+}
+
+.site--bare .site-scene__view {
+  height: 100vh;
+  border-radius: 0;
+}
+
+.site--bare .site-scene__foot {
+  display: none;
+}

@@ -16,7 +16,6 @@ import { groundHeight } from './venue';
 /** Nombre de cellules du maillage visuel (la grille de donnees reste 64). */
 const RESOLUTION = 128;
 /** Rayon de la couronne de montagnes, en metres. */
-const RIDGE_RADIUS = 800;
 
 interface SceneData {
   terrain: THREE.BufferGeometry;
@@ -24,21 +23,26 @@ interface SceneData {
 }
 
 function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData {
-  const size = geometry.heightfield.size;
+  // Le relief est dessine plus large que les donnees (x 1,75). Au-dela de
+  // l'emprise, groundHeight renvoie la hauteur du bord : le terrain se
+  // prolonge en plateau au lieu de s'arreter net sur une falaise.
+  const EXTENT = 1.75;
+  const size = geometry.heightfield.size * EXTENT;
+  const RES = Math.round(RESOLUTION * EXTENT);
   const seed = geometry.profile.seed;
-  const step = size / RESOLUTION;
+  const step = size / RES;
   const half = size / 2;
-  const cells = RESOLUTION * RESOLUTION;
+  const cells = RES * RES;
   const positions = new Float32Array(cells * 18);
   const normals = new Float32Array(cells * 18);
   const colors = new Float32Array(cells * 18);
 
   // hauteurs lisses sur la grille fine
-  const stride = RESOLUTION + 1;
+  const stride = RES + 1;
   const grid = new Float32Array(stride * stride);
-  for (let j = 0; j <= RESOLUTION; j++) {
+  for (let j = 0; j <= RES; j++) {
     const z = -half + j * step;
-    for (let i = 0; i <= RESOLUTION; i++) {
+    for (let i = 0; i <= RES; i++) {
       grid[j * stride + i] = groundHeight(geometry, -half + i * step, z);
     }
   }
@@ -114,10 +118,10 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
     }
   };
 
-  for (let j = 0; j < RESOLUTION; j++) {
+  for (let j = 0; j < RES; j++) {
     const z0 = -half + j * step;
     const z1 = z0 + step;
-    for (let i = 0; i < RESOLUTION; i++) {
+    for (let i = 0; i < RES; i++) {
       const x0 = -half + i * step;
       const x1 = x0 + step;
       const h00 = grid[j * stride + i];
@@ -138,11 +142,45 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   terrain.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   terrain.computeBoundingSphere();
 
-  return { terrain, ridge: buildRidge(seed, palette) };
+  // La crete se pose juste au-dela du terrain. Sa base descend sous le point
+  // le plus bas, ses sommets partent de l'altitude moyenne du pourtour pour
+  // rester visibles depuis le site.
+  let low = Infinity;
+  const pos = terrain.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) low = Math.min(low, pos.getY(i));
+  const radius = half * 1.03;
+  let borderSum = 0;
+  let borderCount = 0;
+  for (let i = 0; i < 48; i += 1) {
+    const a = (i / 48) * Math.PI * 2;
+    borderSum += groundHeight(geometry, Math.cos(a) * radius * 0.96, Math.sin(a) * radius * 0.96);
+    borderCount += 1;
+  }
+  const borderMean = borderCount > 0 ? borderSum / borderCount : 0;
+  const ridge = buildRidge(
+    seed,
+    palette,
+    radius,
+    (Number.isFinite(low) ? low : 0) - 160,
+    borderMean + 40,
+  );
+  return { terrain, ridge };
 }
 
 /** Couronne de cretes : une muraille de pics lointains, fondue dans la brume. */
-function buildRidge(seed: number, palette: VenuePalette): THREE.BufferGeometry {
+/**
+ * Crete d'arriere-plan : un rideau de montagnes tout autour du site.
+ * Le rayon doit passer AU-DELA du terrain, sinon le rideau traverse la carte
+ * en pleine course (c'etait le cas : 800 m de rayon pour une emprise de
+ * 3 200 m, la montagne coupait le site en deux).
+ */
+function buildRidge(
+  seed: number,
+  palette: VenuePalette,
+  radius: number,
+  baseY: number,
+  crestBase: number,
+): THREE.BufferGeometry {
   const segments = 128;
   const positions: number[] = [];
   const colors: number[] = [];
@@ -160,16 +198,15 @@ function buildRidge(seed: number, palette: VenuePalette): THREE.BufferGeometry {
     return 55 + (broad * 0.5 + 0.5) * 165 + sharp * 55;
   };
 
-  const baseY = -170;
   for (let i = 0; i < segments; i++) {
     const a0 = (i / segments) * Math.PI * 2;
     const a1 = ((i + 1) / segments) * Math.PI * 2;
-    const x0 = Math.cos(a0) * RIDGE_RADIUS;
-    const z0 = Math.sin(a0) * RIDGE_RADIUS;
-    const x1 = Math.cos(a1) * RIDGE_RADIUS;
-    const z1 = Math.sin(a1) * RIDGE_RADIUS;
-    const y0 = heightAt(a0);
-    const y1 = heightAt(a1);
+    const x0 = Math.cos(a0) * radius;
+    const z0 = Math.sin(a0) * radius;
+    const x1 = Math.cos(a1) * radius;
+    const z1 = Math.sin(a1) * radius;
+    const y0 = crestBase + heightAt(a0);
+    const y1 = crestBase + heightAt(a1);
 
     base.copy(stone).lerp(haze, 0.72);
     top.copy(crest).lerp(haze, 0.3);
@@ -203,8 +240,22 @@ interface Props {
 export default function VenueTerrain({ geometry, palette }: Props) {
   const data = useMemo(() => buildTerrain(geometry, palette), [geometry, palette]);
 
+  // Altitude du point le plus bas, pour poser la jupe juste en dessous.
+  const floorY = useMemo(() => {
+    let low = Infinity;
+    const position = data.terrain.attributes.position;
+    for (let i = 0; i < position.count; i += 1) low = Math.min(low, position.getY(i));
+    return Number.isFinite(low) ? low : 0;
+  }, [data.terrain]);
+
   return (
     <group>
+      {/* Jupe : un grand disque de neige sous le bord du relief. Sans lui, une
+          vue rasante montre le vide (ou la sphere celeste) sous la carte. */}
+      <mesh position={[0, floorY - 12, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-2}>
+        <circleGeometry args={[9000, 48]} />
+        <meshStandardMaterial color={palette.snow} roughness={1} metalness={0} />
+      </mesh>
       <mesh geometry={data.terrain} receiveShadow frustumCulled={false}>
         <meshStandardMaterial vertexColors flatShading roughness={0.95} metalness={0} />
       </mesh>
