@@ -860,12 +860,13 @@ export function buildReplay(snapshot: LiveRaceSnapshot): Replay | null {
         continue;
       }
 
-      // Ecart au point de progression : instant ou le leader a atteint ce
-      // point moins instant ou l'athlete l'a atteint. Deux athletes dans le
-      // meme secteur ont donc un ecart sous-estime, comme sur un chrono
-      // intermediaire.
+      // Ecart au point de progression : instant ou l'athlete a atteint ce
+      // point moins instant ou le leader l'a atteint. Positif = l'athlete est
+      // passe apres le leader, donc derriere. Deux athletes dans le meme
+      // secteur (meme pas de tir) ont un ecart sous-estime, comme sur un
+      // chrono intermediaire.
       const point = row.snapshot.progress;
-      row.behind = Math.max(0, arrivalAt(leader.timeline, point) - arrivalAt(row.timeline, point));
+      row.behind = Math.max(0, arrivalAt(row.timeline, point) - arrivalAt(leader.timeline, point));
     }
 
     const toAthlete = (timeline: Timeline, snapshot: AthleteSnapshot): AthleteState => ({

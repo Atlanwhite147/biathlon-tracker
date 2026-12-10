@@ -74,11 +74,17 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
   const scrolled = useRef(false);
   useEffect(() => {
     if (scrolled.current || !focusEvent || filtered.length === 0) return;
-    const target = document.getElementById(`event-${focusEvent}`);
-    if (!target) return;
-    scrolled.current = true;
-    const top = target.getBoundingClientRect().top + window.scrollY - 120;
-    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    // On laisse la mise en page se stabiliser (fin des squelettes, polices)
+    // avant de mesurer : sinon la position est calculee sur une page plus
+    // courte et le defilement retombe en haut.
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(`event-${focusEvent}`);
+      if (!target) return;
+      const top = target.getBoundingClientRect().top + window.scrollY - 120;
+      if (top > 40) window.scrollTo({ top, behavior: 'smooth' });
+      scrolled.current = true;
+    }, 350);
+    return () => window.clearTimeout(timer);
   }, [focusEvent, filtered.length]);
 
   const autoExpanded = useMemo(() => {

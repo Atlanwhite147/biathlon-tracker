@@ -163,6 +163,11 @@ interface MiniMapModel {
   project: (x: number, z: number) => [number, number];
 }
 
+/**
+ * Emprise utile : le TRACE DE COURSE, pas tout le reseau du site. Un site
+ * couvre 2,6 km de pistes de fond ; cadrer tout le reseau rendrait la boucle
+ * de course minuscule. Le reseau reste dessine, simplement rogne aux bords.
+ */
 function boundsOf(raw: RawMap): Bounds {
   let minX = Infinity;
   let maxX = -Infinity;
@@ -176,15 +181,29 @@ function boundsOf(raw: RawMap): Bounds {
     if (z > maxZ) maxZ = z;
   };
   for (const point of raw.course) add(point[0], point[1]);
-  for (const line of raw.minor) for (const point of line) add(point[0], point[1]);
-  for (const line of raw.buildings) for (const point of line) add(point[0], point[1]);
-  if (raw.stadium) {
-    const half = raw.stadium.size / 2;
-    add(raw.stadium.x - half, raw.stadium.z - half);
-    add(raw.stadium.x + half, raw.stadium.z + half);
+  if (!Number.isFinite(minX)) {
+    for (const line of raw.minor) for (const point of line) add(point[0], point[1]);
   }
   if (!Number.isFinite(minX)) {
     return { minX: -100, maxX: 100, minZ: -100, maxZ: 100 };
+  }
+
+  // marge : 7 % de l'emprise, au moins 30 m (les fanions et le stade respirent)
+  const pad = Math.max(30, Math.max(maxX - minX, maxZ - minZ) * 0.07);
+  minX -= pad;
+  maxX += pad;
+  minZ -= pad;
+  maxZ += pad;
+
+  // le stade n'est cadre que s'il borde deja la boucle
+  if (raw.stadium) {
+    const half = raw.stadium.size / 2;
+    const nearX = raw.stadium.x > minX - (maxX - minX) * 0.25 && raw.stadium.x < maxX + (maxX - minX) * 0.25;
+    const nearZ = raw.stadium.z > minZ - (maxZ - minZ) * 0.25 && raw.stadium.z < maxZ + (maxZ - minZ) * 0.25;
+    if (nearX && nearZ) {
+      add(raw.stadium.x - half, raw.stadium.z - half);
+      add(raw.stadium.x + half, raw.stadium.z + half);
+    }
   }
   return { minX, maxX, minZ, maxZ };
 }

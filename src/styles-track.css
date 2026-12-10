@@ -186,6 +186,16 @@
   }
 }
 
+/* L'ecran course enveloppe la carte dans un conteneur positionne
+   (.scene__minimap, gere par l'ecran) : dans ce cas la carte suit le flux du
+   conteneur, qui se dimensionne sur elle. Utilisee seule, elle se place
+   elle-meme en bas a gauche de son parent. */
+.scene__minimap .minimap {
+  position: relative;
+  left: auto;
+  bottom: auto;
+}
+
 /* --- petits ecrans ---------------------------------------------------- */
 
 @media (max-width: 720px) {
