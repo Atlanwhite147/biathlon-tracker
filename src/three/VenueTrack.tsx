@@ -1,17 +1,39 @@
 /**
- * Piste : ruban de neige damassee sureleve de 0,15 m, deux traces de fartage
- * plus sombres, fanions tous les 10 m et portique d'arrivee.
+ * Piste : ruban de neige damassee de 7 m, sureleve de 0,15 m au-dessus du
+ * terrain, liseré sombre continu sur les deux bords et ligne centrale
+ * pointillee bleu glace.
+ *
+ * Objectif de lecture : le trace doit etre evident de loin (vue d'ensemble)
+ * comme de pres. Trois signaux se cumulent :
+ *  - une surface plus claire que la neige du terrain, texturee "damassee" ;
+ *  - deux liserés sombres de 0,25 m qui dessinent le contour de la piste ;
+ *  - une ligne centrale pointillee (3 m de tiret tous les 6 m) dont la
+ *    matiere n'est pas soumise au brouillard : elle reste vive a distance.
  *
  * Les deux bords du ruban sont poses sur la hauteur du terrain (lue avec la
- * meme triangulation que le maillage), ce qui evite tout flottement en devers.
+ * meme fonction que le maillage), ce qui evite tout flottement en devers.
  */
 
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { VenueGeometry, VenuePalette } from '../data/types';
 import { hash2, makeRng } from './noise';
-import { TRACK_LIFT, TRACK_WIDTH, groundHeight, trackLength } from './venue';
+import { TRACK_LIFT, groundHeight, trackLength } from './venue';
 import { labelTexture } from './venueKit';
+
+/** Demi-largeur du ruban : 7 m au total, largeur d'une piste de biathlon. */
+const HALF_WIDTH = 3.5;
+/** Largeur du liseré sombre de bord, en metres. */
+const EDGE_WIDTH = 0.25;
+/** Demi-largeur de la ligne centrale pointillee, en metres. */
+const CENTER_HALF = 0.4;
+/** Longueur d'un tiret et periode du pointille, en metres. */
+const DASH_LENGTH = 3;
+const DASH_PERIOD = 6;
+/** Periode de la texture de damage (une repetition tous les 5 m). */
+const GROOM_PERIOD = 5;
+/** Couleur de la ligne centrale : bleu glace sature, lisible sur la neige. */
+const CENTER_COLOR = '#0e9ad4';
 
 interface Strip {
   offset: number;
@@ -21,26 +43,112 @@ interface Strip {
   variation: number;
 }
 
-function buildRibbonGeometry(geometry: VenueGeometry, palette: VenuePalette): THREE.BufferGeometry {
+/* ------------------------------------------------------------------ */
+/* Texture de damage                                                   */
+/* ------------------------------------------------------------------ */
+
+let grooming: THREE.CanvasTexture | null = null;
+
+/**
+ * Texture de neige damassee : stries longitudinales fines (sens de la
+ * glisse) et grain leger. Blanche a 92-100 %, elle teinte la surface sans
+ * jamais assombrir le trace.
+ */
+function groomingTexture(): THREE.CanvasTexture | null {
+  if (grooming) return grooming;
+  if (typeof document === 'undefined') return null;
+
+  const width = 64;
+  const height = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const image = ctx.createImageData(width, height);
+  let seed = 0x9e3779b9;
+  const rand = (): number => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // stries longitudinales : la luminosite ne depend que de la largeur
+      const groove = 0.5 + 0.5 * Math.sin((x / width) * Math.PI * 2 * 13);
+      const grain = rand() * 0.035;
+      const value = 0.9 + groove * 0.06 + grain;
+      const offset = (y * width + x) * 4;
+      image.data[offset] = Math.min(255, Math.round(255 * value));
+      image.data[offset + 1] = Math.min(255, Math.round(255 * value));
+      image.data[offset + 2] = Math.min(255, Math.round(255 * (value + 0.01)));
+      image.data[offset + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  grooming = texture;
+  return texture;
+}
+
+/* ------------------------------------------------------------------ */
+/* Ruban                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Distances cumulees le long de la boucle (longueur n + 1, dernier = total). */
+function cumulativeDistances(track: VenueGeometry['track']): Float64Array {
+  const n = track.length;
+  const dist = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    const a = track[i];
+    const b = track[(i + 1) % n];
+    dist[i + 1] = dist[i] + Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2);
+  }
+  return dist;
+}
+
+/**
+ * Bandes du ruban. La surface est isolee des details (liserés, traces de
+ * fartage) : elle seule recoit une emissivite douce, qui la garde plus claire
+ * que la neige du terrain meme a contre-jour. Les liserés restent sombres.
+ */
+function ribbonStrips(palette: VenuePalette): { surface: Strip[]; details: Strip[] } {
+  const snow = new THREE.Color(palette.snow);
+  // surface nettement plus claire que la neige du terrain
+  const surface = snow.clone().lerp(new THREE.Color('#ffffff'), 0.9);
+  // liseré presque noir : il reste lisible sur la neige comme sur la roche
+  const edge = new THREE.Color('#0c1722');
+  // traces de fartage : bleu-gris doux, elles ne concurrencent pas la ligne
+  const groove = snow.clone().lerp(new THREE.Color('#9fbdd8'), 0.55).multiplyScalar(0.95);
+  const edgeOffset = HALF_WIDTH - EDGE_WIDTH / 2;
+
+  return {
+    surface: [{ offset: 0, halfWidth: HALF_WIDTH, lift: TRACK_LIFT, color: surface, variation: 0.022 }],
+    details: [
+      { offset: -edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.016, color: edge, variation: 0.0 },
+      { offset: edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.016, color: edge, variation: 0.0 },
+      { offset: -1.15, halfWidth: 0.3, lift: TRACK_LIFT + 0.024, color: groove, variation: 0.03 },
+      { offset: 1.15, halfWidth: 0.3, lift: TRACK_LIFT + 0.024, color: groove, variation: 0.03 },
+    ],
+  };
+}
+
+function buildRibbonGeometry(geometry: VenueGeometry, strips: Strip[]): THREE.BufferGeometry {
   const track = geometry.track;
   const n = track.length;
-  const baseColor = new THREE.Color(palette.snow).multiplyScalar(1.05).lerp(new THREE.Color('#ffffff'), 0.5);
-  const groomed = new THREE.Color(palette.snow).multiplyScalar(0.88);
-  const fresh = new THREE.Color('#ffffff');
-
-  const strips: Strip[] = [
-    // ourlets de neige fraiche le long des bords
-    { offset: -TRACK_WIDTH / 2 - 0.4, halfWidth: 0.6, lift: TRACK_LIFT - 0.03, color: fresh, variation: 0.03 },
-    { offset: TRACK_WIDTH / 2 + 0.4, halfWidth: 0.6, lift: TRACK_LIFT - 0.03, color: fresh, variation: 0.03 },
-    { offset: 0, halfWidth: TRACK_WIDTH / 2, lift: TRACK_LIFT, color: baseColor, variation: 0.045 },
-    // deux traces de fartage
-    { offset: -1.05, halfWidth: 0.32, lift: TRACK_LIFT + 0.015, color: groomed, variation: 0.035 },
-    { offset: 1.05, halfWidth: 0.32, lift: TRACK_LIFT + 0.015, color: groomed, variation: 0.035 },
-  ];
+  const dist = cumulativeDistances(track);
+  const seed = geometry.profile.seed;
 
   const positions: number[] = [];
   const colors: number[] = [];
-  const seed = geometry.profile.seed;
+  const uvs: number[] = [];
+  const seed2 = seed >>> 0;
   const tint = new THREE.Color();
 
   for (let s = 0; s < strips.length; s++) {
@@ -49,6 +157,8 @@ function buildRibbonGeometry(geometry: VenueGeometry, palette: VenuePalette): TH
       const current = track[i];
       const next = track[(i + 1) % n];
       const prev = track[(i - 1 + n) % n];
+
+      // tangente lissee (voisins) : pas de cassure sur les appuis
       let tx = next[0] - prev[0];
       let tz = next[2] - prev[2];
       const len = Math.sqrt(tx * tx + tz * tz) || 1;
@@ -57,7 +167,7 @@ function buildRibbonGeometry(geometry: VenueGeometry, palette: VenuePalette): TH
       const px = tz;
       const pz = -tx;
 
-      const shade = 1 - strip.variation * 0.5 + hash2(i, s, seed) * strip.variation;
+      const shade = 1 - strip.variation * 0.5 + hash2(i, s, seed2) * strip.variation;
       tint.copy(strip.color).multiplyScalar(shade);
 
       const lx = current[0] + px * (strip.offset + strip.halfWidth);
@@ -67,11 +177,8 @@ function buildRibbonGeometry(geometry: VenueGeometry, palette: VenuePalette): TH
       const ly = Math.max(groundHeight(geometry, lx, lz), current[1]) + strip.lift;
       const ry = Math.max(groundHeight(geometry, rx, rz), current[1]) + strip.lift;
 
-      // deux sommets par section, mis bout a bout en quads
-      const left: [number, number, number] = [lx, ly, lz];
-      const right: [number, number, number] = [rx, ry, rz];
-      const nextIndex = (i + 1) % n;
-      const nextPoint = track[nextIndex];
+      // section suivante : sa normale propre, sinon le ruban se tord
+      const nextPoint = track[(i + 1) % n];
       const nextTx = nextPoint[0] - current[0];
       const nextTz = nextPoint[2] - current[2];
       const nextLen = Math.sqrt(nextTx * nextTx + nextTz * nextTz) || 1;
@@ -84,28 +191,129 @@ function buildRibbonGeometry(geometry: VenueGeometry, palette: VenuePalette): TH
       const nly = Math.max(groundHeight(geometry, nlx, nlz), nextPoint[1]) + strip.lift;
       const nry = Math.max(groundHeight(geometry, nrx, nrz), nextPoint[1]) + strip.lift;
 
-      const quad: ReadonlyArray<readonly [number, number, number]> = [
-        left,
-        right,
-        [nrx, nry, nrz],
-        left,
-        [nrx, nry, nrz],
-        [nlx, nly, nlz],
-      ];
-      for (const vertex of quad) {
-        positions.push(vertex[0], vertex[1], vertex[2]);
+      const v0 = dist[i] / GROOM_PERIOD;
+      const v1 = (dist[i + 1] || dist[i] + 1) / GROOM_PERIOD;
+
+      const push = (
+        x: number,
+        y: number,
+        z: number,
+        u: number,
+        v: number,
+      ): void => {
+        positions.push(x, y, z);
         colors.push(tint.r, tint.g, tint.b);
-      }
+        uvs.push(u, v);
+      };
+
+      // u = 0 a gauche, u = 1 a droite (texture de damage transversale)
+      push(lx, ly, lz, 0, v0);
+      push(rx, ry, rz, 1, v0);
+      push(nrx, nry, nrz, 1, v1);
+      push(lx, ly, lz, 0, v0);
+      push(nrx, nry, nrz, 1, v1);
+      push(nlx, nly, nlz, 0, v1);
     }
   }
 
-  const geometryRibbon = new THREE.BufferGeometry();
-  geometryRibbon.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometryRibbon.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometryRibbon.computeVertexNormals();
-  geometryRibbon.computeBoundingSphere();
-  return geometryRibbon;
+  const ribbon = new THREE.BufferGeometry();
+  ribbon.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  ribbon.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  ribbon.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  ribbon.computeVertexNormals();
+  ribbon.computeBoundingSphere();
+  return ribbon;
 }
+
+/* ------------------------------------------------------------------ */
+/* Ligne centrale pointillee                                           */
+/* ------------------------------------------------------------------ */
+
+interface TrackSample {
+  x: number;
+  y: number;
+  z: number;
+  px: number;
+  pz: number;
+}
+
+/** Echantillon a une abscisse curviligne donnee, pose sur la surface du ruban. */
+function sampleAtDistance(
+  geometry: VenueGeometry,
+  dist: Float64Array,
+  distance: number,
+): TrackSample {
+  const track = geometry.track;
+  const n = track.length;
+  const total = dist[n];
+  let target = distance % total;
+  if (target < 0) target += total;
+
+  let i = 0;
+  while (i < n - 1 && dist[i + 1] < target) i++;
+  const segLen = dist[i + 1] - dist[i] || 1;
+  const t = (target - dist[i]) / segLen;
+  const a = track[i];
+  const b = track[(i + 1) % n];
+
+  const x = a[0] + (b[0] - a[0]) * t;
+  const y = a[1] + (b[1] - a[1]) * t;
+  const z = a[2] + (b[2] - a[2]) * t;
+
+  let tx = b[0] - a[0];
+  let tz = b[2] - a[2];
+  const len = Math.sqrt(tx * tx + tz * tz) || 1;
+  tx /= len;
+  tz /= len;
+  const px = tz;
+  const pz = -tx;
+
+  // hauteur du ruban au centre : moyenne des deux bords (comme le quad)
+  const ly = Math.max(groundHeight(geometry, x + px * HALF_WIDTH, z + pz * HALF_WIDTH), y) + TRACK_LIFT;
+  const ry = Math.max(groundHeight(geometry, x - px * HALF_WIDTH, z - pz * HALF_WIDTH), y) + TRACK_LIFT;
+
+  return { x, y: (ly + ry) / 2 + 0.035, z, px, pz };
+}
+
+function buildCenterline(geometry: VenueGeometry): THREE.BufferGeometry {
+  const dist = cumulativeDistances(geometry.track);
+  const total = dist[geometry.track.length];
+  const dashCount = Math.max(1, Math.floor(total / DASH_PERIOD));
+  const positions: number[] = [];
+  const segments = 2;
+
+  for (let dash = 0; dash < dashCount; dash++) {
+    const start = dash * DASH_PERIOD;
+    const end = start + DASH_LENGTH;
+    let previous: TrackSample | null = null;
+    for (let k = 0; k <= segments; k++) {
+      const sample = sampleAtDistance(geometry, dist, start + ((end - start) * k) / segments);
+      if (previous) {
+        const ax = previous.x + previous.px * CENTER_HALF;
+        const az = previous.z + previous.pz * CENTER_HALF;
+        const bx = previous.x - previous.px * CENTER_HALF;
+        const bz = previous.z - previous.pz * CENTER_HALF;
+        const cx = sample.x - sample.px * CENTER_HALF;
+        const cz = sample.z - sample.pz * CENTER_HALF;
+        const dx = sample.x + sample.px * CENTER_HALF;
+        const dz = sample.z + sample.pz * CENTER_HALF;
+        positions.push(ax, previous.y, az, bx, previous.y, bz, cx, sample.y, cz);
+        positions.push(ax, previous.y, az, cx, sample.y, cz, dx, sample.y, dz);
+      }
+      previous = sample;
+    }
+  }
+
+  const centerline = new THREE.BufferGeometry();
+  centerline.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  centerline.computeVertexNormals();
+  centerline.computeBoundingSphere();
+  return centerline;
+}
+
+/* ------------------------------------------------------------------ */
+/* Fanions                                                             */
+/* ------------------------------------------------------------------ */
 
 interface FlagData {
   count: number;
@@ -126,7 +334,6 @@ function buildFlags(geometry: VenueGeometry, palette: VenuePalette): FlagData {
   const dark = new THREE.Color(palette.skyTop).multiplyScalar(0.8);
 
   const entries: Array<{ x: number; y: number; z: number; yaw: number; color: THREE.Color }> = [];
-  let index = 0;
   for (let i = 0; i < n; i += stride) {
     const current = track[i];
     const next = track[(i + 1) % n];
@@ -141,13 +348,12 @@ function buildFlags(geometry: VenueGeometry, palette: VenuePalette): FlagData {
     const yaw = Math.atan2(tx, tz);
 
     for (const side of [-1, 1]) {
-      const x = current[0] + px * side * (TRACK_WIDTH / 2 + 1.15);
-      const z = current[2] + pz * side * (TRACK_WIDTH / 2 + 1.15);
+      const x = current[0] + px * side * (HALF_WIDTH + 1.15);
+      const z = current[2] + pz * side * (HALF_WIDTH + 1.15);
       const y = groundHeight(geometry, x, z) + TRACK_LIFT;
       const roll = rng.next();
       const color = roll < 0.42 ? accent : roll < 0.82 ? white : dark;
       entries.push({ x, y, z, yaw, color });
-      index++;
     }
   }
 
@@ -180,6 +386,10 @@ function buildFlags(geometry: VenueGeometry, palette: VenuePalette): FlagData {
   return { count, poles, pennants, colors };
 }
 
+/* ------------------------------------------------------------------ */
+/* Composant                                                           */
+/* ------------------------------------------------------------------ */
+
 const scratchFlagColor = new THREE.Color();
 
 interface Props {
@@ -188,8 +398,12 @@ interface Props {
 }
 
 export default function VenueTrack({ geometry, palette }: Props) {
-  const ribbon = useMemo(() => buildRibbonGeometry(geometry, palette), [geometry, palette]);
+  const strips = useMemo(() => ribbonStrips(palette), [palette]);
+  const surface = useMemo(() => buildRibbonGeometry(geometry, strips.surface), [geometry, strips.surface]);
+  const details = useMemo(() => buildRibbonGeometry(geometry, strips.details), [geometry, strips.details]);
+  const centerline = useMemo(() => buildCenterline(geometry), [geometry]);
   const flags = useMemo(() => buildFlags(geometry, palette), [geometry, palette]);
+  const damage = useMemo(() => groomingTexture(), []);
   const poleMesh = useRef<THREE.InstancedMesh>(null);
   const pennantMesh = useRef<THREE.InstancedMesh>(null);
 
@@ -240,8 +454,27 @@ export default function VenueTrack({ geometry, palette }: Props) {
 
   return (
     <group>
-      <mesh geometry={ribbon} receiveShadow>
+      {/* ruban : surface damassee, nettement plus claire que la neige */}
+      <mesh geometry={surface} receiveShadow>
+        <meshStandardMaterial
+          vertexColors
+          map={damage ?? undefined}
+          roughness={0.86}
+          metalness={0}
+          envMapIntensity={0.2}
+          emissive="#cfe4f5"
+          emissiveIntensity={0.42}
+        />
+      </mesh>
+
+      {/* liserés sombres de bord et traces de fartage */}
+      <mesh geometry={details} receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.9} metalness={0} />
+      </mesh>
+
+      {/* ligne centrale : matiere non soumise au brouillard, elle reste vive */}
+      <mesh geometry={centerline} renderOrder={2}>
+        <meshBasicMaterial color={CENTER_COLOR} toneMapped={false} fog={false} side={THREE.DoubleSide} />
       </mesh>
 
       {/* fanions */}
@@ -256,23 +489,23 @@ export default function VenueTrack({ geometry, palette }: Props) {
 
       {/* ligne et portique d'arrivee */}
       <group position={[finish.x, finish.y, finish.z]} rotation={[0, finish.yaw, 0]}>
-        <mesh position={[0, TRACK_LIFT + 0.03, 0]} receiveShadow>
-          <boxGeometry args={[TRACK_WIDTH + 1.6, 0.05, 0.8]} />
+        <mesh position={[0, TRACK_LIFT + 0.04, 0]} receiveShadow>
+          <boxGeometry args={[HALF_WIDTH * 2 + 1.6, 0.05, 0.8]} />
           <meshStandardMaterial color="#16202c" roughness={0.85} />
         </mesh>
         {[-1, 1].map((side) => (
-          <mesh key={side} position={[side * (TRACK_WIDTH / 2 + 2.6), 3.2, 0]} castShadow>
+          <mesh key={side} position={[side * (HALF_WIDTH + 2.6), 3.2, 0]} castShadow>
             <cylinderGeometry args={[0.16, 0.2, 6.4, 8, 1]} />
             <meshStandardMaterial color="#c8d3e0" roughness={0.5} metalness={0.35} />
           </mesh>
         ))}
         <mesh position={[0, 6.3, 0]} castShadow>
-          <boxGeometry args={[TRACK_WIDTH + 5.6, 1.9, 0.28]} />
+          <boxGeometry args={[HALF_WIDTH * 2 + 5.6, 1.9, 0.28]} />
           <meshStandardMaterial color="#0d1b2a" roughness={0.65} metalness={0.1} />
         </mesh>
         {[-1, 1].map((side) => (
           <mesh key={side} position={[0, 6.3, side * 0.16]} rotation={[0, side > 0 ? Math.PI : 0, 0]}>
-            <planeGeometry args={[TRACK_WIDTH + 5.2, 1.6]} />
+            <planeGeometry args={[HALF_WIDTH * 2 + 5.2, 1.6]} />
             <meshStandardMaterial
               map={banner ?? undefined}
               color={banner ? '#ffffff' : palette.accent}
