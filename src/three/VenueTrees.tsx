@@ -49,8 +49,8 @@ function buildTrees(geometry: VenueGeometry): Tree[] {
 
   for (let cj = 0; cj < cells && trees.length < target; cj++) {
     for (let ci = 0; ci < cells && trees.length < target; ci++) {
-      const x = -half + (ci + 0.15 + rng.next() * 0.7) * cellSize;
-      const z = -half + (cj + 0.15 + rng.next() * 0.7) * cellSize;
+      const x = -half + (ci + 0.05 + rng.next() * 0.9) * cellSize;
+      const z = -half + (cj + 0.05 + rng.next() * 0.9) * cellSize;
 
       // repere "stade" : on degage completement l'aire de competition
       const lx = x * cos - z * sin;

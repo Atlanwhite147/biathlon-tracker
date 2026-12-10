@@ -2836,3 +2836,15 @@ button {
     mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%);
   }
 }
+
+/* Sur grand ecran, la scene 3D est la piece maitresse : on lui donne la
+   moitie large du duo, le tableau de chronometrage tient dans l'autre. */
+@media (min-width: 1280px) {
+  .race-layout {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .scene {
+    height: min(76vh, 720px);
+  }
+}
