@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "PB2627SWRLCP03IMIN",
+    "eventId": "PB2627SWRLCP03",
+    "title": "Torsby — Sitting Men 12.5 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "hommes",
+    "venueId": "torsby",
+    "venueName": "Torsby",
+    "country": "Sweden",
+    "startTime": "2027-03-10T23:00:00Z",
+    "state": "upcoming",
+    "km": 12.5,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Torsby Skidtunnel & Sportcenter"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.811Z",
+  "stale": true
+}

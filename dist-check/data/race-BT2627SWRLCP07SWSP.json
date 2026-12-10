@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCP07SWSP",
+    "eventId": "BT2627SWRLCP07",
+    "title": "Nove Mesto na Morave — Women 7.5 km Sprint",
+    "discipline": "SP",
+    "disciplineLabel": "Sprint",
+    "category": "femmes",
+    "venueId": "nove-mesto-na-morave",
+    "venueName": "Nove Mesto na Morave",
+    "country": "Czechia",
+    "startTime": "2027-01-21T15:30:00Z",
+    "state": "upcoming",
+    "km": 7.5,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Vysocina Arena"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.800Z",
+  "stale": true
+}

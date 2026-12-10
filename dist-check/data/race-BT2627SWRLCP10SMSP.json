@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCP10SMSP",
+    "eventId": "BT2627SWRLCP10",
+    "title": "Oslo Holmenkollen — Men 10 km Sprint",
+    "discipline": "SP",
+    "disciplineLabel": "Sprint",
+    "category": "hommes",
+    "venueId": "oslo-holmenkollen",
+    "venueName": "Oslo Holmenkollen",
+    "country": "Norway",
+    "startTime": "2027-03-18T15:30:00Z",
+    "state": "upcoming",
+    "km": 10,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Holmenkollen"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.811Z",
+  "stale": true
+}

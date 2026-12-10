@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "PB2627SWRLCP02IMIN",
+    "eventId": "PB2627SWRLCP02",
+    "title": "Martell-Val Martello — Sitting Men 12.5 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "hommes",
+    "venueId": "martell-val-martello",
+    "venueName": "Martell-Val Martello",
+    "country": "Italy",
+    "startTime": "2027-01-20T23:00:00Z",
+    "state": "upcoming",
+    "km": 12.5,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Biathlon Center Martell"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.797Z",
+  "stale": true
+}
