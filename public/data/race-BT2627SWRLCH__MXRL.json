@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SWRLCH__MXRL",
+    "eventId": "BT2627SWRLCH__",
+    "title": "Otepaa — 4x6 Mixed Relay",
+    "discipline": "RL",
+    "disciplineLabel": "Relais",
+    "category": "mixte",
+    "venueId": "otepaa",
+    "venueName": "Otepaa",
+    "country": "Estonia",
+    "startTime": "2027-02-10T15:10:00Z",
+    "state": "upcoming",
+    "km": 0,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Tehvandi Sport Center"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.803Z",
+  "stale": true
+}

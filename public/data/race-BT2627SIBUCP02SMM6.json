@@ -1,0 +1,3744 @@
+{
+  "race": {
+    "raceId": "BT2627SIBUCP02SMM6",
+    "eventId": "BT2627SIBUCP02",
+    "title": "Sjusjoen — Men 15 km Mass Start 60",
+    "discipline": "M6",
+    "disciplineLabel": "M6",
+    "category": "hommes",
+    "venueId": "sjusjoen",
+    "venueName": "Sjusjoen",
+    "country": "Norway",
+    "startTime": "2026-12-05T12:45:00Z",
+    "state": "finished",
+    "km": 15,
+    "stages": 4,
+    "shootingPattern": "PPSS",
+    "penaltySeconds": 0,
+    "location": "Sjusjøen Arena Natrudstilen"
+  },
+  "athletes": [
+    {
+      "ibuId": "BTNOR12705200501",
+      "name": "KALKENBERG Kasper",
+      "shortName": "KALKENBERG K.",
+      "familyName": "KALKENBERG",
+      "nat": "NOR",
+      "bib": 3,
+      "rank": 1,
+      "totalTime": 2057.2,
+      "behind": 0,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR12305199701",
+      "name": "DALE-SKJEVDAL Johannes",
+      "shortName": "DALE-SKJEVDAL J.",
+      "familyName": "DALE-SKJEVDAL",
+      "nat": "NOR",
+      "bib": 13,
+      "rank": 2,
+      "totalTime": 2074.5,
+      "behind": 17.3,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA10405200601",
+      "name": "CARLIER Leo",
+      "shortName": "CARLIER L.",
+      "familyName": "CARLIER",
+      "nat": "FRA",
+      "bib": 1,
+      "rank": 3,
+      "totalTime": 2080,
+      "behind": 22.8,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER11106199601",
+      "name": "ZOBEL David",
+      "shortName": "ZOBEL D.",
+      "familyName": "ZOBEL",
+      "nat": "GER",
+      "bib": 12,
+      "rank": 4,
+      "totalTime": 2093.8,
+      "behind": 36.6,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR12107200401",
+      "name": "GERHARDSEN Sivert",
+      "shortName": "GERHARDSEN S.",
+      "familyName": "GERHARDSEN",
+      "nat": "NOR",
+      "bib": 8,
+      "rank": 5,
+      "totalTime": 2094.8,
+      "behind": 37.6,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA11904199801",
+      "name": "BRAUNHOFER Patrick",
+      "shortName": "BRAUNHOFER P.",
+      "familyName": "BRAUNHOFER",
+      "nat": "ITA",
+      "bib": 10,
+      "rank": 6,
+      "totalTime": 2102.1,
+      "behind": 44.9,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA12906200102",
+      "name": "LEVET Damien",
+      "shortName": "LEVET D.",
+      "familyName": "LEVET",
+      "nat": "FRA",
+      "bib": 9,
+      "rank": 7,
+      "totalTime": 2105.5,
+      "behind": 48.3,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER11705200301",
+      "name": "PFUND Leonhard",
+      "shortName": "PFUND L.",
+      "familyName": "PFUND",
+      "nat": "GER",
+      "bib": 7,
+      "rank": 8,
+      "totalTime": 2107.6,
+      "behind": 50.4,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA11311200601",
+      "name": "GRATALOUP-MANISSOLLE Camille",
+      "shortName": "GRATALOUP-MANISSOLLE C.",
+      "familyName": "GRATALOUP-MANISSOLLE",
+      "nat": "FRA",
+      "bib": 16,
+      "rank": 9,
+      "totalTime": 2107.8,
+      "behind": 50.6,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR11606200101",
+      "name": "NEVLAND Martin",
+      "shortName": "NEVLAND M.",
+      "familyName": "NEVLAND",
+      "nat": "NOR",
+      "bib": 4,
+      "rank": 10,
+      "totalTime": 2108,
+      "behind": 50.8,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA11211200501",
+      "name": "PERRILLAT BOTTONET Judicael",
+      "shortName": "PERRILLAT BOTTONET J.",
+      "familyName": "PERRILLAT BOTTONET",
+      "nat": "FRA",
+      "bib": 29,
+      "rank": 11,
+      "totalTime": 2109.6,
+      "behind": 52.4,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR12601200001",
+      "name": "SAETER Joergen",
+      "shortName": "SAETER J.",
+      "familyName": "SAETER",
+      "nat": "NOR",
+      "bib": 2,
+      "rank": 12,
+      "totalTime": 2112,
+      "behind": 54.8,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCRO11511200501",
+      "name": "LEGOVIC Matija",
+      "shortName": "LEGOVIC M.",
+      "familyName": "LEGOVIC",
+      "nat": "CRO",
+      "bib": 30,
+      "rank": 13,
+      "totalTime": 2115.1,
+      "behind": 57.9,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER10607199401",
+      "name": "FRATZSCHER Lucas",
+      "shortName": "FRATZSCHER L.",
+      "familyName": "FRATZSCHER",
+      "nat": "GER",
+      "bib": 11,
+      "rank": 14,
+      "totalTime": 2116.4,
+      "behind": 59.2,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER10112200401",
+      "name": "SCHNEIDERLING Nils",
+      "shortName": "SCHNEIDERLING N.",
+      "familyName": "SCHNEIDERLING",
+      "nat": "GER",
+      "bib": 19,
+      "rank": 15,
+      "totalTime": 2122.3,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA10802200301",
+      "name": "GARNIER Axel",
+      "shortName": "GARNIER A.",
+      "familyName": "GARNIER",
+      "nat": "FRA",
+      "bib": 25,
+      "rank": 16,
+      "totalTime": 2129.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFRA10101200201",
+      "name": "GUIRAUD POILLOT Theo",
+      "shortName": "GUIRAUD POILLOT T.",
+      "familyName": "GUIRAUD POILLOT",
+      "nat": "FRA",
+      "bib": 5,
+      "rank": 17,
+      "totalTime": 2135.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE11608200101",
+      "name": "ERIKSSON Alfred",
+      "shortName": "ERIKSSON A.",
+      "familyName": "ERIKSSON",
+      "nat": "SWE",
+      "bib": 42,
+      "rank": 18,
+      "totalTime": 2157.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTNOR10509199701",
+      "name": "STROEMSHEIM Endre",
+      "shortName": "STROEMSHEIM E.",
+      "familyName": "STROEMSHEIM",
+      "nat": "NOR",
+      "bib": 15,
+      "rank": 19,
+      "totalTime": 2157.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE10704200201",
+      "name": "ANDERSSON Oscar",
+      "shortName": "ANDERSSON O.",
+      "familyName": "ANDERSSON",
+      "nat": "SWE",
+      "bib": 20,
+      "rank": 20,
+      "totalTime": 2158.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR10908199701",
+      "name": "TSYMBAL Bogdan",
+      "shortName": "TSYMBAL B.",
+      "familyName": "TSYMBAL",
+      "nat": "UKR",
+      "bib": 27,
+      "rank": 21,
+      "totalTime": 2165.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSUI13009200401",
+      "name": "DEMARMELS Silvano",
+      "shortName": "DEMARMELS S.",
+      "familyName": "DEMARMELS",
+      "nat": "SUI",
+      "bib": 22,
+      "rank": 22,
+      "totalTime": 2166.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL11706200501",
+      "name": "POTONIEC Jakub",
+      "shortName": "POTONIEC J.",
+      "familyName": "POTONIEC",
+      "nat": "POL",
+      "bib": 36,
+      "rank": 23,
+      "totalTime": 2166.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE13005200301",
+      "name": "HAK Petr",
+      "shortName": "HAK P.",
+      "familyName": "HAK",
+      "nat": "CZE",
+      "bib": 17,
+      "rank": 24,
+      "totalTime": 2172,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE11203200501",
+      "name": "KOCMANEK Vladimir",
+      "shortName": "KOCMANEK V.",
+      "familyName": "KOCMANEK",
+      "nat": "CZE",
+      "bib": 33,
+      "rank": 25,
+      "totalTime": 2180.3,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA11003200001",
+      "name": "ZINGERLE David",
+      "shortName": "ZINGERLE D.",
+      "familyName": "ZINGERLE",
+      "nat": "ITA",
+      "bib": 45,
+      "rank": 26,
+      "totalTime": 2180.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT11606200601",
+      "name": "STEINER Magnus",
+      "shortName": "STEINER M.",
+      "familyName": "STEINER",
+      "nat": "AUT",
+      "bib": 40,
+      "rank": 27,
+      "totalTime": 2186.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR12108199601",
+      "name": "LESIUK Taras",
+      "shortName": "LESIUK T.",
+      "familyName": "LESIUK",
+      "nat": "UKR",
+      "bib": 23,
+      "rank": 28,
+      "totalTime": 2189.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE12310200601",
+      "name": "BERGMAN Oskar",
+      "shortName": "BERGMAN O.",
+      "familyName": "BERGMAN",
+      "nat": "SWE",
+      "bib": 49,
+      "rank": 29,
+      "totalTime": 2191.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA11904200301",
+      "name": "BARALE Marco",
+      "shortName": "BARALE M.",
+      "familyName": "BARALE",
+      "nat": "ITA",
+      "bib": 18,
+      "rank": 30,
+      "totalTime": 2192.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA10708200401",
+      "name": "PERISSUTTI Alex",
+      "shortName": "PERISSUTTI A.",
+      "familyName": "PERISSUTTI",
+      "nat": "ITA",
+      "bib": 32,
+      "rank": 31,
+      "totalTime": 2196.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL11803200401",
+      "name": "BRZOSKA Kacper",
+      "shortName": "BRZOSKA K.",
+      "familyName": "BRZOSKA",
+      "nat": "POL",
+      "bib": 52,
+      "rank": 32,
+      "totalTime": 2197.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN11812200001",
+      "name": "MUKKALA Jonni",
+      "shortName": "MUKKALA J.",
+      "familyName": "MUKKALA",
+      "nat": "FIN",
+      "bib": 39,
+      "rank": 33,
+      "totalTime": 2198.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN11407200701",
+      "name": "REMES Arttu",
+      "shortName": "REMES A.",
+      "familyName": "REMES",
+      "nat": "FIN",
+      "bib": 37,
+      "rank": 34,
+      "totalTime": 2199.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSUI12602199601",
+      "name": "DANUSER Dajan",
+      "shortName": "DANUSER D.",
+      "familyName": "DANUSER",
+      "nat": "SUI",
+      "bib": 34,
+      "rank": 35,
+      "totalTime": 2199.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR11109200301",
+      "name": "AKSIUTA Volodymyr",
+      "shortName": "AKSIUTA V.",
+      "familyName": "AKSIUTA",
+      "nat": "UKR",
+      "bib": 47,
+      "rank": 36,
+      "totalTime": 2200,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE12610200401",
+      "name": "GREGOR Jan",
+      "shortName": "GREGOR J.",
+      "familyName": "GREGOR",
+      "nat": "CZE",
+      "bib": 31,
+      "rank": 37,
+      "totalTime": 2205.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTKAZ12004200401",
+      "name": "GREBENCHSHIKOV Yegor",
+      "shortName": "GREBENCHSHIKOV Y.",
+      "familyName": "GREBENCHSHIKOV",
+      "nat": "KAZ",
+      "bib": 54,
+      "rank": 38,
+      "totalTime": 2207.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 1,
+      "penaltyLaps": 1,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTITA11204200601",
+      "name": "BACHER Hannes",
+      "shortName": "BACHER H.",
+      "familyName": "BACHER",
+      "nat": "ITA",
+      "bib": 60,
+      "rank": 39,
+      "totalTime": 2209.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUSA12810200101",
+      "name": "WESTERVELT Bjorn",
+      "shortName": "WESTERVELT B.",
+      "familyName": "WESTERVELT",
+      "nat": "USA",
+      "bib": 50,
+      "rank": 40,
+      "totalTime": 2215.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER10103199301",
+      "name": "REES Roman",
+      "shortName": "REES R.",
+      "familyName": "REES",
+      "nat": "GER",
+      "bib": 14,
+      "rank": 41,
+      "totalTime": 2220.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL11808200401",
+      "name": "SUCHODOLSKI Fabian",
+      "shortName": "SUCHODOLSKI F.",
+      "familyName": "SUCHODOLSKI",
+      "nat": "POL",
+      "bib": 26,
+      "rank": 42,
+      "totalTime": 2222.4,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTGER10310200201",
+      "name": "SCHASER Franz",
+      "shortName": "SCHASER F.",
+      "familyName": "SCHASER",
+      "nat": "GER",
+      "bib": 6,
+      "rank": 43,
+      "totalTime": 2224.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE11910200501",
+      "name": "ELIAS David",
+      "shortName": "ELIAS D.",
+      "familyName": "ELIAS",
+      "nat": "CZE",
+      "bib": 57,
+      "rank": 44,
+      "totalTime": 2228.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCZE10504200601",
+      "name": "BOUSKA Jakub",
+      "shortName": "BOUSKA J.",
+      "familyName": "BOUSKA",
+      "nat": "CZE",
+      "bib": 28,
+      "rank": 45,
+      "totalTime": 2233.6,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN10108199701",
+      "name": "RANTA Jaakko",
+      "shortName": "RANTA J.",
+      "familyName": "RANTA",
+      "nat": "FIN",
+      "bib": 48,
+      "rank": 46,
+      "totalTime": 2240.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTEST12007200501",
+      "name": "KULBIN Jakob",
+      "shortName": "KULBIN J.",
+      "familyName": "KULBIN",
+      "nat": "EST",
+      "bib": 43,
+      "rank": 47,
+      "totalTime": 2253.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSLO10206200701",
+      "name": "PILAR Jaka",
+      "shortName": "PILAR J.",
+      "familyName": "PILAR",
+      "nat": "SLO",
+      "bib": 59,
+      "rank": 48,
+      "totalTime": 2253.7,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSWE10404200001",
+      "name": "STEFANSSON Malte",
+      "shortName": "STEFANSSON M.",
+      "familyName": "STEFANSSON",
+      "nat": "SWE",
+      "bib": 41,
+      "rank": 49,
+      "totalTime": 2259.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTPOL10406199801",
+      "name": "SKORUSA Wojciech",
+      "shortName": "SKORUSA W.",
+      "familyName": "SKORUSA",
+      "nat": "POL",
+      "bib": 21,
+      "rank": 50,
+      "totalTime": 2260.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 5,
+      "penaltyLaps": 5,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTKAZ21412200201",
+      "name": "KURALES Vadim",
+      "shortName": "KURALES V.",
+      "familyName": "KURALES",
+      "nat": "KAZ",
+      "bib": 35,
+      "rank": 51,
+      "totalTime": 2272.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTUKR12212199301",
+      "name": "TYSHCHENKO Artem",
+      "shortName": "TYSHCHENKO A.",
+      "familyName": "TYSHCHENKO",
+      "nat": "UKR",
+      "bib": 44,
+      "rank": 52,
+      "totalTime": 2281.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT10301200401",
+      "name": "GLASSER Daniel",
+      "shortName": "GLASSER D.",
+      "familyName": "GLASSER",
+      "nat": "AUT",
+      "bib": 38,
+      "rank": 53,
+      "totalTime": 2289.5,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 3,
+      "penaltyLaps": 3,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTAUT11710199601",
+      "name": "JAKOB Patrick",
+      "shortName": "JAKOB P.",
+      "familyName": "JAKOB",
+      "nat": "AUT",
+      "bib": 24,
+      "rank": 54,
+      "totalTime": 2315.9,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 7,
+      "penaltyLaps": 7,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTKAZ11302200101",
+      "name": "AKIMOV Nikita",
+      "shortName": "AKIMOV N.",
+      "familyName": "AKIMOV",
+      "nat": "KAZ",
+      "bib": 55,
+      "rank": 55,
+      "totalTime": 2321.8,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTCAN10609200601",
+      "name": "HULSHOF Luke",
+      "shortName": "HULSHOF L.",
+      "familyName": "HULSHOF",
+      "nat": "CAN",
+      "bib": 56,
+      "rank": 56,
+      "totalTime": 2334.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 6,
+      "penaltyLaps": 6,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTFIN11308200201",
+      "name": "KOTIKUMPU Vili",
+      "shortName": "KOTIKUMPU V.",
+      "familyName": "KOTIKUMPU",
+      "nat": "FIN",
+      "bib": 53,
+      "rank": 57,
+      "totalTime": 2340.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 4,
+      "penaltyLaps": 4,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTSVK10803200601",
+      "name": "ADAMOV Michal",
+      "shortName": "ADAMOV M.",
+      "familyName": "ADAMOV",
+      "nat": "SVK",
+      "bib": 51,
+      "rank": 58,
+      "totalTime": 2342.1,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 7,
+      "penaltyLaps": 7,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTLTU11303200201",
+      "name": "DINDA Darius",
+      "shortName": "DINDA D.",
+      "familyName": "DINDA",
+      "nat": "LTU",
+      "bib": 58,
+      "rank": 59,
+      "totalTime": 2358.2,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            false
+          ]
+        }
+      ],
+      "misses": 2,
+      "penaltyLaps": 2,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    },
+    {
+      "ibuId": "BTBUL11209200501",
+      "name": "NAUMOV Georgi",
+      "shortName": "NAUMOV G.",
+      "familyName": "NAUMOV",
+      "nat": "BUL",
+      "bib": 46,
+      "rank": 60,
+      "totalTime": 2459,
+      "behind": null,
+      "shooting": [
+        {
+          "stage": 0,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 1,
+          "prone": true,
+          "shots": [
+            true,
+            true,
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "stage": 2,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "stage": 3,
+          "prone": false,
+          "shots": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      ],
+      "misses": 8,
+      "penaltyLaps": 8,
+      "progress": 1,
+      "phase": "finished",
+      "shootingStage": null
+    }
+  ],
+  "updatedAt": "2026-12-10T14:55:02.790Z",
+  "stale": true
+}

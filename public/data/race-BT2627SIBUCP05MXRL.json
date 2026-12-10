@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SIBUCP05MXRL",
+    "eventId": "BT2627SIBUCP05",
+    "title": "Goms — 4x6 Mixed Relay",
+    "discipline": "RL",
+    "disciplineLabel": "Relais",
+    "category": "mixte",
+    "venueId": "goms",
+    "venueName": "Goms",
+    "country": "Switzerland",
+    "startTime": "2027-01-14T09:45:00Z",
+    "state": "upcoming",
+    "km": 0,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Nordisches Zentrum Goms"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.797Z",
+  "stale": true
+}

@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SIBUCP08MXRL",
+    "eventId": "BT2627SIBUCP08",
+    "title": "Martell-Val Martello — 4x6 Mixed Relay",
+    "discipline": "RL",
+    "disciplineLabel": "Relais",
+    "category": "mixte",
+    "venueId": "martell-val-martello",
+    "venueName": "Martell-Val Martello",
+    "country": "Italy",
+    "startTime": "2027-03-10T09:45:00Z",
+    "state": "upcoming",
+    "km": 0,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Biathlon Center Martell"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.810Z",
+  "stale": true
+}

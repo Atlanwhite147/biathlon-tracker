@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SIBUCP07SWSI",
+    "eventId": "BT2627SIBUCP07",
+    "title": "Ridnaun-Val Ridanna — Women 12.5 km Short Individual",
+    "discipline": "SI",
+    "disciplineLabel": "Super sprint",
+    "category": "femmes",
+    "venueId": "ridnaun-val-ridanna",
+    "venueName": "Ridnaun-Val Ridanna",
+    "country": "Italy",
+    "startTime": "2027-03-04T09:45:00Z",
+    "state": "upcoming",
+    "km": 12.5,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Biathlonstadion Ridnaun"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.808Z",
+  "stale": true
+}
