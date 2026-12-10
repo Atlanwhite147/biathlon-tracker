@@ -254,6 +254,7 @@ export default function VenueStands({ geometry, palette }: Props) {
 
   const stepCount = Math.max(1, data.steps.length);
   const crowdCount = Math.max(1, data.crowd.length);
+  const bannerCount = Math.max(1, data.banners.length);
 
   return (
     <group visible={data.steps.length > 0}>
@@ -264,6 +265,15 @@ export default function VenueStands({ geometry, palette }: Props) {
       <instancedMesh ref={crowdRef} args={[undefined, undefined, crowdCount]} frustumCulled={false}>
         <boxGeometry args={[0.44, 0.74, 0.34]} />
         <meshStandardMaterial color="#ffffff" roughness={0.8} metalness={0} />
+      </instancedMesh>
+      <instancedMesh
+        ref={bannerRef}
+        args={[undefined, undefined, bannerCount]}
+        visible={data.banners.length > 0}
+        frustumCulled={false}
+      >
+        <boxGeometry args={[1, 1, 0.14]} />
+        <meshStandardMaterial color={palette.accent} roughness={0.7} metalness={0.05} />
       </instancedMesh>
     </group>
   );

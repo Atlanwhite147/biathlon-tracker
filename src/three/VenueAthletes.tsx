@@ -70,7 +70,7 @@ function Athlete({ athlete, geometry, lane, slot, accent, onSelect }: AthletePro
   return (
     <group
       ref={group}
-      scale={1.15}
+      scale={1.25}
       onClick={(event) => {
         event.stopPropagation();
         onSelect?.(athlete.ibuId);
@@ -109,7 +109,7 @@ function Athlete({ athlete, geometry, lane, slot, accent, onSelect }: AthletePro
         <meshStandardMaterial color="#151a20" roughness={0.45} metalness={0.4} />
       </mesh>
       {bib ? (
-        <sprite position={[0, 2.15, 0]} scale={[1.7, 1.7, 1]}>
+        <sprite position={[0, 2.3, 0]} scale={[2.1, 2.1, 1]}>
           <spriteMaterial map={bib} transparent depthWrite={false} toneMapped={false} />
         </sprite>
       ) : (
