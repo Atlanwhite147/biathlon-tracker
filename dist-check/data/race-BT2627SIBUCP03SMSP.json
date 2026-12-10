@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SIBUCP03SMSP",
+    "eventId": "BT2627SIBUCP03",
+    "title": "Obertilliach — Men 10 km Sprint",
+    "discipline": "SP",
+    "disciplineLabel": "Sprint",
+    "category": "hommes",
+    "venueId": "obertilliach",
+    "venueName": "Obertilliach",
+    "country": "Austria",
+    "startTime": "2026-12-17T09:30:00Z",
+    "state": "upcoming",
+    "km": 10,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Biathlon competition area Obertilliach"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.792Z",
+  "stale": true
+}

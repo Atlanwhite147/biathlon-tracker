@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SIBUCP04SWSI",
+    "eventId": "BT2627SIBUCP04",
+    "title": "Arber — Women 12.5 km Short Individual",
+    "discipline": "SI",
+    "disciplineLabel": "Super sprint",
+    "category": "femmes",
+    "venueId": "arber",
+    "venueName": "Arber",
+    "country": "Germany",
+    "startTime": "2027-01-07T09:30:00Z",
+    "state": "upcoming",
+    "km": 12.5,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "ARBER Hohenzollern Skistadion"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.793Z",
+  "stale": true
+}

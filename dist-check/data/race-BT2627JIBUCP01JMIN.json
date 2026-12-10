@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627JIBUCP01JMIN",
+    "eventId": "BT2627JIBUCP01",
+    "title": "Madona — Junior Men 15 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "hommes",
+    "venueId": "madona",
+    "venueName": "Madona",
+    "country": "Latvia",
+    "startTime": "2027-01-14T08:20:00Z",
+    "state": "upcoming",
+    "km": 15,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Sports center \"smeceres Sils\""
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.797Z",
+  "stale": true
+}

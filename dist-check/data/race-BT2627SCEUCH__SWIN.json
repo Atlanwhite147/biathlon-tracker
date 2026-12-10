@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627SCEUCH__SWIN",
+    "eventId": "BT2627SCEUCH__",
+    "title": "Pokljuka — Women 15 km Individual",
+    "discipline": "IN",
+    "disciplineLabel": "Individuel",
+    "category": "femmes",
+    "venueId": "pokljuka",
+    "venueName": "Pokljuka",
+    "country": "Slovenia",
+    "startTime": "2027-01-27T10:00:00Z",
+    "state": "upcoming",
+    "km": 15,
+    "stages": 4,
+    "shootingPattern": "PSPS",
+    "penaltySeconds": 0,
+    "location": "Sports Centre Triglav Pokljuka"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.800Z",
+  "stale": true
+}

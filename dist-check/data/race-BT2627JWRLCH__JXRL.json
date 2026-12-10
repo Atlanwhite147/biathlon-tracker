@@ -1,0 +1,23 @@
+{
+  "race": {
+    "raceId": "BT2627JWRLCH__JXRL",
+    "eventId": "BT2627JWRLCH__",
+    "title": "Szklarska Poreba–Jakuszyce —  Mixed Relay Juniors",
+    "discipline": "RL",
+    "disciplineLabel": "Relais",
+    "category": "mixte",
+    "venueId": "szklarska-poreba-jakuszyce",
+    "venueName": "Szklarska Poreba–Jakuszyce",
+    "country": "Poland",
+    "startTime": "2027-02-24T09:30:00Z",
+    "state": "upcoming",
+    "km": 0,
+    "stages": 2,
+    "shootingPattern": "PS",
+    "penaltySeconds": 0,
+    "location": "Dolnoslaskie Centrum Sportu Polana Jakuszycka"
+  },
+  "athletes": [],
+  "updatedAt": "2026-12-10T14:55:02.804Z",
+  "stale": true
+}
