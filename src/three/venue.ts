@@ -725,7 +725,7 @@ function smoothLoop(values: number[], radius: number): number[] {
  * Meme logique que `raceLoop` cote chargement, dupliquee ici pour que la scene
  * reste utilisable sans passer par le chargeur (tests, apercus).
  */
-function assembleLoop(tracks: RealVenueLike['tracks']): Array<[number, number]> {
+function assembleLoop(tracks: RealVenueLike['tracks'], half: number): Array<[number, number]> {
   const segments = tracks
     .filter((track) => track.points.length >= 2)
     .map((track) => ({ points: track.points.slice(), length: polylineLength(track.points.map(([x, z]) => ({ x, z }))) }))
@@ -735,18 +735,28 @@ function assembleLoop(tracks: RealVenueLike['tracks']): Array<[number, number]> 
   // tour de Coupe du monde ne fait pas 6 km ; demarrer sur une boucle de 6 km
   // produirait une piste qui n'existe pas.
   const startIndex = (() => {
+    // La plus longue piste qui tient entierement dans l'emprise du relief :
+    // une piste qui en sort serait ramenee de force sur le bord et la boucle
+    // perdrait sa longueur reelle (cas de Holmenkollen).
+    const inside = (points: Array<[number, number]>): boolean =>
+      points.every(([x, z]) => Math.abs(x - half) <= half - 60 && Math.abs(z - half) <= half - 60);
     let best = -1;
-    let bestScore = Infinity;
+    let bestLength = 0;
     for (let i = 0; i < segments.length; i++) {
       const length = segments[i].length;
-      if (length < 800 || length > 4200) continue;
-      const score = Math.abs(length - 3000);
-      if (score < bestScore) {
-        bestScore = score;
+      if (length < 1000 || length > 4200) continue;
+      if (!inside(segments[i].points)) continue;
+      if (length > bestLength) {
+        bestLength = length;
         best = i;
       }
     }
-    return best === -1 ? 0 : best;
+    if (best !== -1) return best;
+    for (let i = 0; i < segments.length; i++) {
+      const length = segments[i].length;
+      if (length >= 1000 && length <= 4200) return i;
+    }
+    return 0;
   })();
   const first = segments.splice(startIndex, 1)[0];
   if (!first) return [];
@@ -757,9 +767,10 @@ function assembleLoop(tracks: RealVenueLike['tracks']): Array<[number, number]> 
   let total = first.length;
   for (let guard = 0; guard < 24; guard++) {
     const end = loop[loop.length - 1];
-    if (Math.hypot(end[0] - start[0], end[1] - start[1]) < 220 && loop.length > 40) break;
-    // Un tour de Coupe du monde fait 2 a 4 km : au-dela, on garde la boucle
-    // deja assemblee plutot que d'enchainer tout le reseau de pistes du site.
+    // On ne ferme la boucle que si elle a une longueur plausible pour un tour
+    // de Coupe du monde (1,8 a 4,8 km). Sinon on continue a raccorder : une
+    // boucle de 900 m ne correspond a aucune course.
+    if (Math.hypot(end[0] - start[0], end[1] - start[1]) < 260 && total >= 1800) break;
     if (total > 4800) break;
     let bestIndex = -1;
     let bestReversed = false;
@@ -783,6 +794,9 @@ function assembleLoop(tracks: RealVenueLike['tracks']): Array<[number, number]> 
       }
     }
     if (bestIndex === -1) break;
+    // On n'ajoute pas un troncon qui ferait depasser 4,8 km : la boucle reste
+    // une longueur de course credible.
+    if (total + segments[bestIndex].length > 4800) break;
     used.add(bestIndex);
     const next = bestReversed ? segments[bestIndex].points.slice().reverse() : segments[bestIndex].points;
     loop = loop.concat(next.slice(1));
@@ -806,9 +820,16 @@ function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeomet
   const field = smoothGrid(raw, samples);
 
   // 1. boucle de course a partir des pistes OSM (coordonnees locales -> monde)
-  const loop = assembleLoop(real.tracks);
+  const loop = assembleLoop(real.tracks, real.half);
   if (loop.length < 8) return null;
-  const local: Vec2[] = loop.map(([x, z]) => ({ x: x - real.half, z: z - real.half }));
+  // Les pistes OSM peuvent depasser l'emprise du relief (2 x half). Un point
+  // hors grille serait echantillonne sur le bord et la piste sortirait du
+  // terrain : on ramene ces points a l'interieur, avec une marge.
+  const limit = real.half - 40;
+  const local: Vec2[] = loop.map(([x, z]) => ({
+    x: clamp(x - real.half, -limit, limit),
+    z: clamp(z - real.half, -limit, limit),
+  }));
   const resampled = resampleClosed(local, TRACK_SAMPLES);
 
   // 2. hauteurs du trace, lissees pour eviter les dents de scie du relief

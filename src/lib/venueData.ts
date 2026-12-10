@@ -160,16 +160,15 @@ export function raceLoop(venue: RealVenue | null): Array<[number, number]> {
     .sort((a, b) => b.length - a.length);
   if (segments.length === 0) return [];
 
-  // Point de depart : la piste la plus proche de 3 km et au plus 4,2 km.
+  // Point de depart : la plus longue piste de longueur plausible (1,5 a 4,2 km).
   const startIndex = (() => {
     let best = -1;
-    let bestScore = Infinity;
+    let bestLength = 0;
     for (let i = 0; i < segments.length; i += 1) {
       const length = segments[i].length;
-      if (length < 800 || length > 4200) continue;
-      const score = Math.abs(length - 3000);
-      if (score < bestScore) {
-        bestScore = score;
+      if (length < 1500 || length > 4200) continue;
+      if (length > bestLength) {
+        bestLength = length;
         best = i;
       }
     }
@@ -187,7 +186,8 @@ export function raceLoop(venue: RealVenue | null): Array<[number, number]> {
     guard += 1;
     const end = loop[loop.length - 1];
     const closeDistance = Math.hypot(end[0] - startPoint[0], end[1] - startPoint[1]);
-    if (closeDistance < 220 && loop.length > 40) break;
+    // Fermeture seulement si la boucle atteint une longueur de course plausible.
+    if (closeDistance < 260 && total >= 1800) break;
     // Un tour de Coupe du monde fait 2 a 4 km : au-dela, on s'arrete.
     if (total > 4800) break;
 
@@ -214,11 +214,22 @@ export function raceLoop(venue: RealVenue | null): Array<[number, number]> {
     }
     if (bestIndex === -1) break;
 
+    // Pas de troncon qui ferait depasser 4,8 km.
+    if (total + segments[bestIndex].length > 4800) break;
     used.add(bestIndex);
     const next = bestReversed ? segments[bestIndex].points.slice().reverse() : segments[bestIndex].points;
     loop = loop.concat(next.slice(1));
     total += segments[bestIndex].length;
   }
 
-  return loop;
+  // Les pistes peuvent depasser l'emprise du relief : on ramene les points
+  // extremes a l'interieur pour que la 3D et la mini-carte montrent la meme
+  // boucle, entierement posee sur le terrain. Ici les coordonnees vont de 0 a
+  // 2 x half (origine au coin sud-ouest), pas de -half a +half.
+  const margin = 40;
+  const max = Math.max(margin + 1, 2 * venue.half - margin);
+  return loop.map(([x, z]) => [
+    Math.min(max, Math.max(margin, x)),
+    Math.min(max, Math.max(margin, z)),
+  ] as [number, number]);
 }
