@@ -1,0 +1,659 @@
+/**
+ * Construction procedurale d'un site de biathlon.
+ *
+ * Le site tient dans une emprise d'environ 1200 x 800 m : boucle de piste
+ * fermee d'environ profile.lapLength, stade (pas de tir + tribunes) au centre,
+ * relief vallonne genere par fBm et creuse par un massif dont l'amplitude suit
+ * profile.climb.
+ *
+ * Repère du monde : 1 unite = 1 metre, X = est, Z = sud (donc -Z = nord),
+ * Y = altitude relative au parvis du stade (le stade est a Y = 0).
+ *
+ * Determinisme : seules des operations arithmetiques IEEE et le bruit de
+ * valeur de ./noise sont utilises. Meme profile.seed => meme relief, meme trace.
+ */
+
+import type { VenueGeometry, VenuePalette, VenueProfile } from '../data/types';
+import { clamp, fbm2D, lerp, makeRng, smoothstep } from './noise';
+
+const DEG = Math.PI / 180;
+
+/** Nombre de points du trace (contrat : ~400). */
+export const TRACK_SAMPLES = 400;
+/** Resolution de la grille de relief (contrat : 64 x 64). */
+export const HEIGHTFIELD_SAMPLES = 64;
+/** Etendue du terrain, en metres. */
+export const WORLD_SIZE = 1400;
+/** Largeur de la piste damassee, en metres. */
+export const TRACK_WIDTH = 7.2;
+/** Surélévation du ruban de piste au-dessus du terrain, en metres. */
+export const TRACK_LIFT = 0.15;
+/** Nombre de pas de tir (etages) : un par entree de shootingLines. */
+export const SHOOTING_STAGES = 4;
+/** Nombre de couloirs du pas de tir. */
+export const SHOOTING_LANES = 5;
+/** Ecart entre deux couloirs, en metres. */
+export const LANE_SPACING = 5.2;
+/** Distance ligne de tir -> cibles, en metres. */
+export const RANGE_DEPTH = 45;
+/** Demi-largeur du pas de tir, en metres. */
+export const RANGE_HALF_WIDTH = 17;
+
+const DEFAULT_PALETTE: VenuePalette = {
+  snow: '#eef3f9',
+  ground: '#5d6570',
+  tree: '#1d3529',
+  skyTop: '#1c3f66',
+  skyBottom: '#cfe0ee',
+  accent: '#e2403c',
+};
+
+const TERRAIN_AMPLITUDE: Record<string, number> = {
+  alpine: 68,
+  forest: 34,
+  nordic: 20,
+  plateau: 10,
+};
+
+const TERRAIN_TREE_LINE: Record<string, number> = {
+  alpine: 135,
+  forest: 100,
+  nordic: 900,
+  plateau: 80,
+};
+
+interface Vec2 {
+  x: number;
+  z: number;
+}
+
+/**
+ * Points de controle de la boucle, en repere "stade" :
+ * +Z = direction de tir, l'arrivee est devant les tribunes (z = -70),
+ * la ligne de tir est a z = 0, les cibles a z = +42.
+ *
+ * Topologie : deux lobes (est et ouest) greffes sur le stade, donc aucun
+ * croisement de trace. Le tour part vers l'est, remonte le lobe est, entre
+ * dans le pas de tir par l'est (parcours vers l'ouest, environ 45 % du tour),
+ * puis boucle le lobe ouest/sud et revient sur la ligne droite d'arrivee.
+ */
+const BASE_TRACK: ReadonlyArray<readonly [number, number]> = [
+  [0, -70], // 0 : ligne d'arrivee, devant la tribune principale
+  [60, -70], // 1 : sortie est de la ligne droite
+  [115, -58],
+  [170, -30],
+  [205, 20],
+  [210, 80],
+  [190, 130],
+  [155, 162],
+  [120, 172],
+  [98, 150],
+  [100, 118],
+  [118, 88],
+  [130, 55],
+  [120, 25],
+  [98, 6],
+  [80, 0],
+  [62, 0], // 16 : entree du pas de tir (parcours vers l'ouest)
+  [0, 0], // 17 : ligne de tir
+  [-62, 0], // 18 : sortie du pas de tir
+  [-115, -10],
+  [-170, -35],
+  [-230, -75],
+  [-265, -125],
+  [-270, -180],
+  [-245, -225],
+  [-200, -255],
+  [-140, -272],
+  [-80, -275],
+  [-35, -258],
+  [-18, -225],
+  [-30, -195],
+  [-60, -170],
+  [-100, -152],
+  [-145, -140],
+  [-185, -125],
+  [-200, -100],
+  [-200, -85],
+  [-190, -73],
+  [-170, -68],
+  [-140, -69],
+  [-100, -70], // 40 : raccord de l'approche d'arrivee
+];
+
+/** Points jamais deplaces : ils portent la ligne droite d'arrivee et le pas de tir. */
+const PINNED_POINTS: ReadonlyArray<number> = [0, 1, 16, 17, 18, 40];
+
+/** Index du point de controle au centre du pas de tir (cible des 45 % du tour). */
+const RANGE_INDEX = 17;
+
+/* ------------------------------------------------------------------ */
+/* Utilitaires                                                         */
+/* ------------------------------------------------------------------ */
+
+function num(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function rotateToWorld(p: Vec2, theta: number): Vec2 {
+  const c = Math.cos(theta);
+  const s = Math.sin(theta);
+  return { x: p.x * c + p.z * s, z: -p.x * s + p.z * c };
+}
+
+function pointSegDistanceSq(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
+  const abx = bx - ax;
+  const abz = bz - az;
+  const len2 = abx * abx + abz * abz;
+  let t = len2 > 1e-9 ? ((px - ax) * abx + (pz - az) * abz) / len2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const dx = px - (ax + abx * t);
+  const dz = pz - (az + abz * t);
+  return dx * dx + dz * dz;
+}
+
+/* ------------------------------------------------------------------ */
+/* Courbe : Catmull-Rom centripete fermee, puis re-echantillonnage      */
+/* ------------------------------------------------------------------ */
+
+const EPS = 1e-6;
+
+function catmullPoint(p0: Vec2, p1: Vec2, p2: Vec2, p3: Vec2, t: number): Vec2 {
+  const d01 = Math.max(EPS, Math.sqrt((p1.x - p0.x) ** 2 + (p1.z - p0.z) ** 2));
+  const d12 = Math.max(EPS, Math.sqrt((p2.x - p1.x) ** 2 + (p2.z - p1.z) ** 2));
+  const d23 = Math.max(EPS, Math.sqrt((p3.x - p2.x) ** 2 + (p3.z - p2.z) ** 2));
+  // noeuds temporels "centripetes" (alpha = 0.5) : pas de boucle ni de rebroussement
+  const t0 = 0;
+  const t1 = t0 + Math.sqrt(d01);
+  const t2 = t1 + Math.sqrt(d12);
+  const t3 = t2 + Math.sqrt(d23);
+  const tt = t1 + (t2 - t1) * t;
+  const a1x = p0.x + (p1.x - p0.x) * ((tt - t0) / (t1 - t0));
+  const a1z = p0.z + (p1.z - p0.z) * ((tt - t0) / (t1 - t0));
+  const a2x = p1.x + (p2.x - p1.x) * ((tt - t1) / (t2 - t1));
+  const a2z = p1.z + (p2.z - p1.z) * ((tt - t1) / (t2 - t1));
+  const a3x = p2.x + (p3.x - p2.x) * ((tt - t2) / (t3 - t2));
+  const a3z = p2.z + (p3.z - p2.z) * ((tt - t2) / (t3 - t2));
+  const b1x = a1x + (a2x - a1x) * ((tt - t0) / (t2 - t0));
+  const b1z = a1z + (a2z - a1z) * ((tt - t0) / (t2 - t0));
+  const b2x = a2x + (a3x - a2x) * ((tt - t1) / (t3 - t1));
+  const b2z = a2z + (a3z - a2z) * ((tt - t1) / (t3 - t1));
+  return {
+    x: b1x + (b2x - b1x) * ((tt - t1) / (t2 - t1)),
+    z: b1z + (b2z - b1z) * ((tt - t1) / (t2 - t1)),
+  };
+}
+
+/** Polyligne dense (perSegment points par segment) le long de la spline fermee. */
+function densePolyline(points: Vec2[], perSegment: number): Vec2[] {
+  const n = points.length;
+  const out: Vec2[] = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = points[(i - 1 + n) % n];
+    const p1 = points[i];
+    const p2 = points[(i + 1) % n];
+    const p3 = points[(i + 2) % n];
+    for (let s = 0; s < perSegment; s++) out.push(catmullPoint(p0, p1, p2, p3, s / perSegment));
+  }
+  return out;
+}
+
+function polylineLength(poly: Vec2[]): number {
+  let total = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    total += Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2);
+  }
+  return total;
+}
+
+/** Re-echantillonne la boucle a pas d'arc constant : t et longueur sont proportionnels. */
+function resampleClosed(poly: Vec2[], count: number): Vec2[] {
+  const n = poly.length;
+  const cumulative = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % n];
+    cumulative[i + 1] = cumulative[i] + Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2);
+  }
+  const total = cumulative[n];
+  const out: Vec2[] = [];
+  let seg = 0;
+  for (let k = 0; k < count; k++) {
+    const target = (total * k) / count;
+    while (seg < n - 1 && cumulative[seg + 1] < target) seg++;
+    const a = poly[seg];
+    const b = poly[(seg + 1) % n];
+    const segLen = cumulative[seg + 1] - cumulative[seg];
+    const t = segLen > 1e-9 ? (target - cumulative[seg]) / segLen : 0;
+    out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Trace                                                               */
+/* ------------------------------------------------------------------ */
+
+function controlPoints(seed: number): Vec2[] {
+  const rng = makeRng(seed ^ 0x2545f491);
+  // etirement global leger, propre a chaque graine
+  const stretchX = 0.93 + rng.next() * 0.16;
+  const stretchZ = 0.93 + rng.next() * 0.16;
+  const jitter = 6 + rng.next() * 10;
+
+  return BASE_TRACK.map(([x, z], index) => {
+    if (PINNED_POINTS.includes(index)) return { x, z };
+    const radius = Math.sqrt(x * x + z * z);
+    // les abords du stade restent stables, la peripherie bouge
+    const weight = smoothstep(40, 130, radius);
+    return {
+      x: x * (1 + (stretchX - 1) * weight) + (rng.next() * 2 - 1) * jitter * weight,
+      z: z * (1 + (stretchZ - 1) * weight) + (rng.next() * 2 - 1) * jitter * weight,
+    };
+  });
+}
+
+/** Longueur de chaque segment de la spline, indexee par point de depart. */
+function splineSegmentLengths(points: Vec2[]): number[] {
+  const perSegment = 12;
+  const dense = densePolyline(points, perSegment);
+  const lengths = new Array<number>(points.length).fill(0);
+  for (let i = 0; i < dense.length; i++) {
+    const a = dense[i];
+    const b = dense[(i + 1) % dense.length];
+    lengths[Math.floor(i / perSegment)] += Math.sqrt((b.x - a.x) ** 2 + (b.z - a.z) ** 2);
+  }
+  return lengths;
+}
+
+/**
+ * Ajuste le lobe est pour que le milieu du pas de tir tombe a ~45 % du tour,
+ * quel que soit le profil. Purement geometrique, donc deterministe.
+ */
+function balanceLap(points: Vec2[], target = 0.465): Vec2[] {
+  let working = points.map((p) => ({ x: p.x, z: p.z }));
+  const firstMobile = 2; // juste apres la ligne droite d'arrivee
+  const lastMobile = RANGE_INDEX - 2; // juste avant l'entree du pas de tir
+  for (let pass = 0; pass < 3; pass++) {
+    const segments = splineSegmentLengths(working);
+    let total = 0;
+    for (const length of segments) total += length;
+    let prefix = 0;
+    for (let i = 0; i <= RANGE_INDEX; i++) prefix += i === RANGE_INDEX ? segments[i] * 0.5 : segments[i];
+    let lobe = 0;
+    for (let i = 1; i < RANGE_INDEX; i++) lobe += segments[i];
+    if (total <= 1 || lobe <= 1) break;
+    const factor = clamp(1 + (target * total - prefix) / lobe, 0.8, 1.25);
+    if (Math.abs(factor - 1) < 0.015) break;
+    working = working.map((p, index) =>
+      index >= firstMobile && index <= lastMobile ? { x: p.x * factor, z: p.z * factor } : p,
+    );
+  }
+  return working;
+}
+
+/** Etire la boucle (hors abords du stade) pour viser profile.lapLength. */
+function fitLapLength(points: Vec2[], targetLength: number): Vec2[] {
+  const target = clamp(targetLength, 800, 6000);
+  let working = points.map((p) => ({ x: p.x, z: p.z }));
+  for (let pass = 0; pass < 3; pass++) {
+    const length = polylineLength(densePolyline(working, 12));
+    const factor = clamp(target / Math.max(1, length), 0.72, 1.38);
+    if (Math.abs(factor - 1) < 0.02) break;
+    working = working.map((p, index) => {
+      if (PINNED_POINTS.includes(index)) return p;
+      const radius = Math.sqrt(p.x * p.x + p.z * p.z);
+      const weight = smoothstep(50, 150, radius);
+      const k = 1 + (factor - 1) * weight;
+      return { x: p.x * k, z: p.z * k };
+    });
+  }
+  return working;
+}
+
+/* ------------------------------------------------------------------ */
+/* Relief                                                              */
+/* ------------------------------------------------------------------ */
+
+type TerrainFn = (x: number, z: number) => number;
+
+/**
+ * Relief de base : vallees fBm + un massif dont l'amplitude suit profile.climb.
+ * Le parvis du stade est aplati a 0 (rayon 55 m plein, fondu jusqu'a 210 m).
+ */
+function makeTerrain(profile: VenueProfile, seed: number): TerrainFn {
+  const amplitude = TERRAIN_AMPLITUDE[profile.terrain] ?? 34;
+  const rng = makeRng(seed ^ 0x51ed270b);
+  const massifAngle = rng.next() * Math.PI * 2;
+  const massifDistance = 330 + rng.next() * 160;
+  const massifRadius = 240 + rng.next() * 130;
+  const massifHeight = clamp(profile.climb * 0.9, 10, 190);
+  const massifX = Math.cos(massifAngle) * massifDistance;
+  const massifZ = Math.sin(massifAngle) * massifDistance;
+  const secondAngle = massifAngle + Math.PI * (0.55 + rng.next() * 0.7);
+  const secondDistance = 420 + rng.next() * 180;
+  const secondX = Math.cos(secondAngle) * secondDistance;
+  const secondZ = Math.sin(secondAngle) * secondDistance;
+
+  return (x, z) => {
+    let h = fbm2D(x * 0.0021, z * 0.0021, seed, 4) * amplitude;
+    h += fbm2D(x * 0.0088 + 31.7, z * 0.0088 - 12.3, seed + 733, 3) * amplitude * 0.16;
+
+    const d1x = x - massifX;
+    const d1z = z - massifZ;
+    h += massifHeight * smoothstep(massifRadius, massifRadius * 0.12, Math.sqrt(d1x * d1x + d1z * d1z));
+
+    const d2x = x - secondX;
+    const d2z = z - secondZ;
+    h += massifHeight * 0.45 * smoothstep(massifRadius * 1.4, massifRadius * 0.2, Math.sqrt(d2x * d2x + d2z * d2z));
+
+    // parvis du stade parfaitement plat (rayon 90 m, fondu jusqu'a 240 m)
+    const radius = Math.sqrt(x * x + z * z);
+    return h * smoothstep(90, 240, radius);
+  };
+}
+
+/** Altitude du trace : relief lisse le long de la boucle, denivele calibre sur profile.climb. */
+function courseHeights(points: Vec2[], terrain: TerrainFn, profile: VenueProfile): number[] {
+  const n = points.length;
+  const raw = new Array<number>(n);
+  for (let i = 0; i < n; i++) raw[i] = terrain(points[i].x, points[i].z);
+
+  // lissage circulaire : une piste ne suit pas les micro-bosses du terrain
+  const window = 10;
+  const smooth = new Array<number>(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let weightSum = 0;
+    for (let k = -window; k <= window; k++) {
+      const weight = 1 - Math.abs(k) / (window + 1);
+      sum += raw[(i + k + n) % n] * weight;
+      weightSum += weight;
+    }
+    smooth[i] = sum / weightSum;
+  }
+
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of smooth) {
+    if (value < min) min = value;
+    if (value > max) max = value;
+  }
+  const measured = max - min;
+  const target = clamp(profile.climb, 4, 260);
+  // correction moderee : le massif est deja dimensionne par climb
+  const factor = measured > 1 ? clamp(target / measured, 0.75, 1.35) : 1;
+
+  return smooth.map((value) => clamp(value * factor, -14, 285));
+}
+
+interface NearestTrack {
+  distance: number;
+  height: number;
+}
+
+function nearestTrack(points: Vec2[], heights: number[], x: number, z: number): NearestTrack {
+  let bestSq = Infinity;
+  let bestHeight = 0;
+  const n = points.length;
+  for (let i = 0; i < n; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % n];
+    const abx = b.x - a.x;
+    const abz = b.z - a.z;
+    const len2 = abx * abx + abz * abz;
+    let t = len2 > 1e-9 ? ((x - a.x) * abx + (z - a.z) * abz) / len2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = a.x + abx * t;
+    const pz = a.z + abz * t;
+    const d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+    if (d2 < bestSq) {
+      bestSq = d2;
+      bestHeight = heights[i] + (heights[(i + 1) % n] - heights[i]) * t;
+    }
+  }
+  return { distance: Math.sqrt(bestSq), height: bestHeight };
+}
+
+/** Grille de relief 64 x 64, indexee j * samples + i (i -> X, j -> Z). */
+function buildHeightfield(
+  terrain: TerrainFn,
+  points: Vec2[],
+  heights: number[],
+): { size: number; samples: number; heights: number[] } {
+  const samples = HEIGHTFIELD_SAMPLES;
+  const step = WORLD_SIZE / (samples - 1);
+  const half = WORLD_SIZE / 2;
+  const field = new Array<number>(samples * samples);
+
+  for (let j = 0; j < samples; j++) {
+    const z = -half + j * step;
+    for (let i = 0; i < samples; i++) {
+      const x = -half + i * step;
+      let h = terrain(x, z);
+      const near = nearestTrack(points, heights, x, z);
+      if (near.distance < 38) {
+        // la piste est encastree dans le terrain sur ~7 m, puis on refere en 38 m
+        h = lerp(h, near.height, 1 - smoothstep(7, 38, near.distance));
+      }
+      field[j * samples + i] = h;
+    }
+  }
+
+  return { size: WORLD_SIZE, samples, heights: field };
+}
+
+/**
+ * Hauteur du sol : interpolation exacte sur la triangulation du maillage de
+ * terrain (decoupe de chaque maille selon la diagonale (i,j)-(i+1,j+1)).
+ * Le ruban de piste utilise la meme fonction, donc il reste colle au sol.
+ */
+const WEIGHTS = new Float64Array(4);
+
+/** Poids de Catmull-Rom pour un parametre dans [0, 1]. */
+function crWeights(t: number): Float64Array {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  WEIGHTS[0] = -0.5 * t3 + t2 - 0.5 * t;
+  WEIGHTS[1] = 1.5 * t3 - 2.5 * t2 + 1;
+  WEIGHTS[2] = -1.5 * t3 + 2 * t2 + 0.5 * t;
+  WEIGHTS[3] = 0.5 * t3 - 0.5 * t2;
+  return WEIGHTS;
+}
+
+/**
+ * Hauteur du sol : interpolation bicubique (Catmull-Rom) de la grille 64 x 64.
+ * La grille reste au contrat (64 echantillons) mais la surface lue est lisse :
+ * le maillage de terrain de la scene echantillonne exactement cette fonction,
+ * donc le ruban de piste reste colle au sol tout en evitant l'effet "papier
+ * froisse" des grands triangles.
+ */
+function sampleField(field: { samples: number; size: number; heights: number[] }, x: number, z: number): number {
+  const n = field.samples;
+  const step = field.size / (n - 1);
+  const half = field.size / 2;
+  const gx = clamp((x + half) / step, 0, n - 1.000001);
+  const gz = clamp((z + half) / step, 0, n - 1.000001);
+  const i = Math.floor(gx);
+  const j = Math.floor(gz);
+  const wx = crWeights(gx - i);
+  const w0 = wx[0];
+  const w1 = wx[1];
+  const w2 = wx[2];
+  const w3 = wx[3];
+  const wz = crWeights(gz - j);
+  const h = field.heights;
+  let sum = 0;
+  for (let b = 0; b < 4; b++) {
+    const jj = clamp(j - 1 + b, 0, n - 1);
+    const row = jj * n;
+    const i0 = clamp(i - 1, 0, n - 1);
+    const i1 = clamp(i, 0, n - 1);
+    const i2 = clamp(i + 1, 0, n - 1);
+    const i3 = clamp(i + 2, 0, n - 1);
+    sum += wz[b] * (h[row + i0] * w0 + h[row + i1] * w1 + h[row + i2] * w2 + h[row + i3] * w3);
+  }
+  return sum;
+}
+
+/** Hauteur du terrain en un point du monde (utilisee par la scene pour poser les objets). */
+export function groundHeight(geometry: VenueGeometry, x: number, z: number): number {
+  return sampleField(geometry.heightfield, x, z);
+}
+
+/** Distance au trace (en metres), pour ecarter arbres et decors de la piste. */
+export function distanceToTrack(geometry: VenueGeometry, x: number, z: number): number {
+  const track = geometry.track;
+  let best = Infinity;
+  for (let i = 0; i < track.length; i++) {
+    const a = track[i];
+    const b = track[(i + 1) % track.length];
+    const d2 = pointSegDistanceSq(x, z, a[0], a[2], b[0], b[2]);
+    if (d2 < best) best = d2;
+  }
+  return Math.sqrt(best);
+}
+
+/* ------------------------------------------------------------------ */
+/* Profil normalise                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Complete un profil partiel ou inconnu : la scene ne doit jamais planter. */
+function normalizeProfile(profile: VenueProfile): VenueProfile {
+  const source = (profile ?? {}) as Partial<VenueProfile>;
+  const palette: VenuePalette = { ...DEFAULT_PALETTE, ...(source.palette ?? {}) };
+  const terrain = source.terrain;
+  return {
+    id: typeof source.id === 'string' && source.id ? source.id : 'procedural',
+    name: typeof source.name === 'string' && source.name ? source.name : 'Site de biathlon',
+    country: typeof source.country === 'string' ? source.country : '',
+    nat: typeof source.nat === 'string' ? source.nat : '',
+    lat: num(source.lat, 0),
+    lon: num(source.lon, 0),
+    altitude: num(source.altitude, 1200),
+    palette,
+    seed: Math.trunc(num(source.seed, 1)),
+    lapLength: clamp(num(source.lapLength, 2400), 800, 6000),
+    climb: clamp(num(source.climb, 40), 0, 400),
+    rangeBearing: num(source.rangeBearing, 0),
+    stands: clamp(Math.round(num(source.stands, 2)), 0, 6),
+    terrain:
+      terrain === 'alpine' || terrain === 'forest' || terrain === 'nordic' || terrain === 'plateau'
+        ? terrain
+        : 'alpine',
+    crowd: clamp(num(source.crowd, 0.6), 0, 1),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* API publique                                                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Construit la geometrie complete d'un site.
+ *
+ * Note technique : la piste est plaquee au sol. Plutot que de deplacer le
+ * trace, on encastre le terrain sous la piste (corridor aplati vers l'altitude
+ * lisse du trace), puis on relit la hauteur du trace directement sur la grille
+ * finale. Le ruban 3D echantillonne la meme triangulation : il ne flotte pas.
+ */
+export function buildVenue(profile: VenueProfile): VenueGeometry {
+  const site = normalizeProfile(profile);
+  const seed = site.seed >>> 0;
+  const bearing = site.rangeBearing;
+  const theta = Math.PI - bearing * DEG;
+
+  // 1. trace
+  const controls = fitLapLength(balanceLap(controlPoints(seed)), site.lapLength);
+  const localSamples = resampleClosed(densePolyline(controls, 32), TRACK_SAMPLES);
+  const worldSamples: Vec2[] = localSamples.map((p) => rotateToWorld(p, theta));
+
+  // 2. relief et altitude du trace
+  const terrain = makeTerrain(site, seed);
+  const heights = courseHeights(worldSamples, terrain, site);
+
+  // 3. grille de relief, piste encastree
+  const heightfield = buildHeightfield(terrain, worldSamples, heights);
+
+  // 4. trace final : hauteur relue sur le terrain (donc parfaitement colle)
+  const track: Array<[number, number, number]> = worldSamples.map((p) => [
+    p.x,
+    sampleField(heightfield, p.x, p.z),
+    p.z,
+  ]);
+
+  // 5. pas de tir : centre de la ligne de tir, oriente dans l'axe de tir
+  const firingWorld = rotateToWorld({ x: 0, z: 0 }, theta);
+  const facing = theta;
+  const shootingLines = Array.from({ length: SHOOTING_STAGES }, (_, stage) => ({
+    stage,
+    x: firingWorld.x,
+    z: firingWorld.z,
+    facing,
+  }));
+
+  // 6. tribunes : de part et d'autre de la ligne droite d'arrivee
+  const standCount = site.stands;
+  const grandstands = Array.from({ length: standCount }, (_, index) => {
+    const spacing = 52;
+    const localX = (index - (standCount - 1) / 2) * spacing;
+    const localZ = -90 - (index % 2) * 3;
+    const world = rotateToWorld({ x: localX, z: localZ }, theta);
+    return {
+      x: world.x,
+      z: world.z,
+      width: standCount === 1 ? 62 : 46,
+      depth: 16,
+      height: 9 + (index % 2) * 2.5,
+      rotation: theta,
+    };
+  });
+
+  return {
+    profile: site,
+    track,
+    stadium: { x: 0, z: 0, rangeBearing: bearing },
+    shootingLines,
+    grandstands,
+    heightfield,
+  };
+}
+
+/** Point du trace a la fraction t (0 = depart/arrivee, 1 = tour complet). */
+export function trackPointAt(geometry: VenueGeometry, t: number): [number, number, number] {
+  const track = geometry.track;
+  const n = track.length;
+  if (n === 0) return [0, 0, 0];
+  const raw = Number.isFinite(t) ? t % 1 : 0;
+  const wrapped = raw < 0 ? raw + 1 : raw;
+  const scaled = wrapped * n;
+  const index = Math.floor(scaled);
+  const frac = scaled - index;
+  const a = track[index % n];
+  const b = track[(index + 1) % n];
+  return [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac, a[2] + (b[2] - a[2]) * frac];
+}
+
+const lengthCache = new WeakMap<VenueGeometry['track'], number>();
+
+/** Longueur du tour, en metres. */
+export function trackLength(geometry: VenueGeometry): number {
+  const cached = lengthCache.get(geometry.track);
+  if (cached !== undefined) return cached;
+  const track = geometry.track;
+  let total = 0;
+  for (let i = 0; i < track.length; i++) {
+    const a = track[i];
+    const b = track[(i + 1) % track.length];
+    total += Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2);
+  }
+  lengthCache.set(geometry.track, total);
+  return total;
+}
+
+/** Limite des arbres, en metres au-dessus du parvis (utile a la vegetation). */
+export function treeLineFor(profile: VenueProfile): number {
+  return TERRAIN_TREE_LINE[profile.terrain] ?? 900;
+}
