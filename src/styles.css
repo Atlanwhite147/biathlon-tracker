@@ -245,7 +245,9 @@ button {
   width: 100%;
   max-width: var(--shell);
   margin: 0 auto;
-  padding: 20px var(--gutter) 72px;
+  /* Marge pour la barre d'adresse Safari et l'encoche : sans elle les credits
+     du pied de page passent sous l'interface systeme sur iPhone. */
+  padding: 20px var(--gutter) calc(72px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ---------------------------------------------------------------------
@@ -2688,7 +2690,7 @@ button {
   width: 100%;
   max-width: var(--shell);
   margin: 0 auto;
-  padding: 18px var(--gutter) 26px;
+  padding: 18px var(--gutter) calc(26px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   color: var(--text-mute);
   font-size: 0.72rem;

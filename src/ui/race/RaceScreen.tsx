@@ -562,10 +562,13 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   // Le suivi refond la mise en page du direct : la scene 3D passe devant et
   // les panneaux de donnees deviennent des bandeaux. Le Replay garde sa
   // propre mise en page (sa console, sa scene et son suivi).
-  const following = selected !== null && view === 'live';
+  // Le suivi met la 3D au premier plan dans le direct COMME dans le replay :
+  // sur mobile, un suivi lance depuis la console de replay laissait la scene
+  // en bas de page, minuscule et couverte par le HUD.
+  const following = selected !== null;
 
   return (
-    <div className="race">
+    <div className={`race${following ? ' race--following' : ''}`}>
       <RaceHeader
         race={race}
         athletes={athletes}

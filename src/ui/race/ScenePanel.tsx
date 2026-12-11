@@ -76,6 +76,10 @@ function shootingText(athlete: AthleteState): string {
 
 /** Sanction affichee : minutes chronometrees ou tours de penalite. */
 function penaltyText(athlete: AthleteState, penaltySeconds: number): string {
+  // Tant qu'aucune serie de tirs n'est publiee, on ne peut pas affirmer qu'il
+  // n'y a eu aucune cible manquee : ce serait inventer un resultat.
+  const published = athlete.shooting.some((item) => item.shots.length > 0);
+  if (!published) return 'non publié';
   if (athlete.misses <= 0) return 'Aucune cible manquée';
   const word = `${athlete.misses} manquée${athlete.misses > 1 ? 's' : ''}`;
   if (penaltySeconds > 0) {

@@ -291,16 +291,99 @@
    --------------------------------------------------------------------- */
 
 @media (max-width: 959px) {
-  /* styles-live.css place le chrono avant la scene hors suivi : ici on
-     remet la scene devant et on lui rend son comportement collant. */
+  /* La console de replay est un frere ANTERIEUR a la scene dans le DOM.
+     Pendant le suivi, on la repousse apres la 3D : sinon il fallait defiler
+     pres de 1000 px de panneaux avant d'apercevoir la scene. */
+  .race--following {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .race--following > .race-layout {
+    order: 1;
+  }
+
+  .race--following > .replay-panel {
+    order: 2;
+  }
+
+  /* Un viewport 3D de 163 px recouvert par le HUD ne montrait rien. La scene
+     prend plus de la moitie de l'ecran et reste collante pendant le defilement
+     des donnees. */
   .race-layout.race-layout--following > .scene:not(.scene--full) {
     position: sticky;
     top: var(--topbar-h);
     z-index: 5;
     order: 0;
-    height: clamp(210px, 40vh, 300px);
-    min-height: 210px;
+    height: clamp(320px, 56vh, 520px);
+    min-height: 320px;
     margin: 0;
+  }
+
+  /* Raccourcis clavier inutiles au doigt et qui encombraient le disclaimer. */
+  .replay-keys {
+    display: none;
+  }
+
+  /* En-tete administratif compact pendant le suivi : les metadonnees passent
+     sur UNE ligne defilable, au lieu de 189 px qui repoussaient la 3D hors du
+     premier ecran. Aucune donnee n'est supprimee, elle reste accessible au
+     glissement horizontal. */
+  .race--following .race-meta {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 4px 0 8px;
+  }
+
+  .race--following .race-meta__item {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .race--following .race-meta__item dt,
+  .race--following .race-meta__item dd {
+    white-space: nowrap;
+    font-size: 0.7rem;
+  }
+
+  .race--following .live-bar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .race--following .live-bar__facts {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .race--following .live-bar__fact {
+    font-size: 0.66rem;
+  }
+
+  .race--following .race-view__hint {
+    display: none;
+  }
+
+  /* Pendant le suivi, les cadrages fixes sont de toute facon remplaces par la
+     camera suiveuse : on libere la barre d'outils. */
+  .race--following .scene__bar .segmented {
+    display: none;
+  }
+
+  .race--following .scene__bar {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    padding: 5px 8px;
   }
 
   .race-layout.race-layout--following > .race-panels {
@@ -352,6 +435,8 @@
     gap: 2px 6px;
   }
 
+  /* Le HUD devient une bande compacte en bas : il ne doit jamais manger la
+     scene, qui est la raison d'etre de l'ecran. */
   .race-layout--following .hud__facts {
     right: 7px;
     bottom: 7px;
@@ -360,6 +445,7 @@
     gap: 3px;
     max-width: none;
     padding: 4px;
+    background: rgba(3, 8, 15, 0.72);
   }
 
   .race-layout--following .hud__fact {
@@ -402,7 +488,7 @@
   }
 
   .race-layout--following .hud__facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .race-layout--following .col-follow {
