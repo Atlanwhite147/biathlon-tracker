@@ -11,6 +11,7 @@ import { EmptyState, ErrorCard, LiveCountdown, Skeleton } from '../components/co
 import { RaceHeader } from './RaceHeader';
 import { ScenePanel } from './ScenePanel';
 import type { SceneFocus } from './ScenePanel';
+import TargetStrip from './TargetStrip';
 import { TimingTable } from './TimingTable';
 import { StartList } from './StartList';
 import { ShootingFeed } from './ShootingFeed';
@@ -54,6 +55,14 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
       ? `${snapshot.race.disciplineLabel} ${snapshot.race.category} · ${snapshot.race.venueName} · Biathlon Tracker`
       : 'Course en direct · Biathlon Tracker',
   );
+
+  // Panneau de cibles du direct : l'athlete choisi dans la vue 3D, sinon
+  // celui qui est au stand a cet instant. Aucune animation de rythme ici : en
+  // direct les cinq balles sont publiees ensemble, on n'invente pas de cadence.
+  const liveSubject =
+    (selectedId ? athletes.find((athlete) => athlete.ibuId === selectedId) ?? null : null) ??
+    athletes.find((athlete) => athlete.phase === 'shooting') ??
+    null;
 
   const handleSelect = (ibuId: string) => {
     const next = selectedId === ibuId ? null : ibuId;
@@ -248,6 +257,9 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
             </>
           ) : (
             <>
+              {view === 'live' && liveSubject && (liveSubject.phase === 'shooting' || liveSubject.shooting.length > 0) ? (
+                <TargetStrip athlete={liveSubject} t={0} paused />
+              ) : null}
               <TimingTable
                 athletes={athletes}
                 stages={race.stages}
