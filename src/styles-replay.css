@@ -1,5 +1,5 @@
 /* =====================================================================
-   Replay — nuit d'hiver, accent cyan glace, rouge biathlon.
+   Replay - nuit d'hiver, accent cyan glace, rouge biathlon.
    Tous les selecteurs sont prefixes `.replay-` : ce fichier est importe
    globalement et ne doit rien toucher d'autre.
    ===================================================================== */
@@ -8,7 +8,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   padding: 12px 14px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -17,17 +19,27 @@
     linear-gradient(180deg, rgba(9, 16, 28, 0.96), rgba(4, 8, 14, 0.98));
   box-shadow: var(--shadow-soft);
   color: var(--text);
+  scroll-margin-top: calc(var(--topbar-h) + 10px);
+}
+
+.replay-panel > * {
+  min-width: 0;
 }
 
 /* ---------------------------------------------------------------------
-   En-tete
+   En-tete et horloge
    --------------------------------------------------------------------- */
 
-.replay-head {
+.replay-top {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 12px;
+}
+
+.replay-title {
+  min-width: 0;
 }
 
 .replay-eyebrow {
@@ -39,23 +51,48 @@
   color: var(--ice);
 }
 
-.replay-meta {
-  margin: 0;
+.replay-sub {
+  margin: 2px 0 0;
   font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
   color: var(--text-mute);
+}
+
+.replay-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0 0 0 auto;
+  white-space: nowrap;
+}
+
+.replay-clock__now {
+  font-size: clamp(1.55rem, 5.4vw, 2.05rem);
+  font-weight: 720;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.replay-clock__total {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--text-dim);
 }
 
 /* ---------------------------------------------------------------------
    Timeline : chapitres cliquables
    --------------------------------------------------------------------- */
 
-.replay-chapters {
+.replay-timeline {
   position: relative;
   z-index: 2;
-  height: 30px;
+}
+
+.replay-chapters {
+  position: relative;
+  height: 34px;
   /* Le rail remonte sous les traits : les chapitres sont poses sur la ligne. */
-  margin-bottom: -11px;
+  margin-bottom: -13px;
 }
 
 .replay-chapter {
@@ -64,10 +101,10 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  /* Etroit : deux chapitres voisins (tirs puis changement de leader) ne
-     doivent pas se recouvrir et rester chacun cliquable. */
-  width: 8px;
-  height: 28px;
+  /* Etroit : deux chapitres voisins ne doivent pas se recouvrir ni sortir
+     du panneau. La zone tactile est elargie sur mobile. */
+  width: 12px;
+  height: 32px;
   padding: 0;
   border: 0;
   border-radius: 3px;
@@ -80,7 +117,7 @@
 .replay-chapter__mark {
   display: block;
   width: 2px;
-  height: 11px;
+  height: 12px;
   border-radius: 1px;
   background: rgba(255, 255, 255, 0.42);
   transform-origin: bottom center;
@@ -88,7 +125,7 @@
 }
 
 .replay-chapter--start .replay-chapter__mark {
-  height: 16px;
+  height: 17px;
   background: var(--ice);
   box-shadow: 0 0 8px rgba(0, 212, 255, 0.55);
 }
@@ -98,29 +135,48 @@
 }
 
 .replay-chapter--lead .replay-chapter__mark {
-  height: 13px;
+  height: 14px;
   background: var(--red);
   box-shadow: 0 0 6px rgba(226, 0, 26, 0.35);
 }
 
 .replay-chapter--finish .replay-chapter__mark {
   width: 3px;
-  height: 18px;
+  height: 20px;
   background: var(--ice);
   box-shadow: 0 0 10px rgba(0, 212, 255, 0.65);
 }
 
 .replay-chapter:hover .replay-chapter__mark,
 .replay-chapter:focus-visible .replay-chapter__mark {
-  height: 21px;
+  height: 23px;
   background: var(--ice);
 }
 
 .replay-chapter.is-active .replay-chapter__mark {
   width: 3px;
-  height: 24px;
+  height: 26px;
   background: var(--ice);
   box-shadow: 0 0 12px rgba(0, 212, 255, 0.85);
+}
+
+.replay-chapter:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 1px;
+}
+
+/* Curseur de diffusion : un trait vertical qui traverse les chapitres. */
+.replay-playhead {
+  position: absolute;
+  top: 2px;
+  bottom: -2px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.15), var(--ice));
+  box-shadow: 0 0 8px rgba(0, 212, 255, 0.45);
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: left 0.08s linear;
 }
 
 /* Libelle sous le rail (le panneau est en haut de colonne, une infobulle
@@ -131,7 +187,7 @@
   left: 50%;
   z-index: 6;
   width: max-content;
-  max-width: 240px;
+  max-width: min(240px, calc(100vw - 48px));
   padding: 5px 8px;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
@@ -198,7 +254,7 @@
 .replay-rail {
   position: relative;
   z-index: 1;
-  height: 22px;
+  height: 28px;
   margin-top: 0;
 }
 
@@ -207,7 +263,7 @@
   top: 50%;
   right: 0;
   left: 0;
-  height: 4px;
+  height: 6px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.1);
   overflow: hidden;
@@ -234,20 +290,20 @@
   -webkit-appearance: none;
   appearance: none;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 .replay-range::-webkit-slider-runnable-track {
-  height: 4px;
+  height: 6px;
   border: 0;
   border-radius: 999px;
   background: transparent;
 }
 
 .replay-range::-webkit-slider-thumb {
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
   border: 2px solid #04080f;
   border-radius: 50%;
   background: var(--ice);
@@ -257,15 +313,15 @@
 }
 
 .replay-range::-moz-range-track {
-  height: 4px;
+  height: 6px;
   border: 0;
   border-radius: 999px;
   background: transparent;
 }
 
 .replay-range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border: 2px solid #04080f;
   border-radius: 50%;
   background: var(--ice);
@@ -286,14 +342,14 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 1.35rem;
+  min-height: 1.4rem;
   margin: 0;
   overflow: hidden;
 }
 
 .replay-now__kind {
   flex: 0 0 auto;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   color: var(--text-dim);
@@ -315,23 +371,323 @@
 }
 
 .replay-now__label {
+  min-width: 0;
   overflow: hidden;
   color: var(--text-dim);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------------
-   Commandes
+   Athlete suivi (barre permanente)
+   --------------------------------------------------------------------- */
+
+.replay-followbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 6px 7px 6px 9px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.replay-followbar.has-athlete {
+  border-color: var(--ice-line);
+  background:
+    linear-gradient(90deg, rgba(0, 212, 255, 0.11), rgba(0, 212, 255, 0.02) 70%),
+    rgba(255, 255, 255, 0.02);
+}
+
+.replay-followbar--empty {
+  width: 100%;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.replay-followbar--empty:hover {
+  border-color: var(--ice-line);
+  background: rgba(0, 212, 255, 0.06);
+}
+
+.replay-followbar__pick {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.replay-followbar__text {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.replay-followbar__name {
+  display: block;
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-followbar__meta {
+  display: block;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 0.71rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-bib {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 27px;
+  padding: 0 6px;
+  border: 1px solid var(--ice-line);
+  border-radius: 7px;
+  background: var(--ice-soft);
+  color: var(--ice);
+  font-size: 0.76rem;
+  font-weight: 750;
+}
+
+.replay-followbar__chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--text-mute);
+}
+
+.replay-followbar__cta {
+  flex: 0 0 auto;
+  padding: 0.32rem 0.6rem;
+  border: 1px solid var(--ice-line);
+  border-radius: 999px;
+  color: var(--ice);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.replay-quit {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.replay-quit:hover {
+  border-color: var(--red-line);
+  color: var(--red-text);
+}
+
+/* ---------------------------------------------------------------------
+   Recherche d'athlete
+   --------------------------------------------------------------------- */
+
+.replay-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(3, 8, 15, 0.72);
+}
+
+.replay-picker__field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-mute);
+}
+
+.replay-picker__field:focus-within {
+  border-color: var(--ice-line);
+  box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.18);
+}
+
+.replay-picker__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.replay-picker__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.replay-picker__input::placeholder {
+  color: var(--text-mute);
+}
+
+.replay-picker__close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.replay-picker__close:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+.replay-picker__list {
+  margin: 0;
+  padding: 0;
+  max-height: 236px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.replay-picker__option {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 7px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.replay-picker__option.is-active {
+  background: rgba(0, 212, 255, 0.13);
+}
+
+.replay-picker__option.is-selected {
+  box-shadow: inset 2px 0 0 var(--ice);
+}
+
+.replay-picker__bib {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 27px;
+  height: 23px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.replay-picker__option.is-selected .replay-picker__bib {
+  border-color: var(--ice-line);
+  color: var(--ice);
+}
+
+.replay-picker__identity {
+  min-width: 0;
+}
+
+.replay-picker__full {
+  display: block;
+  overflow: hidden;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-picker__short {
+  display: block;
+  overflow: hidden;
+  color: var(--text-mute);
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-picker__nat {
+  color: var(--text-mute);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.replay-picker__hint,
+.replay-picker__empty {
+  margin: 0;
+  padding: 2px 4px;
+  color: var(--text-mute);
+  font-size: 0.67rem;
+  line-height: 1.4;
+}
+
+.replay-picker__empty {
+  padding: 8px 4px;
+  font-size: 0.76rem;
+}
+
+/* ---------------------------------------------------------------------
+   Commandes : lecture, 10 s, vitesses, modes
    --------------------------------------------------------------------- */
 
 .replay-controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'transport speeds'
+    'modes modes';
   align-items: center;
   gap: 8px;
+}
+
+.replay-transport {
+  display: flex;
+  grid-area: transport;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 .replay-play {
@@ -339,15 +695,16 @@
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid var(--ice-line);
   border-radius: 50%;
   background: var(--ice);
   color: #03131a;
   box-shadow: 0 0 18px -6px rgba(0, 212, 255, 0.85);
-  transition: background 0.14s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+  transition: background 0.14s ease, box-shadow 0.14s ease, transform 0.1s ease;
 }
 
 .replay-play:hover {
@@ -359,24 +716,63 @@
   transform: translateY(1px);
 }
 
+.replay-jump {
+  flex: 0 0 auto;
+  min-width: 46px;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  font-size: 0.73rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+}
+
+.replay-jump:hover {
+  border-color: var(--ice-line);
+  color: var(--text);
+  background: rgba(0, 212, 255, 0.07);
+}
+
 .replay-group {
   display: inline-flex;
   gap: 2px;
+  min-width: 0;
   padding: 2px;
   border: 1px solid var(--line-soft);
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.05);
 }
 
+.replay-speeds {
+  grid-area: speeds;
+  justify-self: stretch;
+}
+
+.replay-modes {
+  grid-area: modes;
+  width: 100%;
+}
+
 .replay-seg {
-  padding: 0.28rem 0.5rem;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 0.34rem;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: var(--text-dim);
   font-size: 0.72rem;
-  font-weight: 550;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
 }
 
@@ -387,34 +783,302 @@
 .replay-seg[aria-pressed='true'] {
   background: var(--ice);
   color: #03131a;
+  font-weight: 750;
+}
+
+/* ---------------------------------------------------------------------
+   Cartes : ecarts et tirs
+   --------------------------------------------------------------------- */
+
+.replay-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+
+.replay-gaps,
+.replay-shooting {
+  min-width: 0;
+  padding: 9px 10px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.022);
+}
+
+.replay-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.replay-card-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.replay-card-hint {
+  margin: 1px 0 0;
+  color: var(--text-mute);
+  font-size: 0.68rem;
+}
+
+.replay-card-tag {
+  flex: 0 1 auto;
+  max-width: 46%;
+  overflow: hidden;
+  padding: 2px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: 0.64rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-gap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.replay-gap-row {
+  display: grid;
+  grid-template-columns: 26px 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 5px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.replay-gap-row:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.replay-gap-row.is-selected {
+  border-color: var(--ice-line);
+  background: rgba(0, 212, 255, 0.08);
+}
+
+.replay-gap-row.is-leader .replay-gap-row__name {
+  color: var(--text);
   font-weight: 700;
 }
 
-.replay-follow {
-  padding: 0.32rem 0.62rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: transparent;
+.replay-gap-row__rank {
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--text-dim);
-  font-size: 0.72rem;
-  font-weight: 600;
+}
+
+.replay-gap-row__rank.is-first {
+  color: var(--gold);
+}
+
+.replay-gap-row__bib {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.replay-gap-row__name {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 550;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.replay-follow:hover {
-  color: var(--text);
+.replay-gap-row__gap {
+  font-size: 0.78rem;
+  font-weight: 650;
+  color: var(--text-dim);
+  white-space: nowrap;
 }
 
-.replay-follow[aria-pressed='true'] {
+.replay-gap-row__gap.is-leader {
+  color: var(--ice);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Un ecart qui bouge fortement clignote une fois, sans faire sauter la ligne. */
+.replay-gap-row.is-surge {
+  animation: replayGapSurge 0.9s ease-out;
+}
+
+@keyframes replayGapSurge {
+  0% {
+    background: rgba(0, 212, 255, 0.3);
+    box-shadow: inset 0 0 0 1px rgba(0, 212, 255, 0.55);
+  }
+  55% {
+    background: rgba(0, 212, 255, 0.12);
+  }
+  100% {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+.replay-card-note {
+  margin: 6px 0 0;
+  color: var(--text-mute);
+  font-size: 0.66rem;
+  line-height: 1.4;
+}
+
+.replay-empty {
+  margin: 0;
+  padding: 8px 2px;
+  color: var(--text-mute);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------------------
+   Tirs : cinq pastilles par pas de tir
+   --------------------------------------------------------------------- */
+
+.replay-shoot-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.replay-shoot-group {
+  min-width: 0;
+  padding: 6px 8px 7px;
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.replay-shoot-group--prone {
+  border-color: rgba(61, 220, 151, 0.22);
+}
+
+.replay-shoot-group--standing {
+  border-color: rgba(255, 206, 106, 0.22);
+}
+
+.replay-shoot-group__title {
+  margin: 0 0 4px;
+  color: var(--text-mute);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.replay-shoot-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 3px 0;
+}
+
+.replay-shoot-row__label {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.replay-shots {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 3px;
+}
+
+.replay-shot {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.replay-shot--hit {
+  background: var(--hit);
+  box-shadow: 0 0 6px rgba(61, 220, 151, 0.55);
+}
+
+.replay-shot--miss {
+  background: var(--miss);
+  box-shadow: 0 0 6px rgba(255, 81, 99, 0.5);
+}
+
+.replay-shot--pending {
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.replay-shoot-row__result {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.replay-shoot-row__result.is-miss {
+  color: var(--red-text);
+}
+
+.replay-shoot-row__result.is-current {
+  color: var(--ice);
+}
+
+.replay-shoot-row.is-current .replay-shot--pending {
   border-color: var(--ice-line);
-  background: var(--ice-soft);
+}
+
+.replay-shoot-row.is-current .replay-shoot-row__label {
   color: var(--ice);
 }
 
 /* ---------------------------------------------------------------------
-   Mentions
+   Mentions et raccourcis
    --------------------------------------------------------------------- */
+
+.replay-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 
 .replay-hint {
   margin: 0;
@@ -427,13 +1091,131 @@
   color: rgba(0, 212, 255, 0.78);
 }
 
+.replay-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin: 2px 0 0;
+  color: var(--text-mute);
+  font-size: 0.67rem;
+}
+
+.replay-keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.replay-keys kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 19px;
+  padding: 0 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-dim);
+  font-family: inherit;
+  font-size: 0.64rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
 /* ---------------------------------------------------------------------
-   Petits ecrans
+   Ecrans larges
    --------------------------------------------------------------------- */
 
+@media (min-width: 720px) {
+  .replay-controls {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'transport speeds modes';
+  }
+
+  .replay-modes {
+    width: auto;
+  }
+
+  .replay-board {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Petits ecrans : tout tient dans 390 px, sans debordement horizontal
+   --------------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .replay-shoot-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 560px) {
+  .replay-panel {
+    gap: 9px;
+    padding: 10px 10px 12px;
+  }
+
+  .replay-sub {
+    display: none;
+  }
+
+  .replay-clock__now {
+    font-size: 1.6rem;
+  }
+
+  .replay-clock__total {
+    font-size: 0.82rem;
+  }
+
+  .replay-chapter {
+    width: 22px;
+  }
+
+  /* Pas de survol au doigt : l'infobulle resterait ouverte ou deborderait. */
   .replay-chapter__tip {
-    max-width: 220px;
+    display: none;
+  }
+
+  .replay-controls {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'transport'
+      'speeds'
+      'modes';
+    gap: 7px;
+  }
+
+  .replay-transport {
+    justify-content: flex-start;
+  }
+
+  .replay-speeds .replay-seg {
+    min-height: 38px;
+  }
+
+  .replay-modes .replay-seg {
+    min-height: 38px;
+  }
+
+  .replay-followbar {
+    padding: 6px 6px 6px 8px;
+  }
+
+  .replay-followbar__name {
+    font-size: 0.84rem;
+  }
+
+  .replay-gap-row {
+    grid-template-columns: 24px 28px minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+
+  .replay-now__label {
+    font-size: 0.76rem;
   }
 }
 
@@ -450,7 +1232,9 @@
     transition-duration: 0.01ms !important;
   }
 
-  .replay-track__fill {
+  .replay-track__fill,
+  .replay-playhead {
     transition: none;
   }
 }
+

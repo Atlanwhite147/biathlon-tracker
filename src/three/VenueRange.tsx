@@ -237,13 +237,18 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
     const flashes = flash.current;
     const flips = flip.current;
 
+    // Les cinq balles d'une serie arrivent dans la meme donnee : sans
+    // decalage, les cinq cibles basculeraient d'un coup. On les fait tomber
+    // l'une apres l'autre, du premier au cinquieme couloir de la serie.
+    let rank = 0;
     for (let i = 0; i < TARGET_COUNT; i++) {
       const state = states[i];
       if (state !== prev[i]) {
         prev[i] = state;
         if (state !== 0) {
           flashes[i] = 1;
-          flips[i] = 0;
+          flips[i] = -0.26 * (rank % TARGETS_PER_LANE);
+          rank += 1;
         }
       }
       if (flashes[i] > 0) flashes[i] = Math.max(0, flashes[i] - step * 1.9);
@@ -256,7 +261,7 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
 
       // basculement de la cible (rotation autour de son axe horizontal)
       const [x, y, z] = basePositions[i];
-      const angle = flips[i] * Math.PI;
+      const angle = Math.max(0, flips[i]) * Math.PI;
       flipQuat.setFromAxisAngle(AXIS_X, angle);
       scratchQuat.multiply(flipQuat);
       scratchPos.set(x, y, z);

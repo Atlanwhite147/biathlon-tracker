@@ -3,17 +3,100 @@
  *
  * Les polygones sont extrudes une fois pour toutes et fusionnes en une seule
  * geometrie : une centaine de batiments ne doit pas couter une centaine
- * d'appels de rendu.
+ * d'appels de rendu. Chaque batiment recoit une teinte de facade propre, un
+ * soubassement plus sombre et, quand l'emprise s'y prete, un toit a deux pans
+ * couvert de neige (l'extrusion seule donnait des boites grises).
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VenueGeometry } from '../data/types';
+import { hash2 } from './noise';
 import { distanceToTrack, groundHeight } from './venue';
 
 export interface BuildingsPalette {
   wall: string;
   roof: string;
+}
+
+const SINK = 3.5;
+const WALL_WHITE = new THREE.Color('#dfe3e6');
+const SNOW_BLUE = new THREE.Color('#cfdcec');
+
+/** Aire signee d'un polygone (plan XZ). */
+function polygonArea(points: Array<[number, number]>): number {
+  let area = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const [x0, z0] = points[i];
+    const [x1, z1] = points[(i + 1) % points.length];
+    area += x0 * z1 - x1 * z0;
+  }
+  return Math.abs(area) * 0.5;
+}
+
+/** Direction du plus long cote : sert d'axe de faitage. */
+function principalAxis(points: Array<[number, number]>): number {
+  let best = 0;
+  let length = -1;
+  for (let i = 0; i < points.length; i += 1) {
+    const [x0, z0] = points[i];
+    const [x1, z1] = points[(i + 1) % points.length];
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const norm = dx * dx + dz * dz;
+    if (norm > length) {
+      length = norm;
+      best = Math.atan2(dz, dx);
+    }
+  }
+  return best;
+}
+
+/**
+ * Toit a deux pans, ridge dans l'axe local X. Construit en normales sortantes,
+ * avec un debord de toiture.
+ */
+function gableRoof(width: number, depth: number, rise: number, overhang: number): THREE.BufferGeometry {
+  const hw = width / 2 + overhang;
+  const hd = depth / 2 + overhang;
+  const A: [number, number, number] = [-hw, 0, -hd];
+  const B: [number, number, number] = [hw, 0, -hd];
+  const C: [number, number, number] = [hw, 0, hd];
+  const D: [number, number, number] = [-hw, 0, hd];
+  const R1: [number, number, number] = [-hw, rise, 0];
+  const R2: [number, number, number] = [hw, rise, 0];
+
+  const faces: Array<[typeof A, typeof A, typeof A]> = [
+    // pan nord
+    [A, R2, B],
+    [A, R1, R2],
+    // pan sud
+    [D, R2, C],
+    [D, R1, R2],
+    // pignons
+    [A, R1, D],
+    [B, C, R2],
+  ];
+  const positions = new Float32Array(faces.length * 9);
+  let offset = 0;
+  for (const face of faces) {
+    for (const vertex of face) {
+      positions[offset] = vertex[0];
+      positions[offset + 1] = vertex[1];
+      positions[offset + 2] = vertex[2];
+      offset += 3;
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Teinte de neige de toit, legerement modulee par batiment. */
+function snowTone(base: THREE.Color, seedValue: number, jitter: number): THREE.Color {
+  const color = base.clone().lerp(SNOW_BLUE, 0.18 + seedValue * 0.1);
+  return color.multiplyScalar(jitter);
 }
 
 export default function VenueBuildings({
@@ -29,8 +112,14 @@ export default function VenueBuildings({
 
     const pieces: THREE.BufferGeometry[] = [];
     const half = geometry.heightfield.size / 2;
+    const seed = geometry.profile.seed;
+    const wallBase = new THREE.Color(palette.wall);
+    const roofBase = new THREE.Color(palette.roof).lerp(new THREE.Color('#ffffff'), 0.3);
+    const color = new THREE.Color();
 
+    let index = 0;
     for (const building of real.buildings) {
+      index += 1;
       const points = building.points;
       if (points.length < 3) continue;
 
@@ -53,10 +142,10 @@ export default function VenueBuildings({
       if (!Number.isFinite(minY)) minY = 0;
 
       const shape = new THREE.Shape();
-      points.forEach(([x, z], index) => {
+      points.forEach(([x, z], pointIndex) => {
         const lx = x - cx;
         const lz = z - cz;
-        if (index === 0) shape.moveTo(lx, lz);
+        if (pointIndex === 0) shape.moveTo(lx, lz);
         else shape.lineTo(lx, lz);
       });
       shape.closePath();
@@ -66,7 +155,6 @@ export default function VenueBuildings({
       // emprise, et sa hauteur visible reste `height` AU-DESSUS du sol. Avant,
       // la hauteur totale valait `height` et le batiment etait enterre : il ne
       // restait qu'un aplat sombre a la surface de la neige.
-      const SINK = 3.5;
       const extruded = new THREE.ExtrudeGeometry(shape, {
         depth: height + SINK,
         bevelEnabled: false,
@@ -75,33 +163,85 @@ export default function VenueBuildings({
       // Le plan du Shape est XY : on le couche sur le sol (XZ) puis on le pose.
       extruded.rotateX(-Math.PI / 2);
       extruded.translate(cx, minY - SINK, cz);
+
+      // -- couleurs de facade -------------------------------------------------
+      const jitter = hash2(index, 17, seed);
+      const plasterMix = 0.18 + jitter * 0.5;
+      const wall = wallBase.clone().lerp(WALL_WHITE, plasterMix).multiplyScalar(0.9 + jitter * 0.14);
+      const roofTop = snowTone(roofBase, hash2(index, 29, seed), 0.97 + jitter * 0.06);
+      const position = extruded.attributes.position;
+      const normal = extruded.attributes.normal;
+      const colors = new Float32Array(position.count * 3);
+      for (let i = 0; i < position.count; i += 1) {
+        const y = position.getY(i);
+        const ny = normal.getY(i);
+        if (ny > 0.55) {
+          color.copy(roofTop);
+        } else {
+          // soubassement plus sombre, facade qui s'eclaircit vers le haut
+          const relative = Math.max(0, Math.min(1, (y - (minY - SINK)) / (height + SINK)));
+          const plinth = relative < 0.16 ? 0.74 : 1;
+          color.copy(wall).multiplyScalar((0.84 + relative * 0.2) * plinth);
+          // legere variation par orientation de facade
+          const towardSun = ny > 0.55 ? 0 : 0.94 + 0.1 * Math.abs(normal.getX(i));
+          color.multiplyScalar(towardSun);
+        }
+        colors[i * 3] = color.r;
+        colors[i * 3 + 1] = color.g;
+        colors[i * 3 + 2] = color.b;
+      }
+      extruded.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      extruded.deleteAttribute('uv');
       pieces.push(extruded);
+
+      // -- toit a deux pans ---------------------------------------------------
+      const axis = principalAxis(points);
+      const ux = Math.cos(axis);
+      const uz = Math.sin(axis);
+      let minA = Infinity;
+      let maxA = -Infinity;
+      let minB = Infinity;
+      let maxB = -Infinity;
+      for (const [x, z] of points) {
+        const dx = x - cx;
+        const dz = z - cz;
+        const along = dx * ux + dz * uz;
+        const across = -dx * uz + dz * ux;
+        minA = Math.min(minA, along);
+        maxA = Math.max(maxA, along);
+        minB = Math.min(minB, across);
+        maxB = Math.max(maxB, across);
+      }
+      const width = Math.max(0.1, maxA - minA);
+      const depth = Math.max(0.1, maxB - minB);
+      // toit seulement sur une emprise compacte : sur un plan en L, un faitage
+      // rectangulaire deborderait dans le vide
+      const compact = polygonArea(points) / (width * depth);
+      if (compact > 0.5 && width > 3.5 && depth > 3.5) {
+        const rise = Math.min(5.2, Math.max(0.9, depth * 0.24));
+        const roof = gableRoof(width, depth, rise, 0.55);
+        roof.rotateY(-axis);
+        roof.translate(cx, minY + height - 0.25, cz);
+        const roofColors = new Float32Array(roof.attributes.position.count * 3);
+        for (let i = 0; i < roofColors.length; i += 3) {
+          roofColors[i] = roofTop.r;
+          roofColors[i + 1] = roofTop.g;
+          roofColors[i + 2] = roofTop.b;
+        }
+        roof.setAttribute('color', new THREE.BufferAttribute(roofColors, 3));
+        pieces.push(roof);
+      }
     }
 
     if (pieces.length === 0) return null;
     const geometryMerged = mergeGeometries(pieces, false);
     for (const piece of pieces) piece.dispose();
-    if (geometryMerged) {
-      geometryMerged.computeVertexNormals();
-      geometryMerged.computeBoundingSphere();
-      // Toits clairs, murs sombres. Sans cela tout le batiment prend la
-      // couleur des murs et, vu de dessus, il se lit comme une plaque noire
-      // posee sur la neige.
-      const position = geometryMerged.attributes.position;
-      const normal = geometryMerged.attributes.normal;
-      const colors = new Float32Array(position.count * 3);
-      const wall = new THREE.Color(palette.wall).lerp(new THREE.Color('#ffffff'), 0.22);
-      const roof = new THREE.Color(palette.roof).lerp(new THREE.Color('#8fa2b6'), 0.42);
-      for (let i = 0; i < position.count; i += 1) {
-        const tone = normal.getY(i) > 0.55 ? roof : wall;
-        colors[i * 3] = tone.r;
-        colors[i * 3 + 1] = tone.g;
-        colors[i * 3 + 2] = tone.b;
-      }
-      geometryMerged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    }
+    if (!geometryMerged) return null;
+    geometryMerged.computeBoundingSphere();
     return geometryMerged;
   }, [geometry, palette.wall, palette.roof]);
+
+  useEffect(() => () => merged?.dispose(), [merged]);
 
   if (!merged) return null;
 
@@ -109,7 +249,7 @@ export default function VenueBuildings({
     <mesh geometry={merged} receiveShadow castShadow>
       <meshStandardMaterial
         vertexColors
-        roughness={0.85}
+        roughness={0.82}
         metalness={0.02}
         flatShading
         side={THREE.DoubleSide}

@@ -12,11 +12,15 @@ import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VenueGeometry, VenuePalette } from '../data/types';
 import { fbm2D, hash2, smoothstep } from './noise';
+import { snowLiftTexture, snowMapsFor } from './snowTexture';
 import { groundHeight, terrainGrid } from './venue';
 import { loadOrtho, peekOrtho } from '../lib/ortho';
 
 /** Nombre de cellules du maillage visuel (la grille de donnees reste 64). */
 /** Rayon de la couronne de montagnes, en metres. */
+
+/** Amplitude du micro-relief de neige : discret, sinon la piste parait floue. */
+const NORMAL_SCALE = new THREE.Vector2(0.42, 0.42);
 
 interface SceneData {
   terrain: THREE.BufferGeometry;
@@ -67,39 +71,73 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   const shade = new THREE.Color('#a8bcd4');
   const tint = new THREE.Color();
 
+  // Normales lissees par differences centrees sur la grille : le maillage
+  // reste non indexe, mais les trois coins d'un triangle portent la meme
+  // normale, donc les facettes ne se voient plus (avant : normales par face,
+  // effet papier froisse). Le micro-relief est apporte par la carte de
+  // normales de neige, bien moins cher que des sommets supplementaires.
+  const gridNormals = new Float32Array(stride * stride * 3);
+  for (let j = 0; j <= RES; j += 1) {
+    for (let i = 0; i <= RES; i += 1) {
+      const iL = i > 0 ? i - 1 : i;
+      const iR = i < RES ? i + 1 : i;
+      const jD = j > 0 ? j - 1 : j;
+      const jU = j < RES ? j + 1 : j;
+      const dx = (grid[j * stride + iR] - grid[j * stride + iL]) / (Math.max(1, iR - iL) * step);
+      const dz = (grid[jU * stride + i] - grid[jD * stride + i]) / (Math.max(1, jU - jD) * step);
+      let nx = -dx;
+      let ny = 1;
+      let nz = -dz;
+      const len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nx /= len;
+      ny /= len;
+      nz /= len;
+      const base = (j * stride + i) * 3;
+      gridNormals[base] = nx;
+      gridNormals[base + 1] = ny;
+      gridNormals[base + 2] = nz;
+    }
+  }
+
   let offset = 0;
   let uvOffset = 0;
-  const emit = (
-    ax: number,
-    ay: number,
-    az: number,
-    bx: number,
-    by: number,
-    bz: number,
-    cx: number,
-    cy: number,
-    cz: number,
-    i: number,
-    j: number,
-  ): void => {
+  const gx = (g: number): number => -half + (g % stride) * step;
+  const gz = (g: number): number => -half + Math.floor(g / stride) * step;
+  const emit = (ga: number, gb: number, gc: number, i: number, j: number): void => {
+    const ia = ga % stride;
+    const ja = Math.floor(ga / stride);
+    const ib = gb % stride;
+    const jb = Math.floor(gb / stride);
+    const ic = gc % stride;
+    const jc = Math.floor(gc / stride);
+    const ax = gx(ga);
+    const ay = grid[ga];
+    const az = gz(ga);
+    const bx = gx(gb);
+    const by = grid[gb];
+    const bz = gz(gb);
+    const cx = gx(gc);
+    const cy = grid[gc];
+    const cz = gz(gc);
+
     const ux = bx - ax;
     const uy = by - ay;
     const uz = bz - az;
     const vx = cx - ax;
     const vy = cy - ay;
     const vz = cz - az;
-    let nx = uy * vz - uz * vy;
-    let ny = uz * vx - ux * vz;
-    let nz = ux * vy - uy * vx;
-    const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-    nx /= length;
-    ny /= length;
-    nz /= length;
+    let fnx = uy * vz - uz * vy;
+    let fny = uz * vx - ux * vz;
+    let fnz = ux * vy - uy * vx;
+    const length = Math.sqrt(fnx * fnx + fny * fny + fnz * fnz) || 1;
+    fnx /= length;
+    fny /= length;
+    fnz /= length;
 
     const px = (ax + bx + cx) / 3;
     const py = (ay + by + cy) / 3;
     const pz = (az + bz + cz) / 3;
-    const slope = 1 - Math.max(0, Math.min(1, ny));
+    const slope = 1 - Math.max(0, Math.min(1, fny));
     // neige sur les replats, roche des que ca redresse, sous-bois entre les deux
     const rocky = smoothstep(0.05, 0.3, slope);
     const patch = fbm2D(px * 0.0125, pz * 0.0118, seed + 77, 3);
@@ -113,18 +151,19 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
     tint.lerp(high, altitude * 0.45);
     tint.multiplyScalar(0.93 + hash2(Math.floor(i / 3), Math.floor(j / 3), seed) * 0.14);
 
-    const verts: ReadonlyArray<readonly [number, number, number]> = [
-      [ax, ay, az],
-      [bx, by, bz],
-      [cx, cy, cz],
+    const verts: ReadonlyArray<readonly [number, number, number, number, number]> = [
+      [ax, ay, az, ia, ja],
+      [bx, by, bz, ib, jb],
+      [cx, cy, cz, ic, jc],
     ];
     for (const vertex of verts) {
       positions[offset] = vertex[0];
       positions[offset + 1] = vertex[1];
       positions[offset + 2] = vertex[2];
-      normals[offset] = nx;
-      normals[offset + 1] = ny;
-      normals[offset + 2] = nz;
+      const ni = (vertex[4] * stride + vertex[3]) * 3;
+      normals[offset] = gridNormals[ni];
+      normals[offset + 1] = gridNormals[ni + 1];
+      normals[offset + 2] = gridNormals[ni + 2];
       colors[offset] = tint.r;
       colors[offset + 1] = tint.g;
       colors[offset + 2] = tint.b;
@@ -137,20 +176,15 @@ function buildTerrain(geometry: VenueGeometry, palette: VenuePalette): SceneData
   };
 
   for (let j = 0; j < RES; j++) {
-    const z0 = -half + j * step;
-    const z1 = z0 + step;
     for (let i = 0; i < RES; i++) {
-      const x0 = -half + i * step;
-      const x1 = x0 + step;
-      const h00 = grid[j * stride + i];
-      const h10 = grid[j * stride + i + 1];
-      const h01 = grid[(j + 1) * stride + i];
-      const h11 = grid[(j + 1) * stride + i + 1];
-
+      const g00 = j * stride + i;
+      const g01 = (j + 1) * stride + i;
+      const g10 = j * stride + i + 1;
+      const g11 = (j + 1) * stride + i + 1;
       // triangle (00, 01, 11)
-      emit(x0, h00, z0, x0, h01, z1, x1, h11, z1, i, j);
+      emit(g00, g01, g11, i, j);
       // triangle (00, 11, 10)
-      emit(x0, h00, z0, x1, h11, z1, x1, h10, z0, i + 37, j + 71);
+      emit(g00, g11, g10, i + 37, j + 71);
     }
   }
 
@@ -267,6 +301,22 @@ export default function VenueTerrain({ geometry, palette }: Props) {
   const profile = geometry.profile;
   const extent = useMemo(() => terrainGrid(geometry).size, [geometry]);
   const gl = useThree((state) => state.gl);
+  // L'orthophoto graduee reste sombre sur les forets : on l'eclaircit vers la
+  // neige de la palette (copie derivee, la source partagee reste intacte).
+  const orthoMap = useMemo(
+    () => (ortho ? snowLiftTexture(ortho, palette.snow, 0.46) : null),
+    [ortho, palette.snow],
+  );
+  // Micro-relief de neige : carte de normales + rugosite noisee, generees sur
+  // canvas. Copie propre a l'emprise (le `repeat` depend de la taille du site).
+  const snowMaps = useMemo(() => snowMapsFor(extent), [extent]);
+
+  useEffect(() => {
+    return () => {
+      snowMaps?.normal.dispose();
+      snowMaps?.roughness.dispose();
+    };
+  }, [snowMaps]);
 
   useEffect(() => {
     let alive = true;
@@ -290,18 +340,29 @@ export default function VenueTerrain({ geometry, palette }: Props) {
   const terrainMaterial = useRef<THREE.MeshStandardMaterial | null>(null);
   useEffect(() => {
     if (terrainMaterial.current) terrainMaterial.current.needsUpdate = true;
-  }, [ortho]);
+  }, [orthoMap]);
 
   // Filtrage anisotrope au maximum du GPU : le terrain se regarde en rasant,
   // et c'est la que le filtrage trilineaire seul rend l'image floue. En layout
   // effect, la valeur est posee avant le premier televersement de la texture.
   useLayoutEffect(() => {
-    if (!ortho) return;
+    if (!orthoMap) return;
     const max = gl.capabilities.getMaxAnisotropy();
-    if (ortho.anisotropy === max) return;
-    ortho.anisotropy = max;
-    ortho.needsUpdate = true;
-  }, [ortho, gl]);
+    if (orthoMap.anisotropy === max) return;
+    orthoMap.anisotropy = max;
+    orthoMap.needsUpdate = true;
+  }, [orthoMap, gl]);
+
+  // Meme filtrage pour la neige : vue rasante, c'est la que le grain bave.
+  useLayoutEffect(() => {
+    if (!snowMaps) return;
+    const max = gl.capabilities.getMaxAnisotropy();
+    for (const texture of [snowMaps.normal, snowMaps.roughness]) {
+      if (texture.anisotropy === max) continue;
+      texture.anisotropy = max;
+      texture.needsUpdate = true;
+    }
+  }, [snowMaps, gl]);
 
   // Altitude du point le plus bas, pour poser la jupe juste en dessous.
   const floorY = useMemo(() => {
@@ -320,21 +381,31 @@ export default function VenueTerrain({ geometry, palette }: Props) {
         <meshStandardMaterial color={palette.snow} roughness={1} metalness={0} />
       </mesh>
       <mesh geometry={data.terrain} receiveShadow frustumCulled={false}>
-        {ortho ? (
+        {orthoMap ? (
           <meshStandardMaterial
             // une cle distincte force une NOUVELLE instance de materiau : passer
-            // de « pas de texture » a « texture » sur la meme instance ne fait
+            // de "pas de texture" a "texture" sur la meme instance ne fait
             // pas recompiler le programme, et le sol reste alors uni.
             key="ortho"
             ref={terrainMaterial}
-            map={ortho}
+            map={orthoMap}
+            normalMap={snowMaps?.normal ?? null}
+            normalScale={NORMAL_SCALE}
+            roughnessMap={snowMaps?.roughness ?? null}
             color="#ffffff"
-            flatShading
-            roughness={0.92}
+            roughness={1}
             metalness={0}
           />
         ) : (
-          <meshStandardMaterial key="neige" vertexColors flatShading roughness={0.95} metalness={0} />
+          <meshStandardMaterial
+            key="neige"
+            vertexColors
+            normalMap={snowMaps?.normal ?? null}
+            normalScale={NORMAL_SCALE}
+            roughnessMap={snowMaps?.roughness ?? null}
+            roughness={1}
+            metalness={0}
+          />
         )}
       </mesh>
       <mesh geometry={data.ridge} frustumCulled={false} renderOrder={-1}>

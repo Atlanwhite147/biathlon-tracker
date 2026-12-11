@@ -18,8 +18,10 @@ import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VenueGeometry } from '../data/types';
+import { RANGE_DEPTH, groundHeight } from './venue';
 
-export type Focus = 'overview' | 'range' | 'track';
+/** 'targets' : gros plan televise sur la rangee de cibles du pas de tir. */
+export type Focus = 'overview' | 'range' | 'track' | 'targets';
 
 export interface CameraPreset {
   position: THREE.Vector3;
@@ -33,8 +35,6 @@ interface ControlsLike {
   update: () => void;
 }
 
-/** Duree de la transition entre deux cadrages, en secondes. */
-const TRANSITION_SECONDS = 0.9;
 /** Plongee de la vue « Piste », en radians (66 degres). */
 const TRACK_PLUNGE = (66 * Math.PI) / 180;
 /** Plongee de la vue d'ensemble, en radians (32 degres). */
@@ -187,17 +187,27 @@ export function computePresets(geometry: VenueGeometry, aspect = 1.5, fovDeg = D
     TRACK_MAX_VERTICAL,
   );
 
+  // Cibles : le cadrage des chaines pendant les tirs, derriere l'epaule du
+  // tireur, la rangee de cinq cibles plein cadre.
+  // Le sol du site n'est pas a y = 0 : sur un terrain de montagne la dalle du
+  // pas de tir peut se trouver a 60 m. Les hauteurs de camera se lisent donc
+  // par rapport a l'altitude reelle du stand, sinon la camera passe sous terre.
+  // Chaque point lit l'altitude du terrain a SON aplomb : sur une pente, une
+  // rangee de cibles a altitude constante se retrouve enterree d'un cote.
+  const rowX = line.x + forward.x * (RANGE_DEPTH - 1.1);
+  const rowZ = line.z + forward.z * (RANGE_DEPTH - 1.1);
+  const targetRow = new THREE.Vector3(rowX, groundHeight(geometry, rowX, rowZ) + 1.1, rowZ);
+  const camX = targetRow.x - forward.x * 13 + right.x * 5.5;
+  const camZ = targetRow.z - forward.z * 13 + right.z * 5.5;
+  const targetsPos = new THREE.Vector3(camX, groundHeight(geometry, camX, camZ) + 3.1, camZ);
+  const targetsTarget = targetRow.clone();
+
   return {
     overview,
     range: { position: rangePos, target: rangeTarget },
     track,
+    targets: { position: targetsPos, target: targetsTarget },
   };
-}
-
-/** Ease-in-out cubique : aucun a-coup au depart ni a l'arrivee. */
-function easeInOut(t: number): number {
-  const x = t < 0 ? 0 : t > 1 ? 1 : t;
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 interface Props {
@@ -229,6 +239,8 @@ export default function VenueCamera({ geometry, focus }: Props) {
   const fov = (camera as THREE.PerspectiveCamera).fov || DEFAULT_FOV;
   const presets = useMemo(() => computePresets(geometry, aspect, fov), [geometry, aspect, fov]);
 
+  const seek = useRef<{ pos: THREE.Vector3; tgt: THREE.Vector3 } | null>(null);
+
   const anim = useRef({
     active: false,
     elapsed: 0,
@@ -238,8 +250,18 @@ export default function VenueCamera({ geometry, focus }: Props) {
     toTarget: new THREE.Vector3(),
   });
 
+  // Le changement de cadrage ne doit dependre QUE du cadrage demande. Quand
+  // l'effet dependait aussi de `presets`, chaque rendu relancait la transition
+  // depuis la position courante : la camera n'arrivait jamais a destination et
+  // revenait en arriere, tiree par les controleurs d'orbite.
+  const presetsRef = useRef(presets);
+  presetsRef.current = presets;
+  const lastFocus = useRef<Focus | null>(null);
+
   useEffect(() => {
-    const preset = presets[focus];
+    if (lastFocus.current === focus) return;
+    lastFocus.current = focus;
+    const preset = presetsRef.current[focus];
     const state = anim.current;
     // depart = position courante : la transition part toujours d'ou on est
     state.fromPos.copy(camera.position);
@@ -258,22 +280,27 @@ export default function VenueCamera({ geometry, focus }: Props) {
     }
     state.toTarget.copy(preset.target);
     state.elapsed = 0;
-    state.active = true;
-  }, [focus, presets, camera, controls]);
-
-  useFrame((_, delta) => {
-    if (!controls) return;
-    const state = anim.current;
-
-    if (state.active) {
-      state.elapsed = Math.min(TRANSITION_SECONDS, state.elapsed + Math.min(delta, 0.1));
-      const k = easeInOut(state.elapsed / TRANSITION_SECONDS);
-      camera.position.lerpVectors(state.fromPos, state.toPos, k);
-      controls.target.lerpVectors(state.fromTarget, state.toTarget, k);
+    state.active = false;
+    // La visee est posee ici puis suivie image par image dans `useFrame` : une
+    // transition pilotee par un effet React repartait a chaque rendu et la
+    // camera n'atteignait jamais son cadrage. Une cible stable, visee par
+    // amortissement, converge toujours.
+    // Coupe franche, comme un changement de camera a la television. Une
+    // transition lissee dependait du nombre d'images affichees : sur une scene
+    // lourde a quelques images par seconde, la camera mettait plusieurs
+    // secondes a arriver, voire n'arrivait jamais avant le rendu suivant.
+    camera.position.copy(state.toPos);
+    if (controls) {
+      controls.target.copy(state.toTarget);
       controls.update();
-      if (state.elapsed >= TRANSITION_SECONDS) state.active = false;
-      return;
     }
+    camera.lookAt(state.toTarget);
+    seek.current = null;
+  }, [focus, camera, controls]);
+
+  useFrame(() => {
+    if (!controls) return;
+
 
     // camera libre : on la garde au-dessus du sol
     camera.position.y = Math.max(camera.position.y, 4);
@@ -286,11 +313,10 @@ export default function VenueCamera({ geometry, focus }: Props) {
       dampingFactor={0.08}
       enablePan
       screenSpacePanning={false}
-      minDistance={35}
+      minDistance={8}
       maxDistance={4200}
       maxPolarAngle={Math.PI / 2 - 0.045}
       minPolarAngle={0.12}
-      target={presets.overview.target}
       onStart={() => {
         anim.current.active = false;
       }}

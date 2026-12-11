@@ -51,7 +51,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
 
   useDocumentTitle(
     snapshot
-      ? `${snapshot.race.disciplineLabel} ${snapshot.race.category} — ${snapshot.race.venueName} · Biathlon Tracker`
+      ? `${snapshot.race.disciplineLabel} ${snapshot.race.category} · ${snapshot.race.venueName} · Biathlon Tracker`
       : 'Course en direct · Biathlon Tracker',
   );
 
@@ -61,8 +61,15 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
     if (next === null) return;
     const athlete = athletes.find((item) => item.ibuId === next);
     if (!athlete) return;
-    if (athlete.phase === 'shooting') setFocus('range');
+    if (athlete.phase === 'shooting') setFocus('targets');
     else if (athlete.phase === 'course') setFocus('track');
+  };
+
+  // Changer de vue repart d'une image propre : le panneau de replay emet la
+  // sienne au montage, sans heriter d'un instant de la session precedente.
+  const showView = (next: 'live' | 'replay') => {
+    setView(next);
+    setReplayFrame(null);
   };
 
   if (!snapshot) {
@@ -166,7 +173,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
             type="button"
             className={view === 'live' ? 'race-view__btn is-active' : 'race-view__btn'}
             aria-pressed={view === 'live'}
-            onClick={() => setView('live')}
+            onClick={() => showView('live')}
           >
             Direct
           </button>
@@ -174,7 +181,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
             type="button"
             className={view === 'replay' ? 'race-view__btn is-active' : 'race-view__btn'}
             aria-pressed={view === 'replay'}
-            onClick={() => setView('replay')}
+            onClick={() => showView('replay')}
           >
             Replay
           </button>
@@ -192,6 +199,11 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
           mode={replayMode}
           onModeChange={setReplayMode}
           selectedAthleteId={selectedId}
+          onSelectAthlete={setSelectedId}
+          roster={liveAthletes}
+          stages={race.stages}
+          pattern={race.shootingPattern}
+          frame={replayFrame}
           onTime={setReplayFrame}
         />
       ) : null}

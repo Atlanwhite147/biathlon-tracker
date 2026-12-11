@@ -1,7 +1,7 @@
 /**
  * Scene 3D d'un site de biathlon.
  *
- * Direction artistique : diffusion hivernale — ciel en degrade froid, lumiere
+ * Direction artistique : diffusion hivernale - ciel en degrade froid, lumiere
  * rasante, neige damassee, sapins instancies, tribunes et foule, pas de tir
  * avec cibles qui basculent, athletes colores par nation.
  *
@@ -33,7 +33,7 @@ export interface VenueSceneProps {
   venue: VenueProfile;
   athletes: AthleteState[];
   /** cadrage initial / impose */
-  focus?: 'overview' | 'range' | 'track';
+  focus?: Focus;
   onSelectAthlete?: (ibuId: string) => void;
 }
 
@@ -156,6 +156,10 @@ interface SceneProps {
 
 function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthlete }: SceneProps) {
   const sun = sunDirection;
+  // Etendue de la carte d'ombres : calee sur le site pour que les batiments
+  // de bord de piste projettent aussi leur ombre, sans diluer la resolution
+  // (2048 texels sur ~680 m, soit 0,33 m par texel, ombres douces).
+  const shadowSpan = Math.min(340, Math.max(220, geometry.heightfield.size * 0.125));
   const hidden = useMemo(() => {
     if (typeof window === 'undefined') return new Set<string>();
     const raw = new URLSearchParams(window.location.search).get('hide') ?? '';
@@ -173,39 +177,45 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
           brume des que le monde s'agrandit. */}
       <fogExp2
         attach="fog"
-        args={[palette.skyBottom, 0.0004 * (1400 / Math.max(400, geometry.heightfield.size))]}
+        args={[palette.skyBottom, 0.00078 * (1400 / Math.max(400, geometry.heightfield.size))]}
       />
 
       <VenueSky palette={palette} sunDirection={sun} />
 
-      <hemisphereLight args={[palette.skyBottom, palette.ground, 0.7]} />
+      {/* Ciel diffus : le bleu du zenith eclaire les faces tournees vers le
+          haut, la neige renvoie une lumiere froide sur les faces basses. */}
+      <hemisphereLight args={['#c3d8ee', '#e6eef8', 0.55]} />
+      {/* Soleil d'hiver rasant, chaud, ombres douces. */}
       <directionalLight
         position={[sun.x * 620, sun.y * 620, sun.z * 620]}
-        intensity={3.5}
-        color="#eaf3ff"
+        intensity={3.1}
+        color="#ffe3c0"
         castShadow
         shadow-radius={3}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-near={120}
-        shadow-camera-far={1400}
-        shadow-camera-left={-210}
-        shadow-camera-right={210}
-        shadow-camera-top={210}
-        shadow-camera-bottom={-210}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.6}
+        shadow-camera-far={Math.max(900, geometry.heightfield.size * 1.6)}
+        shadow-camera-left={-shadowSpan}
+        shadow-camera-right={shadowSpan}
+        shadow-camera-top={shadowSpan}
+        shadow-camera-bottom={-shadowSpan}
+        shadow-bias={-0.00035}
+        shadow-normalBias={0.35}
       />
+      {/* Remplissage froid du cote ombre : sans lui, les ombres virent au noir
+          et la scene parait plate. */}
       <directionalLight
         position={[-sun.x * 320, 240, -sun.z * 320]}
-        intensity={0.32}
-        color="#9db9da"
+        intensity={0.44}
+        color="#a7c3e6"
       />
+      <ambientLight intensity={0.06} color="#cfe0f2" />
 
       {/* `?hide=batiments,arbres,tribunes,piste,pasdetir` : isolation d'un
           element pour les captures de controle. */}
       <VenueTerrain geometry={geometry} palette={palette} />
       {hidden.has('batiments') ? null : (
-        <VenueBuildings geometry={geometry} palette={{ wall: palette.tree, roof: palette.snow }} />
+        <VenueBuildings geometry={geometry} palette={{ wall: '#7d6a54', roof: palette.snow }} />
       )}
       {hidden.has('arbres') ? null : <VenueTrees geometry={geometry} palette={palette} />}
       {hidden.has('piste') ? null : <VenueTrack geometry={geometry} palette={palette} />}
@@ -249,20 +259,16 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: 
   const webgl = useMemo(detectWebGL, []);
 
   const [preset, setPreset] = useState<Focus>(focus ?? 'overview');
-  const [active, setActive] = useState<boolean>(() =>
-    typeof document === 'undefined' ? true : document.visibilityState !== 'hidden',
-  );
+  // Le rendu tourne en continu. L'ancienne coupure sur la visibilite laissait
+  // la scene figee sur une image perimee apres un changement de cadrage : le
+  // onglet etait considere comme cache au montage et rien ne relancait le
+  // rendu. Un onglet cache est de toute facon bride par le navigateur.
 
   useEffect(() => {
     if (focus) setPreset(focus);
   }, [focus]);
 
-  useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
-    const onChange = (): void => setActive(document.visibilityState !== 'hidden');
-    document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
-  }, []);
+
 
   const sunDirection = useMemo(() => {
     const bearing = Number.isFinite(safeVenue.rangeBearing) ? safeVenue.rangeBearing : 0;
@@ -305,7 +311,7 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: 
         <Canvas
           shadows="soft"
           dpr={[1, 2]}
-          frameloop={active ? 'always' : 'never'}
+          frameloop="always"
           // Sans buffer logarithmique, une scene de 3 km avec un ruban a
           // 0,3 m du sol scintille (z-fighting) des que la camera s'eloigne.
           gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', logarithmicDepthBuffer: true }}
