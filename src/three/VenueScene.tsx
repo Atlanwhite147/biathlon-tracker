@@ -25,6 +25,7 @@ import VenueTrees from './VenueTrees';
 import VenueTrack from './VenueTrack';
 import VenueRange from './VenueRange';
 import VenueFinish from './VenueFinish';
+import VenueBoards from './VenueBoards';
 import VenueStands from './VenueStands';
 import VenueAthletes from './VenueAthletes';
 import VenueCamera, { computePresets } from './VenueCamera';
@@ -224,6 +225,7 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
         <VenueRange geometry={geometry} palette={palette} athletes={athletes} />
       )}
       {hidden.has('portique') ? null : <VenueFinish geometry={geometry} palette={palette} />}
+      {hidden.has('panneaux') || hidden.has('piste') ? null : <VenueBoards geometry={geometry} palette={palette} />}
       {/* Les gradins ont ete retires de la scene a la demande : les tribunes
           en escalier ne ressemblaient a rien de credible sur ces pentes et
           masquaient la ligne de tir. Le code reste disponible derriere
