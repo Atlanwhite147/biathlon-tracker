@@ -35,6 +35,8 @@ interface Props {
   penaltySeconds?: number;
   /** true quand l'IBU sert encore la liste de depart (course en cours) */
   startList?: boolean;
+  /** alternance couche/debout de la course, ex "PS" */
+  pattern?: string;
 }
 
 function positionLabel(stage: AthleteShooting): string {
@@ -68,6 +70,7 @@ export default function TargetStrip({
   variant = 'replay',
   penaltySeconds = 0,
   startList = false,
+  pattern = 'PS',
 }: Props) {
   const reveal = useRef<{ key: string; start: number }>({ key: '', start: 0 });
 
@@ -86,9 +89,26 @@ export default function TargetStrip({
     }
   }, [key, active, t]);
 
+  /** Cinq cibles noires : panneau tele en attente, aucun resultat invente. */
+  const idleDiscs = (
+    <div className="tsim__discs" aria-label="Cinq cibles en attente de publication">
+      {Array.from({ length: 5 }, (_, index) => (
+        <span
+          key={index}
+          className="tsim__disc tsim__disc--idle"
+          aria-label={`Balle ${index + 1} : non publiée`}
+        />
+      ))}
+    </div>
+  );
+
   if (!athlete) {
     return (
-      <section className="tsim tsim--empty" aria-live="polite">
+      <section className="tsim tsim--empty tsim--waiting" aria-live="polite">
+        <header className="tsim__head">
+          <span className="tsim__stage">Pas de tir</span>
+        </header>
+        {idleDiscs}
         <p className="tsim__empty">Sélectionnez un athlète pour suivre ses cibles.</p>
       </section>
     );
@@ -96,20 +116,31 @@ export default function TargetStrip({
 
   if (!shown) {
     const waiting = athlete.phase === 'waiting';
+    const stageIndex = athlete.shootingStage ?? 0;
+    const letter = (pattern[stageIndex] ?? (stageIndex % 2 === 0 ? 'P' : 'S')).toUpperCase();
+    const position = letter === 'S' ? 'Tir debout' : 'Tir couché';
     return (
-      <section className="tsim tsim--empty" aria-live="polite">
+      <section className="tsim tsim--empty tsim--waiting" aria-live="polite">
         <header className="tsim__head">
           <span className="tsim__name">
             {athlete.bib !== null ? <span className="tsim__bib">{athlete.bib}</span> : null}
             {athlete.familyName || athlete.name}
+            {athlete.nat ? <span className="tsim__nat">{athlete.nat}</span> : null}
+          </span>
+          <span className="tsim__stage">
+            Tir {stageIndex + 1} · {position}
           </span>
         </header>
+        {idleDiscs}
         <p className="tsim__empty">
           {waiting
             ? "Cet athlète n'est pas encore parti : aucun tir publié."
             : startList && variant === 'live'
               ? "Course en cours : l'IBU ne publie les cibles qu'avec le classement provisoire. Le pointage est actualisé toutes les 10 s."
               : "Aucun tir publié pour cet athlète. Les cibles apparaîtront au premier passage au pas de tir."}
+        </p>
+        <p className="tsim__note">
+          Les cinq cibles restent noires tant que l'IBU n'a publié aucun résultat de tir.
         </p>
       </section>
     );

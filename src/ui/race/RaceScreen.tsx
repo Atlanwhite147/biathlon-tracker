@@ -306,6 +306,9 @@ function ViewFreshness({
 /* ------------------------------------------------------------------ */
 
 function penaltySummary(athlete: AthleteState, penaltySeconds: number): string {
+  // Une serie non publiee n'est pas une serie sans faute : ne pas affirmer
+  // « aucune cible manquee » tant qu'aucun tir n'est arrive.
+  if (!athlete.shooting.some((stage) => stage.shots.length > 0)) return 'non publié';
   if (athlete.misses <= 0) return 'Aucune cible manquée';
   if (penaltySeconds > 0) {
     const seconds = athlete.misses * penaltySeconds;
@@ -320,29 +323,38 @@ function penaltySummary(athlete: AthleteState, penaltySeconds: number): string {
 function AthleteFocus({
   athlete,
   race,
-  auto,
   onClear,
   startList,
+  reason,
+  pattern,
 }: {
   athlete: AthleteState;
   race: RaceView;
-  auto: boolean;
   onClear: () => void;
   startList: boolean;
+  reason: 'selected' | 'range' | 'leader' | 'start';
+  pattern: string;
 }) {
+  const auto = reason !== 'selected';
   const isLeader = athlete.rank === 1;
   const gap = isLeader ? 'leader' : gapLabel(athlete.behind) || 'non publié';
+  const heading =
+    reason === 'selected' ? 'Athlète suivi'
+      : reason === 'range' ? 'Au pas de tir'
+        : reason === 'leader' ? 'Cibles du leader'
+          : 'Cibles du direct';
+  const hint =
+    reason === 'selected' ? 'Sélection liée au chronométrage et à la vue 3D'
+      : reason === 'range' ? 'Sélection automatique : position estimée d’après le chrono'
+        : reason === 'leader' ? 'Sélection automatique : premier du classement publié'
+          : 'Sélection automatique : premier partant, en attente du classement';
 
   return (
     <section className="panel panel--athlete" aria-labelledby="athlete-focus-title">
       <div className="panel__head">
         <div>
-          <h2 id="athlete-focus-title">{auto ? 'Au pas de tir' : 'Athlète suivi'}</h2>
-          <p className="panel__hint">
-            {auto
-              ? 'Sélection automatique : position estimée d’après le chrono'
-              : 'Sélection liée au chronométrage et à la vue 3D'}
-          </p>
+          <h2 id="athlete-focus-title">{heading}</h2>
+          <p className="panel__hint">{hint}</p>
         </div>
         {!auto ? (
           <button type="button" className="panel__action" onClick={onClear}>
@@ -392,6 +404,7 @@ function AthleteFocus({
           variant="live"
           penaltySeconds={race.penaltySeconds}
           startList={startList}
+          pattern={pattern}
         />
       </div>
     </section>
@@ -467,12 +480,24 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   }, [selectedId, view]);
 
   // Panneau de cibles du direct : l'athlete choisi, sinon celui qui est
-  // signale au stand. La position au stand est une estimation du chrono :
-  // l'interface le dit explicitement.
+  // signale au stand, sinon le leader, sinon le premier partant. Sans ce
+  // repli, le panneau disparaissait completement tant que personne n'etait
+  // dans la fenetre de tir estimee : c'est le « je vois toujours pas » d'une
+  // course en cours servie en liste de depart. La position au stand est une
+  // estimation du chrono : l'interface le dit explicitement.
   const selectedLive = selectedId
     ? athletes.find((athlete) => athlete.ibuId === selectedId) ?? null
     : null;
-  const liveSubject = selectedLive ?? athletes.find((athlete) => athlete.phase === 'shooting') ?? null;
+  const atRange = athletes.find((athlete) => athlete.phase === 'shooting') ?? null;
+  const leader = athletes.find((athlete) => athlete.rank === 1) ?? null;
+  const liveSubject = selectedLive ?? atRange ?? leader ?? athletes[0] ?? null;
+  const liveSubjectReason: 'selected' | 'range' | 'leader' | 'start' = selectedLive
+    ? 'selected'
+    : atRange
+      ? 'range'
+      : leader
+        ? 'leader'
+        : 'start';
 
   const handleSelect = (ibuId: string) => {
     const next = selectedId === ibuId ? null : ibuId;
@@ -705,9 +730,10 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 <AthleteFocus
                   athlete={liveSubject}
                   race={race}
-                  auto={selectedLive === null}
                   onClear={() => setSelectedId(null)}
                   startList={startList}
+                  reason={liveSubjectReason}
+                  pattern={race.shootingPattern}
                 />
               ) : null}
 

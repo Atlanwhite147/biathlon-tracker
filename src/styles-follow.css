@@ -374,6 +374,26 @@
     display: none;
   }
 
+  /* Le panneau de cibles facon tele passe juste sous la 3D sur petit ecran :
+     sinon il faut traverser le chrono et le bandeau live avant de l'apercevoir,
+     et « on ne voit toujours pas les cibles » pendant une course en direct. */
+  .race-panels > .panel--athlete {
+    order: 0;
+  }
+
+  .race-panels > .panel--table {
+    order: 1;
+  }
+
+  .race-panels > .panel--feed {
+    order: 2;
+  }
+
+  .race-panels > .notice,
+  .race-panels > .panel--countdown {
+    order: 3;
+  }
+
   /* Pendant le suivi, les cadrages fixes sont de toute facon remplaces par la
      camera suiveuse : on libere la barre d'outils. */
   .race--following .scene__bar .segmented {
