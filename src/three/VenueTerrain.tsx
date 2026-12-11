@@ -304,7 +304,7 @@ export default function VenueTerrain({ geometry, palette }: Props) {
   // L'orthophoto graduee reste sombre sur les forets : on l'eclaircit vers la
   // neige de la palette (copie derivee, la source partagee reste intacte).
   const orthoMap = useMemo(
-    () => (ortho ? snowLiftTexture(ortho, palette.snow, 0.46) : null),
+    () => (ortho ? snowLiftTexture(ortho, palette.snow, 0.16) : null),
     [ortho, palette.snow],
   );
   // Micro-relief de neige : carte de normales + rugosite noisee, generees sur
