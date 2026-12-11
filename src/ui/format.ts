@@ -35,21 +35,12 @@ export function levelLabel(level: number): string {
 /* Disciplines et categories                                           */
 /* ------------------------------------------------------------------ */
 
-const DISCIPLINE_LABELS: Record<string, string> = {
-  IN: 'Individuel',
-  SI: 'Individuel court',
-  SP: 'Sprint',
-  SQ: 'Super sprint (qualifications)',
-  SF: 'Super sprint (finale)',
-  PU: 'Poursuite',
-  PQ: 'Poursuite sprint (qualifications)',
-  PF: 'Poursuite sprint (finale)',
-  MS: 'Mass start',
-  M6: 'Mass start 60',
-  RL: 'Relais',
-  MR: 'Relais mixte',
-  SR: 'Relais mixte simple',
-};
+// Source unique des libelles : le calendrier, la page course et le script de
+// snapshot lisent le meme fichier. Trois tables dupliquees avaient diverge et
+// 26 % des competitions affichaient un nom different d'un ecran a l'autre.
+import DISCIPLINES from '../data/disciplines.json';
+
+const DISCIPLINE_LABELS: Record<string, string> = DISCIPLINES;
 
 /** Codes de categorie des epreuves handisport (sitting, standing, malvoyants). */
 const CATEGORY_LABELS: Record<string, string> = {

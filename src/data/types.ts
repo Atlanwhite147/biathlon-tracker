@@ -202,8 +202,16 @@ export interface AthleteState {
   misses: number;
   /** penalites estimees en secondes (tours de penalite non comptes ici) */
   penaltyLaps: number;
-  /** position normalisee sur le parcours, 0 = depart, 1 = arrivee */
+  /** position normalisee sur la course entiere, 0 = depart, 1 = arrivee */
   progress: number;
+  /**
+   * Position physique sur la boucle 3D, 0 = stade, 1 = retour au stade.
+   * Une course de 7,5 km se court en 3 tours d'une boucle de 2,5 km : le
+   * `progress` abstrait (1/3 au premier tir) n'est pas l'endroit ou se trouve
+   * l'athlete. Le moteur de replay fournit ce champ pour que la 3D place
+   * l'athlete au stade a chaque passage au pas de tir.
+   */
+  loopT?: number | null;
   /** etat sportif deduit */
   phase: 'waiting' | 'course' | 'shooting' | 'finished';
   /** pas de tir en cours (index), null sinon */

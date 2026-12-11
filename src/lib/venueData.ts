@@ -6,6 +6,7 @@
  * 3D et la mini-carte le partagent.
  */
 import { useEffect, useState } from 'react';
+import { raceLoopFromTracks } from '../three/venue';
 
 export interface RealTrack {
   name: string;
@@ -153,11 +154,10 @@ export function mainTrack(venue: RealVenue | null): RealTrack | null {
 /**
  * Boucle de course : assemblage des pistes reelles en un circuit ferme.
  *
- * Les pistes OSM sont des troncons ouverts. On part du plus long, puis on
- * raccorde greedily le troncon dont une extremite est la plus proche de
- * l'extremite courante (en le retournant si besoin), jusqu'a revenir pres du
- * point de depart. C'est une reconstitution : l'ordre exact du circuit d'une
- * course n'est pas publie, mais la trace suit de vraies pistes du site.
+ * Les pistes OSM sont des troncons ouverts. La reconstitution (choix du point
+ * de depart, raccordement, fermeture) est partagee avec la scene 3D via
+ * `raceLoopFromTracks` : la mini-carte et la vue 3D montrent donc exactement la
+ * meme boucle. C'est une reconstitution, pas le trace officiel d'une course.
  */
 export function raceLoop(venue: RealVenue | null): Array<[number, number]> {
   if (!venue) return [];
@@ -169,73 +169,8 @@ export function raceLoop(venue: RealVenue | null): Array<[number, number]> {
     return official.map(([x, z]) => [x - venue.half, z - venue.half] as [number, number]);
   }
   if (venue.tracks.length === 0) return [];
-  const segments = venue.tracks
-    .filter((track) => track.points.length >= 2)
-    .map((track) => ({ points: track.points.slice(), length: track.length }))
-    .sort((a, b) => b.length - a.length);
-  if (segments.length === 0) return [];
-
-  // Point de depart : la plus longue piste de longueur plausible (1,5 a 4,2 km).
-  const startIndex = (() => {
-    let best = -1;
-    let bestLength = 0;
-    for (let i = 0; i < segments.length; i += 1) {
-      const length = segments[i].length;
-      if (length < 1500 || length > 4200) continue;
-      if (length > bestLength) {
-        bestLength = length;
-        best = i;
-      }
-    }
-    return best === -1 ? 0 : best;
-  })();
-  const first = segments.splice(startIndex, 1)[0];
-  if (!first) return [];
-  let loop = first.points.slice();
-  const used = new Set<number>([0]);
-  const startPoint = loop[0];
-  let guard = 0;
-  let total = first.length;
-
-  while (guard < 24) {
-    guard += 1;
-    const end = loop[loop.length - 1];
-    const closeDistance = Math.hypot(end[0] - startPoint[0], end[1] - startPoint[1]);
-    // Fermeture seulement si la boucle atteint une longueur de course plausible.
-    if (closeDistance < 260 && total >= 1800) break;
-    // Un tour de Coupe du monde fait 2 a 4 km : au-dela, on s'arrete.
-    if (total > 4800) break;
-
-    let bestIndex = -1;
-    let bestReversed = false;
-    let bestDistance = 260;
-    for (let i = 0; i < segments.length; i += 1) {
-      if (used.has(i)) continue;
-      const points = segments[i].points;
-      const head = points[0];
-      const tail = points[points.length - 1];
-      const dHead = Math.hypot(head[0] - end[0], head[1] - end[1]);
-      const dTail = Math.hypot(tail[0] - end[0], tail[1] - end[1]);
-      if (dHead < bestDistance) {
-        bestDistance = dHead;
-        bestIndex = i;
-        bestReversed = false;
-      }
-      if (dTail < bestDistance) {
-        bestDistance = dTail;
-        bestIndex = i;
-        bestReversed = true;
-      }
-    }
-    if (bestIndex === -1) break;
-
-    // Pas de troncon qui ferait depasser 4,8 km.
-    if (total + segments[bestIndex].length > 4800) break;
-    used.add(bestIndex);
-    const next = bestReversed ? segments[bestIndex].points.slice().reverse() : segments[bestIndex].points;
-    loop = loop.concat(next.slice(1));
-    total += segments[bestIndex].length;
-  }
+  const loop = raceLoopFromTracks(venue.tracks, venue.half);
+  if (loop.length < 2) return [];
 
   // Les pistes peuvent depasser l'emprise du relief : on ramene les points
   // extremes a l'interieur pour que la 3D et la mini-carte montrent la meme

@@ -1,4 +1,9 @@
-/** Panneau des ecarts : les trois premiers, mis en avant quand ca bouge. */
+/**
+ * Panneau des ecarts : les trois premiers, mis en avant quand ca bouge.
+ * Les ecarts sont reconstruits : la carte l'annonce et chaque valeur porte
+ * l'infobulle correspondante, pour ne pas les confondre avec un chrono
+ * officiel.
+ */
 import { useEffect, useRef, useState } from 'react';
 import type { AthleteState } from '../../data/types';
 import type { ReplayFrame } from '../../lib/replay';
@@ -7,19 +12,22 @@ import { gapText, rankLabel } from './replayView';
 /** Variation d'ecart, en secondes, jugee assez forte pour etre signalee. */
 const SURGE_SECONDS = 1.5;
 
-/** Duree d'affichage de la mise en avant, en millisecondes reelles. */
-const SURGE_MS = 900;
+/** Duree de mise en avant, en secondes de course. */
+const SURGE_WINDOW = 1.2;
 
 export function ReplayGapBoard({
   frame,
   time,
   selectedId,
   onSelect,
+  facts = false,
 }: {
   frame: ReplayFrame;
   time: number;
   selectedId: string | null;
   onSelect: (ibuId: string) => void;
+  /** true en mode faits reels : certains athletes peuvent etre hors fenetre */
+  facts?: boolean;
 }) {
   const previous = useRef<Map<string, number>>(new Map());
   const lastTime = useRef(0);
@@ -36,7 +44,7 @@ export function ReplayGapBoard({
     .slice(0, 3);
 
   useEffect(() => {
-    // Retour au depart (ou nouvelle course) : on oublie les ecarts precedents.
+    // Retour en arriere (ou nouvelle course) : on oublie les ecarts precedents.
     if (time + 0.5 < lastTime.current) previous.current.clear();
     lastTime.current = time;
 
@@ -49,7 +57,7 @@ export function ReplayGapBoard({
       previous.current.set(athlete.ibuId, value);
 
       if (before !== undefined && Math.abs(value - before) >= SURGE_SECONDS) {
-        marks[athlete.ibuId] = performance.now();
+        marks[athlete.ibuId] = time;
         changed = true;
       }
     }
@@ -67,7 +75,7 @@ export function ReplayGapBoard({
           <h3 id="replay-gaps-title" className="replay-card-title">
             Écarts
           </h3>
-          <p className="replay-card-hint">Trois premiers, écart sur le leader</p>
+          <p className="replay-card-hint">Trois premiers · écart estimé sur le leader</p>
         </div>
         <span className="replay-card-tag">Top 3</span>
       </div>
@@ -79,7 +87,7 @@ export function ReplayGapBoard({
           {rows.map((athlete) => {
             const leader = athlete.rank === 1;
             const mark = surges[athlete.ibuId];
-            const surging = mark !== undefined && performance.now() - mark < SURGE_MS;
+            const surging = mark !== undefined && time - mark >= 0 && time - mark < SURGE_WINDOW;
             const selected = athlete.ibuId === selectedId;
 
             return (
@@ -90,6 +98,9 @@ export function ReplayGapBoard({
                     surging ? ' is-surge' : ''
                   }${selected ? ' is-selected' : ''}`}
                   aria-pressed={selected}
+                  aria-label={`Suivre ${athlete.name}, ${rankLabel(athlete.rank)}, ${
+                    leader ? 'leader' : `écart ${gapText(athlete.behind)} estimé`
+                  }`}
                   onClick={() => onSelect(athlete.ibuId)}
                 >
                   <span className={`replay-gap-row__rank${leader ? ' is-first' : ''}`}>
@@ -97,7 +108,10 @@ export function ReplayGapBoard({
                   </span>
                   <span className="replay-gap-row__bib tnum">{athlete.bib ?? 'n/d'}</span>
                   <span className="replay-gap-row__name">{athlete.name}</span>
-                  <span className={`replay-gap-row__gap tnum${leader ? ' is-leader' : ''}`}>
+                  <span
+                    className={`replay-gap-row__gap tnum${leader ? ' is-leader' : ''}`}
+                    title={leader ? 'Leader à cet instant' : 'Écart reconstitué, pas officiel'}
+                  >
                     {leader ? 'leader' : gapText(athlete.behind)}
                   </span>
                 </button>
@@ -109,7 +123,9 @@ export function ReplayGapBoard({
 
       {rows.length > 0 && rows.length < 3 ? (
         <p className="replay-card-note">
-          Trois premiers incomplets : certains athlètes ne sont pas visibles à cet instant.
+          {facts
+            ? 'Trois premiers incomplets : certains athlètes ne sont pas visibles à cet instant.'
+            : 'Moins de trois athlètes en course à cet instant.'}
         </p>
       ) : null}
     </section>

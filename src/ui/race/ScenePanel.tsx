@@ -52,9 +52,12 @@ export function ScenePanel({
   const onTrack = athletes.filter(
     (athlete) => athlete.phase === 'course' || athlete.phase === 'shooting',
   ).length;
+  const atRange = athletes.filter((athlete) => athlete.phase === 'shooting').length;
+  const finished = athletes.filter((athlete) => athlete.phase === 'finished').length;
+  const waiting = athletes.filter((athlete) => athlete.phase === 'waiting').length;
 
   const caption = hovered
-    ? `${hovered.name}${athleteCaption(hovered) ? ` — ${athleteCaption(hovered)}` : ''}`
+    ? `${hovered.name}${athleteCaption(hovered) ? ` · ${athleteCaption(hovered)}` : ''}`
     : selected
       ? `Sélection : ${selected.name}`
       : 'Survolez ou touchez une ligne du classement';
@@ -62,7 +65,7 @@ export function ScenePanel({
   return (
     <section
       className={`scene${full ? ' scene--full' : ''}`}
-      aria-label={`Vue 3D — ${venueName}, cadrage ${focusLabel.toLowerCase()}`}
+      aria-label={`Vue 3D, ${venueName}, cadrage ${focusLabel.toLowerCase()}`}
     >
       <div className="scene__bar">
         <div className="segmented" role="group" aria-label="Cadrage de la caméra">
@@ -136,8 +139,21 @@ export function ScenePanel({
         <p className="scene__caption" aria-live="polite">
           {caption}
         </p>
-        <p className="scene__hint">
-          {onTrack} sur la piste
+        <p className="scene__hint scene__stats" title="Positions estimées d'après le chrono">
+          <span className="scene__stat">
+            <strong className="tnum">{onTrack}</strong> en piste
+          </span>
+          <span className="scene__stat">
+            <strong className="tnum">{atRange}</strong> au tir
+          </span>
+          <span className="scene__stat">
+            <strong className="tnum">{finished}</strong> arrivés
+          </span>
+          {waiting > 0 ? (
+            <span className="scene__stat">
+              <strong className="tnum">{waiting}</strong> au départ
+            </span>
+          ) : null}
         </p>
       </div>
     </section>

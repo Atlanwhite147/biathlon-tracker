@@ -2,6 +2,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { AthleteState } from '../../data/types';
+import { formatRaceTime } from '../../lib/time';
 import { athleteMatches, sortRoster } from './replayView';
 
 const LIST_ID = 'replay-athlete-options';
@@ -52,13 +53,16 @@ export const ReplayAthletePicker = memo(function ReplayAthletePicker({
     node?.scrollIntoView({ block: 'nearest' });
   }, [active]);
 
-  // Un toucher hors du panneau referme la recherche.
+  // Un toucher hors du panneau referme la recherche. Le bouton qui ouvre et
+  // ferme la recherche fait exception : il bascule deja au clic, sinon la
+  // fermeture ici suivie du basculement rouvrirait le panneau aussitot.
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const container = containerRef.current;
-      if (container && event.target instanceof Node && !container.contains(event.target)) {
-        closeRef.current();
-      }
+      const target = event.target;
+      if (!container || !(target instanceof Node) || container.contains(target)) return;
+      if (target instanceof Element && target.closest('.replay-followbar')) return;
+      closeRef.current();
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
@@ -92,6 +96,8 @@ export const ReplayAthletePicker = memo(function ReplayAthletePicker({
   };
 
   const activeOption = options[active];
+  const relay = roster.some((athlete) => (athlete.legs?.length ?? 0) > 0);
+  const noun = relay ? 'équipe' : 'athlète';
 
   return (
     <div className="replay-picker" ref={containerRef}>
@@ -176,14 +182,20 @@ export const ReplayAthletePicker = memo(function ReplayAthletePicker({
                       <span className="replay-picker__short">{athlete.shortName}</span>
                     ) : null}
                   </span>
+                  {athlete.startOffset && athlete.startOffset > 0.5 ? (
+                    <span className="replay-picker__start tnum">
+                      +{formatRaceTime(athlete.startOffset)}
+                    </span>
+                  ) : null}
                   <span className="replay-picker__nat">{athlete.nat}</span>
                 </li>
               );
             })}
           </ul>
           <p className="replay-picker__hint">
-            {options.length} athlète{options.length > 1 ? 's' : ''} · flèches pour parcourir,
-            Entrée pour suivre, Échap pour fermer.
+            {options.length} {noun}
+            {options.length > 1 ? 's' : ''} · flèches pour parcourir, Entrée pour suivre, Échap
+            pour fermer.
           </p>
         </>
       )}

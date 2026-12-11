@@ -110,7 +110,15 @@ export function stepMotion(motion: AthleteMotion, athlete: AthleteState, dt: num
     return;
   }
 
-  const rawProgress = Number.isFinite(athlete.progress) ? clamp01(athlete.progress) : motion.t;
+  // Le moteur de replay fournit `loopT` : la position sur la boucle physique,
+  // qui repasse a 0 au stade a chaque tour. Sans lui, un `progress` abstrait
+  // de 1/3 placerait l'athlete au tiers de la boucle au moment ou il entre au
+  // pas de tir, puis athletePose le projetterait au stand en une fraction de
+  // seconde : c'est la teleportation observee pendant le replay.
+  const physical = Number.isFinite(athlete.loopT ?? NaN) ? (athlete.loopT as number) : null;
+  const rawProgress = physical !== null
+    ? clamp01(physical)
+    : Number.isFinite(athlete.progress) ? clamp01(athlete.progress) : motion.t;
   const target = athlete.phase === 'finished' ? 0.9995 : wrap01(rawProgress);
 
   if (!motion.started) {
@@ -175,6 +183,9 @@ export function athletePose(
   }
 
   if (motion.shoot > 0.002 && athlete.shootingStage !== null) {
+    // La base doit rester le stade : avec loopT, motion.t y vaut deja ~0 au
+    // moment du tir, donc le lerp ne parcourt que la distance entre la piste
+    // et le tapis, quelques metres.
     shootingSpot(geometry, athlete.shootingStage, lane, poseScratch);
     const mix = smoothstep(0, 1, motion.shoot);
     out.lerp(poseScratch, mix);

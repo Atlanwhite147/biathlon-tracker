@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { VenueGeometry } from '../data/types';
 import { hash2 } from './noise';
+import { DEG } from './venueKit';
 import { distanceToTrack, groundHeight } from './venue';
 
 export interface BuildingsPalette {
@@ -22,6 +23,19 @@ export interface BuildingsPalette {
 const SINK = 3.5;
 const WALL_WHITE = new THREE.Color('#dfe3e6');
 const SNOW_BLUE = new THREE.Color('#cfdcec');
+/** Bleu d'ombre : les facades et pans a l'oppose du soleil restent froids. */
+const COOL_SHADE = new THREE.Color('#93aec8');
+
+/** Direction du soleil bas, la meme que celle des lumieres de VenueScene. */
+function sunVector(bearing: number): THREE.Vector3 {
+  const azimuth = bearing * DEG + 2.35;
+  const elevation = 0.3;
+  return new THREE.Vector3(
+    Math.sin(azimuth) * Math.cos(elevation),
+    Math.sin(elevation),
+    -Math.cos(azimuth) * Math.cos(elevation),
+  ).normalize();
+}
 
 /** Aire signee d'un polygone (plan XZ). */
 function polygonArea(points: Array<[number, number]>): number {
@@ -116,6 +130,8 @@ export default function VenueBuildings({
     const wallBase = new THREE.Color(palette.wall);
     const roofBase = new THREE.Color(palette.roof).lerp(new THREE.Color('#ffffff'), 0.3);
     const color = new THREE.Color();
+    const bearing = Number.isFinite(geometry.profile.rangeBearing) ? geometry.profile.rangeBearing : 0;
+    const sun = sunVector(bearing);
 
     let index = 0;
     for (const building of real.buildings) {
@@ -185,6 +201,12 @@ export default function VenueBuildings({
           // legere variation par orientation de facade
           const towardSun = ny > 0.55 ? 0 : 0.94 + 0.1 * Math.abs(normal.getX(i));
           color.multiplyScalar(towardSun);
+          // ombre portee par le soleil bas : les faces opposees virent au bleu
+          // froid, les faces exposees gardent un leger eclat chaud. Le volume
+          // du batiment se lit sans ajouter de maille ni d'appel de rendu.
+          const facing = normal.getX(i) * sun.x + normal.getY(i) * sun.y + normal.getZ(i) * sun.z;
+          color.lerp(COOL_SHADE, Math.max(0, -facing) * 0.22);
+          color.multiplyScalar(1 + Math.max(0, facing) * 0.06);
         }
         colors[i * 3] = color.r;
         colors[i * 3 + 1] = color.g;
@@ -223,10 +245,18 @@ export default function VenueBuildings({
         roof.rotateY(-axis);
         roof.translate(cx, minY + height - 0.25, cz);
         const roofColors = new Float32Array(roof.attributes.position.count * 3);
+        const roofNormals = roof.attributes.normal;
         for (let i = 0; i < roofColors.length; i += 3) {
-          roofColors[i] = roofTop.r;
-          roofColors[i + 1] = roofTop.g;
-          roofColors[i + 2] = roofTop.b;
+          const k = i / 3;
+          // les deux pans ne recoivent pas le meme soleil : le pan expose reste
+          // blanc, le pan a l'ombre tire vers le bleu de la neige froide
+          const facing = roofNormals.getX(k) * sun.x + roofNormals.getY(k) * sun.y + roofNormals.getZ(k) * sun.z;
+          color.copy(roofTop)
+            .multiplyScalar(0.88 + Math.max(0, facing) * 0.18)
+            .lerp(COOL_SHADE, Math.max(0, -facing) * 0.12);
+          roofColors[i] = color.r;
+          roofColors[i + 1] = color.g;
+          roofColors[i + 2] = color.b;
         }
         roof.setAttribute('color', new THREE.BufferAttribute(roofColors, 3));
         pieces.push(roof);

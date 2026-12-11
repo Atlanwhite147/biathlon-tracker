@@ -1,0 +1,19 @@
+{
+  "IN": "Individuel",
+  "SI": "Individuel court",
+  "SP": "Sprint",
+  "SQ": "Super sprint (qualifications)",
+  "SF": "Super sprint (finale)",
+  "PU": "Poursuite",
+  "PQ": "Poursuite sprint (qualifications)",
+  "PF": "Poursuite sprint (finale)",
+  "MS": "Mass start",
+  "M6": "Mass start 60",
+  "RL": "Relais",
+  "MR": "Relais mixte",
+  "SR": "Relais mixte simple",
+  "H1": "Super sprint (qualifications, manche 1)",
+  "H2": "Super sprint (qualifications, manche 2)",
+  "H3": "Super sprint (qualifications, manche 3)",
+  "H4": "Super sprint (qualifications, manche 4)"
+}

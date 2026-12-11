@@ -2,6 +2,9 @@
  * Tirs de l'athlete suivi : cinq pastilles par pas de tir, vert touche,
  * rouge manque. L'etat vient de l'image de replay (pas d'invention) : les
  * balles d'un pas de tir ne se devoilent qu'a la sortie du stand.
+ *
+ * Sans athlete choisi, la carte montre celui qui tire a cet instant : ce sont
+ * de vraies donnees, et le bouton « Suivre » permet de le garder a l'ecran.
  */
 import type { AthleteShooting, AthleteState } from '../../data/types';
 
@@ -30,11 +33,15 @@ export function ReplayShootingCard({
   frameAthlete,
   pattern,
   stages,
+  followed = false,
+  onFollow,
 }: {
   athlete: AthleteState | null;
   frameAthlete: AthleteState | null;
   pattern: string;
   stages: number;
+  followed?: boolean;
+  onFollow?: () => void;
 }) {
   if (!athlete) {
     return (
@@ -42,13 +49,13 @@ export function ReplayShootingCard({
         <div className="replay-card-head">
           <div>
             <h3 id="replay-shooting-title" className="replay-card-title">
-              Tirs de l'athlète suivi
+              Tirs
             </h3>
             <p className="replay-card-hint">Couché puis debout, cible par cible</p>
           </div>
         </div>
         <p className="replay-empty">
-          Choisissez un athlète à suivre pour afficher ses tirs.
+          Touchez une ligne du classement pour suivre un athlète.
         </p>
       </section>
     );
@@ -60,6 +67,13 @@ export function ReplayShootingCard({
   const completed = frameAthlete ? frameAthlete.shooting.length : 0;
   const currentStage =
     frameAthlete && frameAthlete.phase === 'shooting' ? frameAthlete.shootingStage : null;
+
+  const legs = athlete.legs ?? [];
+  const relay = legs.length > 0;
+  const legIndex = relay
+    ? Math.min(legs.length, Math.floor(completed / Math.max(1, stages / legs.length)) + 1)
+    : 0;
+  const legName = relay ? legs[legIndex - 1]?.name ?? '' : '';
 
   const groups: StageGroup[] = [
     { key: 'prone', title: GROUP_TITLES.prone, stages: [] },
@@ -81,11 +95,21 @@ export function ReplayShootingCard({
       <div className="replay-card-head">
         <div>
           <h3 id="replay-shooting-title" className="replay-card-title">
-            Tirs de l'athlète suivi
+            Tirs
           </h3>
-          <p className="replay-card-hint">Couché puis debout, cible par cible</p>
+          <p className="replay-card-hint">
+            {relay && legName
+              ? `Relais ${legIndex}/${legs.length} · ${legName}`
+              : 'Couché puis debout, cible par cible'}
+          </p>
         </div>
-        <span className="replay-card-tag">{athlete.name}</span>
+        {followed ? (
+          <span className="replay-card-tag">{athlete.name}</span>
+        ) : (
+          <button type="button" className="replay-card-follow" onClick={onFollow}>
+            Suivre
+          </button>
+        )}
       </div>
 
       <div className="replay-shoot-groups">
@@ -135,8 +159,7 @@ export function ReplayShootingCard({
                   <span className="replay-shots" role="img" aria-label={aria}>
                     {Array.from({ length: capacity }, (_, shotIndex) => {
                       const shot = done ? shots[shotIndex] : undefined;
-                      const state =
-                        shot === undefined ? 'pending' : shot ? 'hit' : 'miss';
+                      const state = shot === undefined ? 'pending' : shot ? 'hit' : 'miss';
                       return (
                         <span
                           key={shotIndex}

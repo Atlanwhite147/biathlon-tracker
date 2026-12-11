@@ -2991,3 +2991,13 @@ button {
 .site--bare .site-scene__foot {
   display: none;
 }
+
+.calendar__stale {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-left: 3px solid var(--ice, #7ec8ff);
+  border-radius: 6px;
+  background: rgba(126, 200, 255, 0.08);
+  color: var(--text-dim, #a9bdd2);
+  font-size: 13px;
+}

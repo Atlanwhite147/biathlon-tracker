@@ -2,8 +2,10 @@
  * Panneau de replay facon retransmission : horloge lisible, timeline de
  * chapitres, vitesses, athlete suivi, ecarts et tirs.
  *
- * Le moteur (`buildReplay`) n'est jamais modifie : le panneau consomme ses
- * images et n'affiche que les valeurs qu'il fournit.
+ * Une seule source de verite pour l'image affichee : `replay.at(time, mode)`.
+ * Les panneaux, la pastille de tir et la scene lisent donc exactement la meme
+ * image que l'horloge, sans decalage d'une frame. Le parent recoit la meme
+ * image par `onTime` pour la scene 3D ; il ne la renvoie pas au panneau.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AthleteState } from '../../data/types';
@@ -21,7 +23,9 @@ import {
   cleanLabel,
   formatSpeed,
   gapText,
+  modeSummary,
   rankLabel,
+  startSummary,
 } from './replayView';
 
 const KIND_LABELS: Record<ReplayHighlight['kind'], string> = {
@@ -36,14 +40,20 @@ const MODE_LABELS: Record<ReplayMode, string> = {
   facts: 'Faits réels',
 };
 
-/** Un champ texte garde ses touches : on n'intercepte pas la saisie. */
-function isTextEntry(element: HTMLElement): boolean {
+/** Un champ texte ou un controle garde ses touches : on n'intercepte pas. */
+function isTypingTarget(element: HTMLElement): boolean {
   if (element.isContentEditable) return true;
   const tag = element.tagName;
   if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
   if (tag !== 'INPUT') return false;
   const type = (element as HTMLInputElement).type;
   return type !== 'range' && type !== 'button' && type !== 'checkbox' && type !== 'radio';
+}
+
+/** Un bouton ou un champ garde Espace et les fleches pour son propre usage. */
+function isControlTarget(element: HTMLElement): boolean {
+  const tag = element.tagName;
+  return tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
 }
 
 function PlayIcon() {
@@ -78,6 +88,15 @@ function ChevronIcon() {
   );
 }
 
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false">
+      <circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+      <path d="m10.4 10.4 3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function ReplayPanel({
   replay,
   mode,
@@ -87,7 +106,6 @@ export function ReplayPanel({
   roster,
   stages,
   pattern,
-  frame,
   onTime,
 }: {
   replay: Replay;
@@ -98,7 +116,8 @@ export function ReplayPanel({
   roster: AthleteState[];
   stages: number;
   pattern: string;
-  frame: ReplayFrame | null;
+  /** image envoyee au parent ; le panneau n'affiche que `replay.at(time, mode)` */
+  frame?: ReplayFrame | null;
   onTime: (frame: ReplayFrame) => void;
 }) {
   const duration = replay.duration;
@@ -214,13 +233,6 @@ export function ReplayPanel({
     emit(timeRef.current, modeRef.current);
   }, [emit]);
 
-  // Changement de mode venu du parent : on renvoie tout de suite une image.
-  useEffect(() => {
-    if (modeRef.current === mode) return;
-    modeRef.current = mode;
-    emit(timeRef.current, mode);
-  }, [mode, emit]);
-
   // Nouvelle version du moteur (rafraichissement du snapshot) : on redonne
   // l'image courante pour ne pas garder un classement perime.
   useEffect(() => {
@@ -235,11 +247,6 @@ export function ReplayPanel({
     playingRef.current = false;
     emit(0, modeRef.current);
   }, [duration, emit]);
-
-  // Suivi : si le parent change la selection, on rafraichit l'image.
-  useEffect(() => {
-    if (selectedAthleteId) emit(timeRef.current, modeRef.current);
-  }, [selectedAthleteId, emit]);
 
   // Horloge : avance le temps reel multiplie par la vitesse choisie.
   useEffect(() => {
@@ -286,21 +293,26 @@ export function ReplayPanel({
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
 
       const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target && isTextEntry(target)) return;
+      if (target && isTypingTarget(target)) return;
+
+      const onControl = target ? isControlTarget(target) : false;
 
       if (event.code === 'Space' || event.key === ' ') {
+        if (onControl) return;
         event.preventDefault();
         togglePlay();
         return;
       }
 
       if (event.key === 'ArrowRight') {
+        if (onControl) return;
         event.preventDefault();
         seek(timeRef.current + 10);
         return;
       }
 
       if (event.key === 'ArrowLeft') {
+        if (onControl) return;
         event.preventDefault();
         seek(timeRef.current - 10);
         return;
@@ -321,11 +333,15 @@ export function ReplayPanel({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [seek, togglePlay, closePicker]);
 
-  const viewFrame = frame ?? replay.at(time, mode);
+  // Image unique : horloge, panneaux, tirs et scene partent du meme instant.
+  const viewFrame = useMemo(() => replay.at(time, mode), [replay, time, mode]);
+
+  const athletes = replay.roster.length > 0 ? replay.roster : roster;
+  const stageCount = Math.max(1, replay.stages || stages || 0);
 
   const rosterById = useMemo(
-    () => new Map(roster.map((athlete) => [athlete.ibuId, athlete])),
-    [roster],
+    () => new Map(athletes.map((athlete) => [athlete.ibuId, athlete])),
+    [athletes],
   );
 
   const followedRoster = selectedAthleteId ? rosterById.get(selectedAthleteId) ?? null : null;
@@ -333,15 +349,22 @@ export function ReplayPanel({
     ? viewFrame.athletes.find((athlete) => athlete.ibuId === selectedAthleteId) ?? null
     : null;
 
-  // Le panneau de cibles suit l'athlete choisi, sinon celui qui tire a cet
-  // instant, sinon le leader : a la television on voit toujours le tir en
-  // cours, meme quand on ne suit personne en particulier.
-  const shootingNow =
-    viewFrame.athletes.find((athlete) => athlete.phase === 'shooting') ?? null;
+  // Le panneau de cibles suit l'athlete choisi quand il y en a un ; sinon il
+  // montre le tir en cours, puis le leader, comme a la television. Melanger
+  // les cibles d'un autre athlete a un suivi en cours serait trompeur.
+  const following = Boolean(followedRoster) || Boolean(followedFrame);
+  const shootingNow = viewFrame.athletes.find((athlete) => athlete.phase === 'shooting') ?? null;
   const leaderNow = viewFrame.leaderId
     ? viewFrame.athletes.find((athlete) => athlete.ibuId === viewFrame.leaderId) ?? null
     : null;
-  const targetSubject = followedFrame ?? shootingNow ?? leaderNow;
+  const targetSubject = following ? followedFrame : (shootingNow ?? leaderNow);
+
+  // Fiche des tirs : athlete suivi, sinon un athlete de l'image (tir en cours,
+  // leader, puis premier de l'image). Jamais une zone vide faute de suivi, et
+  // jamais l'etat d'un autre athlete applique a la fiche de l'athlete suivi.
+  const fallbackFrame = shootingNow ?? leaderNow ?? viewFrame.athletes[0] ?? null;
+  const shootingSubject = followedRoster ?? followedFrame ?? fallbackFrame;
+  const shootingFrame = followedFrame ?? (following ? null : fallbackFrame);
 
   const followedName = followedRoster?.name ?? followedFrame?.name ?? null;
   const followedBib = followedRoster?.bib ?? followedFrame?.bib ?? null;
@@ -354,13 +377,23 @@ export function ReplayPanel({
 
     if (followedFrame) {
       if (followedFrame.phase === 'waiting') {
-        parts.push('pas encore parti');
+        const offset = followedRoster?.startOffset ?? 0;
+        parts.push(offset > 0.5 ? `départ à +${formatRaceTime(offset)}` : 'pas encore parti');
       } else {
         if (followedFrame.rank !== null) parts.push(rankLabel(followedFrame.rank));
         if (followedFrame.rank === 1) {
           parts.push('leader');
         } else {
-          parts.push(gapText(followedFrame.behind));
+          // Un ecart interpole n'est pas un temps officiel : il est marque
+          // comme estime tant que l'athlete n'est pas arrive.
+          parts.push(`${gapText(followedFrame.behind)}${followedFrame.phase === 'finished' ? '' : ' est.'}`);
+        }
+        if (followedFrame.phase !== 'finished' && (followedRoster?.legs?.length ?? 0) > 0) {
+          const leg = Math.min(
+            followedRoster?.legs?.length ?? 0,
+            Math.floor(followedFrame.shooting.length / 2) + 1,
+          );
+          parts.push(`relais ${leg}/${followedRoster?.legs?.length}`);
         }
         parts.push(phaseLabel(followedFrame).toLowerCase());
       }
@@ -391,198 +424,204 @@ export function ReplayPanel({
 
   return (
     <section className="replay-panel" aria-label="Replay de la course">
-      <div className="replay-top">
-        <div className="replay-title">
-          <p className="replay-eyebrow">Replay</p>
-          <p className="replay-sub">Course terminée · reconstitution</p>
-        </div>
-        <p className="replay-clock">
-          <span className="replay-clock__now tnum">{formatRaceTime(time)}</span>
-          <span className="replay-clock__total tnum">/ {formatRaceTime(duration)}</span>
-        </p>
-      </div>
-
-      <div className="replay-timeline">
-        <div className="replay-chapters" role="group" aria-label="Chapitres de la course">
-          {chapters.map((chapter, index) => {
-            const chapterRatio = duration > 0 ? chapter.t / duration : 0;
-            const left = chapterRatio * 100;
-            const isActive = index === activeChapter;
-            const align = chapterRatio < 0.25 ? 'start' : chapterRatio > 0.75 ? 'end' : null;
-            return (
-              <button
-                key={chapter.key}
-                type="button"
-                className={`replay-chapter replay-chapter--${chapter.kind}${
-                  align ? ` replay-chapter--tip-${align}` : ''
-                }${isActive ? ' is-active' : ''}`}
-                style={{ left: `${left}%` }}
-                aria-label={chapterAriaLabel(chapter)}
-                aria-current={isActive ? 'true' : undefined}
-                onClick={() => seek(chapter.t)}
-              >
-                <span className="replay-chapter__mark" aria-hidden="true" />
-                <span className="replay-chapter__tip" aria-hidden="true">
-                  <strong className="replay-chapter__tip-title">{chapter.label}</strong>
-                  {chapter.items.length > 1 ? (
-                    <span className="replay-chapter__tip-list">
-                      {chapter.items
-                        .slice(0, 4)
-                        .map((item) => `${formatRaceTime(item.t)} ${cleanLabel(item.label)}`)
-                        .join(' · ')}
-                      {chapter.items.length > 4 ? ' · …' : ''}
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            );
-          })}
-          <span className="replay-playhead" style={{ left: `${percent}%` }} aria-hidden="true" />
+      <div className="replay-console">
+        <div className="replay-top">
+          <div className="replay-title">
+            <p className="replay-eyebrow">Replay</p>
+            <p className="replay-sub">
+              Course terminée ·{' '}
+              <span className={`replay-mode-tag replay-mode-tag--${mode}`}>
+                {MODE_LABELS[mode]}
+              </span>
+            </p>
+          </div>
+          <p className="replay-clock">
+            <span className="replay-clock__now tnum" aria-live="off">
+              {formatRaceTime(time)}
+            </span>
+            <span className="replay-clock__total tnum">/ {formatRaceTime(duration)}</span>
+          </p>
         </div>
 
-        <div className="replay-rail">
-          <div className="replay-track" aria-hidden="true">
-            <span className="replay-track__fill" style={{ width: `${percent}%` }} />
+        <div className="replay-timeline">
+          <div className="replay-chapters" role="group" aria-label="Chapitres de la course">
+            {chapters.map((chapter, index) => {
+              const chapterRatio = duration > 0 ? chapter.t / duration : 0;
+              const left = chapterRatio * 100;
+              const isActive = index === activeChapter;
+              const align = chapterRatio < 0.25 ? 'start' : chapterRatio > 0.75 ? 'end' : null;
+              return (
+                <button
+                  key={chapter.key}
+                  type="button"
+                  className={`replay-chapter replay-chapter--${chapter.kind}${
+                    chapter.estimated ? ' is-estimated' : ''
+                  }${align ? ` replay-chapter--tip-${align}` : ''}${isActive ? ' is-active' : ''}`}
+                  style={{ left: `${left}%` }}
+                  aria-label={chapterAriaLabel(chapter)}
+                  aria-current={isActive ? 'true' : undefined}
+                  onClick={() => seek(chapter.t)}
+                >
+                  <span className="replay-chapter__mark" aria-hidden="true" />
+                  <span className="replay-chapter__tip" aria-hidden="true">
+                    <strong className="replay-chapter__tip-title">{chapter.label}</strong>
+                    {chapter.items.length > 1 ? (
+                      <span className="replay-chapter__tip-list">{chapter.detail}</span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+            <span className="replay-playhead" style={{ left: `${percent}%` }} aria-hidden="true" />
           </div>
 
-          <input
-            className="replay-range"
-            type="range"
-            min={0}
-            max={duration}
-            step={0.1}
-            value={time}
-            aria-label="Position dans la course"
-            aria-valuetext={`${formatRaceTime(time)} sur ${formatRaceTime(duration)}`}
-            onChange={(event) => seek(Number(event.currentTarget.value))}
-          />
+          <div className="replay-rail">
+            <div className="replay-track" aria-hidden="true">
+              <span className="replay-track__fill" style={{ width: `${percent}%` }} />
+            </div>
+
+            <input
+              className="replay-range"
+              type="range"
+              min={0}
+              max={duration}
+              step={0.1}
+              value={time}
+              aria-label="Position dans la course"
+              aria-valuetext={`${formatRaceTime(time)} sur ${formatRaceTime(duration)}`}
+              onChange={(event) => seek(Number(event.currentTarget.value))}
+            />
+          </div>
         </div>
-      </div>
 
-      <p className="replay-now">
-        {active ? (
-          <>
-            <span className={`replay-now__kind replay-now__kind--${active.kind}`}>
-              {KIND_LABELS[active.kind]}
-            </span>
-            <span className="replay-now__label">{cleanLabel(active.label)}</span>
-          </>
+        <p className="replay-now">
+          {active ? (
+            <>
+              <span className={`replay-now__kind replay-now__kind--${active.kind}`}>
+                {KIND_LABELS[active.kind]}
+              </span>
+              <span className="replay-now__label">{cleanLabel(active.label)}</span>
+            </>
+          ) : (
+            <span className="replay-now__label">Départ de la course</span>
+          )}
+        </p>
+
+        {followedName ? (
+          <div className="replay-followbar has-athlete">
+            <button
+              type="button"
+              className="replay-followbar__pick"
+              aria-label={`Changer d'athlète suivi, ${followedName} sélectionné`}
+              aria-expanded={pickerOpen}
+              aria-controls={pickerOpen ? 'replay-picker-region' : undefined}
+              onClick={() => setPickerOpen((value) => !value)}
+            >
+              <span className="replay-bib tnum">{followedBib ?? 'n/d'}</span>
+              <span className="replay-followbar__text">
+                <span className="replay-followbar__name">{followedName}</span>
+                <span className="replay-followbar__meta">{followedMeta}</span>
+              </span>
+              <span className="replay-followbar__chevron" aria-hidden="true">
+                <ChevronIcon />
+              </span>
+            </button>
+
+            <button type="button" className="replay-quit" onClick={() => chooseAthlete(null)}>
+              Quitter
+            </button>
+          </div>
         ) : (
-          <span className="replay-now__label">Départ de la course</span>
-        )}
-      </p>
-
-      {followedName ? (
-        <div className="replay-followbar has-athlete">
           <button
             type="button"
-            className="replay-followbar__pick"
-            aria-label={`Changer d'athlète suivi, ${followedName} sélectionné`}
+            className="replay-followbar replay-followbar--empty"
             aria-expanded={pickerOpen}
             aria-controls={pickerOpen ? 'replay-picker-region' : undefined}
             onClick={() => setPickerOpen((value) => !value)}
           >
-            <span className="replay-bib tnum">{followedBib ?? 'n/d'}</span>
+            <span className="replay-followbar__icon" aria-hidden="true">
+              <SearchIcon />
+            </span>
             <span className="replay-followbar__text">
-              <span className="replay-followbar__name">{followedName}</span>
-              <span className="replay-followbar__meta">{followedMeta}</span>
+              <span className="replay-followbar__name">Suivre un athlète</span>
+              <span className="replay-followbar__meta">Nom ou dossard, ou touchez une ligne du top 3</span>
             </span>
-            <span className="replay-followbar__chevron" aria-hidden="true">
-              <ChevronIcon />
-            </span>
+            <span className="replay-followbar__cta">Choisir</span>
           </button>
+        )}
 
-          <button type="button" className="replay-quit" onClick={() => chooseAthlete(null)}>
-            Quitter
-          </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          className="replay-followbar replay-followbar--empty"
-          aria-expanded={pickerOpen}
-          aria-controls={pickerOpen ? 'replay-picker-region' : undefined}
-          onClick={() => setPickerOpen((value) => !value)}
-        >
-          <span className="replay-followbar__text">
-            <span className="replay-followbar__name">Aucun athlète suivi</span>
-            <span className="replay-followbar__meta">Rechercher par nom ou dossard</span>
-          </span>
-          <span className="replay-followbar__cta">Choisir</span>
-        </button>
-      )}
+        {pickerOpen ? (
+          <div id="replay-picker-region">
+            <ReplayAthletePicker
+              roster={athletes}
+              selectedId={selectedAthleteId}
+              onSelect={chooseAthlete}
+              onClose={closePicker}
+            />
+          </div>
+        ) : null}
 
-      {pickerOpen ? (
-        <div id="replay-picker-region">
-          <ReplayAthletePicker
-            roster={roster}
-            selectedId={selectedAthleteId}
-            onSelect={chooseAthlete}
-            onClose={closePicker}
-          />
-        </div>
-      ) : null}
-
-      <div className="replay-controls">
-        <div className="replay-transport" role="group" aria-label="Lecture">
-          <button
-            type="button"
-            className="replay-play"
-            onClick={togglePlay}
-            aria-label={playing ? 'Mettre en pause' : 'Lancer la lecture'}
-          >
-            {playing ? <PauseIcon /> : <PlayIcon />}
-          </button>
-          <button
-            type="button"
-            className="replay-jump"
-            aria-label="Reculer de 10 secondes"
-            onClick={() => seek(timeRef.current - 10)}
-          >
-            -10 s
-          </button>
-          <button
-            type="button"
-            className="replay-jump"
-            aria-label="Avancer de 10 secondes"
-            onClick={() => seek(timeRef.current + 10)}
-          >
-            +10 s
-          </button>
-        </div>
-
-        <div className="replay-group replay-speeds" role="group" aria-label="Vitesse de lecture">
-          {SPEEDS.map((value) => (
+        <div className="replay-controls">
+          <div className="replay-transport" role="group" aria-label="Lecture">
             <button
-              key={value}
+              type="button"
+              className="replay-play"
+              onClick={togglePlay}
+              aria-label={playing ? 'Mettre en pause' : 'Lancer la lecture'}
+            >
+              {playing ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <button
+              type="button"
+              className="replay-jump"
+              aria-label="Reculer de 10 secondes"
+              onClick={() => seek(timeRef.current - 10)}
+            >
+              -10 s
+            </button>
+            <button
+              type="button"
+              className="replay-jump"
+              aria-label="Avancer de 10 secondes"
+              onClick={() => seek(timeRef.current + 10)}
+            >
+              +10 s
+            </button>
+          </div>
+
+          <div className="replay-group replay-speeds" role="group" aria-label="Vitesse de lecture">
+            {SPEEDS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="replay-seg"
+                aria-pressed={speed === value}
+                aria-label={`Vitesse ${formatSpeed(value)}`}
+                onClick={() => changeSpeed(value)}
+              >
+                {formatSpeed(value)}
+              </button>
+            ))}
+          </div>
+
+          <div className="replay-group replay-modes" role="group" aria-label="Mode de reconstitution">
+            <button
               type="button"
               className="replay-seg"
-              aria-pressed={speed === value}
-              aria-label={`Vitesse ${formatSpeed(value)}`}
-              onClick={() => changeSpeed(value)}
+              aria-pressed={mode === 'continuous'}
+              onClick={() => changeMode('continuous')}
             >
-              {formatSpeed(value)}
+              {MODE_LABELS.continuous}
             </button>
-          ))}
-        </div>
-
-        <div className="replay-group replay-modes" role="group" aria-label="Mode de reconstitution">
-          <button
-            type="button"
-            className="replay-seg"
-            aria-pressed={mode === 'continuous'}
-            onClick={() => changeMode('continuous')}
-          >
-            {MODE_LABELS.continuous}
-          </button>
-          <button
-            type="button"
-            className="replay-seg"
-            aria-pressed={mode === 'facts'}
-            onClick={() => changeMode('facts')}
-          >
-            {MODE_LABELS.facts}
-          </button>
+            <button
+              type="button"
+              className="replay-seg"
+              aria-pressed={mode === 'facts'}
+              onClick={() => changeMode('facts')}
+            >
+              {MODE_LABELS.facts}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -590,35 +629,36 @@ export function ReplayPanel({
         <TargetStrip athlete={targetSubject} t={time} paused={!playing} />
       ) : null}
 
-      <div className="replay-board">
-        <ReplayGapBoard
-          frame={viewFrame}
-          time={time}
-          selectedId={selectedAthleteId}
-          onSelect={chooseAthlete}
-        />
-        <ReplayShootingCard
-          athlete={followedRoster ?? followedFrame}
-          frameAthlete={followedFrame}
-          pattern={pattern}
-          stages={stages}
-        />
+      <div className="replay-data">
+        <p className="replay-data__label">Données de course</p>
+        <div className={`replay-board${shootingSubject ? '' : ' replay-board--solo'}`}>
+          <ReplayGapBoard
+            frame={viewFrame}
+            time={time}
+            selectedId={selectedAthleteId}
+            onSelect={chooseAthlete}
+            facts={mode === 'facts'}
+          />
+          {shootingSubject ? (
+            <ReplayShootingCard
+              athlete={shootingSubject}
+              frameAthlete={shootingFrame}
+              pattern={pattern}
+              stages={stageCount}
+              followed={Boolean(followedRoster)}
+              onFollow={() => chooseAthlete(shootingSubject.ibuId)}
+            />
+          ) : null}
+        </div>
       </div>
 
       <div className="replay-notes">
-        <p className="replay-hint">
-          Temps de passage estimés à partir du temps final et des tirs officiels.
+        <p className="replay-hint">{startSummary(replay.start)}</p>
+        <p className="replay-hint">{modeSummary(mode)}</p>
+        <p className="replay-hint replay-hint--facts">
+          Temps de passage, positions et écarts sont estimés à partir du temps final et des tirs
+          officiels. Seuls le départ, les tirs et l'arrivée sont des faits IBU.
         </p>
-        {replay.staggeredStarts === false ? (
-          <p className="replay-hint">
-            Départs simultanés : les heures de départ individuelles ne sont pas fournies.
-          </p>
-        ) : null}
-        {mode === 'facts' ? (
-          <p className="replay-hint replay-hint--facts">
-            Les athlètes n'apparaissent qu'aux instants officiels : départ, pas de tir, arrivée.
-          </p>
-        ) : null}
         <p className="replay-keys">
           <span>
             <kbd>Espace</kbd> lecture

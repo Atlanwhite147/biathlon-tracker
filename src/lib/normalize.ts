@@ -27,16 +27,10 @@ import { parseRaceTime } from './time';
 /* Libelles et valeurs par defaut                                      */
 /* ------------------------------------------------------------------ */
 
-const DISCIPLINE_LABELS: Record<string, string> = {
-  IN: 'Individuel',
-  SI: 'Individuel court',
-  SP: 'Sprint',
-  PU: 'Poursuite',
-  MS: 'Mass start',
-  RL: 'Relais',
-  SR: 'Super sprint',
-  MR: 'Relais mixte',
-};
+// Meme table que le calendrier : voir src/data/disciplines.json.
+import DISCIPLINES from '../data/disciplines.json';
+
+const DISCIPLINE_LABELS: Record<string, string> = DISCIPLINES;
 
 /** Nombre de pas de tir quand la competition ne le precise pas. */
 const DEFAULT_STAGES: Record<string, number> = {
@@ -307,6 +301,17 @@ function parseRank(value: unknown): number | null {
  * d'equipe (`IsTeam`) suivie d'une ligne par relayeur ; on recompose les huit
  * pas de tir a partir des relayeurs, dans l'ordre des passages.
  */
+/**
+ * Position physique sur la boucle 3D : une course de `laps` tours se deroule
+ * sur une seule boucle simulee, donc le `progress` abstrait (0 a 1 sur toute
+ * la course) doit etre ramene dans [0, 1[ a chaque tour. Le stade est a 0 :
+ * c'est la que se trouve le pas de tir.
+ */
+function loopProgress(progress: number, laps: number): number {
+  const value = (progress * Math.max(1, laps)) % 1;
+  return value < 0 ? value + 1 : value;
+}
+
 function normalizeRelayTeams(
   rows: IbuResultRow[],
   competition: IbuCompetition | null | undefined,
@@ -399,6 +404,7 @@ function normalizeRelayTeams(
       misses,
       penaltyLaps: penaltySeconds > 0 ? 0 : misses,
       progress,
+      loopT: loopProgress(progress, legs * 2 + 1),
       phase,
       shootingStage: null,
       legs: legDetails,
@@ -520,6 +526,7 @@ export function normalizeAthletes(
       // tours de penalite : on ne compte des tours que dans ce second cas.
       penaltyLaps: penaltySeconds > 0 ? 0 : misses,
       progress,
+      loopT: loopProgress(progress, stages + 1),
       phase,
       shootingStage,
       startOffset:

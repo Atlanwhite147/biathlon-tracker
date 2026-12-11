@@ -10,6 +10,8 @@ export interface SeasonData {
   competitions: Record<string, IbuCompetition[]>;
   loading: boolean;
   error: string | null;
+  /** true quand les donnees viennent du snapshot statique de secours. */
+  stale?: boolean;
   refresh: () => void;
 }
 

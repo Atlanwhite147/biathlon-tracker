@@ -5,13 +5,16 @@
  */
 
 import type { AthleteState } from '../../data/types';
-import type { ReplayHighlight } from '../../lib/replay';
+import type { ReplayHighlight, ReplayMode, ReplayStartInfo } from '../../lib/replay';
 import { formatGap, formatRaceTime } from '../../lib/time';
 
 /** Vitesses de lecture proposees. */
 export const SPEEDS = [0.5, 1, 2, 4, 8] as const;
 
-/** Chapitre affiche sur la timeline : un temps fort, ou un groupe de tirs. */
+/** Nombre maximal de chapitres sur la timeline (lisibilite en 390 px). */
+export const MAX_CHAPTERS = 14;
+
+/** Chapitre affiche sur la timeline : un temps fort, ou un groupe de faits. */
 export interface ReplayChapter {
   key: string;
   /** instant du premier temps fort du chapitre */
@@ -23,6 +26,8 @@ export interface ReplayChapter {
   label: string;
   detail: string;
   kind: ReplayHighlight['kind'];
+  /** true si l'instant du chapitre est reconstitue, pas officiel */
+  estimated: boolean;
 }
 
 /**
@@ -58,12 +63,67 @@ export function gapText(seconds: number | null | undefined): string {
   return formatGap(seconds);
 }
 
+/** Phrase qui explique comment le depart a ete reconstitue. */
+export function startSummary(start: ReplayStartInfo, disciplineLabel = ''): string {
+  if (start.mode === 'staggered') {
+    return `Départs échelonnés réels (heures IBU), du premier au dernier : ${formatRaceTime(start.spread)}.`;
+  }
+
+  if (start.format === 'mass') {
+    const format = disciplineLabel ? ` (${disciplineLabel.toLowerCase()})` : '';
+    return `Départ groupé${format} : tous les athlètes s'élancent ensemble.`;
+  }
+
+  if (start.published) {
+    return "Départs simultanés : l'IBU publie la même heure de départ pour tous.";
+  }
+
+  const missing =
+    start.missing > 0
+      ? ` ${start.missing} athlète${start.missing > 1 ? 's' : ''} sans heure de départ.`
+      : '';
+  const interval =
+    start.format === 'interval'
+      ? " Cette course se dispute pourtant à intervalles : l'ordre de départ réel n'est pas reconstitué."
+      : '';
+  return `Départs simultanés par défaut : les heures de départ individuelles ne sont pas fournies.${missing}${interval}`;
+}
+
+/** Ce que montre chaque mode, en une phrase. */
+export function modeSummary(mode: ReplayMode): string {
+  return mode === 'facts'
+    ? "Seuls les instants officiels sont montrés : départ, pas de tir, arrivée. Les positions intermédiaires sont masquées."
+    : "Positions et écarts interpolés entre les passages officiels : la reconstitution est plausible, pas officielle.";
+}
+
+/** Le chapitre ne contient-il que des faits dont l'instant est officiel ? */
+function chapterIsEstimated(items: ReplayHighlight[]): boolean {
+  return items.some((item) => item.estimated === true);
+}
+
+function chapterKindLabel(count: number, kind: ReplayHighlight['kind']): string {
+  if (kind === 'shooting') return `${count} passages au tir`;
+  if (kind === 'lead') return `${count} changements de leader`;
+  if (kind === 'start') return 'Départs';
+  return `${count} arrivées`;
+}
+
+/** Fusionne deux chapitres voisins en conservant l'ordre des temps forts. */
+function mergeChapters(first: ReplayChapter, second: ReplayChapter): ReplayChapter {
+  first.items = [...first.items, ...second.items];
+  first.to = second.to;
+  first.estimated = first.estimated || second.estimated;
+  return first;
+}
+
 /**
  * Regroupe les passages au pas de tir qui tombent quasiment au meme instant
  * (departs simultanes) : cinq traits superposes seraient incliquables.
+ * Le nombre de chapitres est ensuite borne pour rester lisible a 390 px :
+ * les groupes les plus proches fusionnent, sans jamais perdre un fait.
  */
 export function buildChapters(highlights: ReplayHighlight[], duration: number): ReplayChapter[] {
-  const threshold = Math.max(10, duration * 0.02);
+  const threshold = Math.max(15, duration * 0.03);
   const chapters: ReplayChapter[] = [];
 
   highlights.forEach((highlight, index) => {
@@ -93,21 +153,47 @@ export function buildChapters(highlights: ReplayHighlight[], duration: number): 
       label: cleanLabel(highlight.label),
       detail: '',
       kind: highlight.kind,
+      estimated: highlight.estimated === true,
     });
   });
 
+  // Borne du nombre de chapitres : on fusionne les paires adjacentes les plus
+  // proches, en privilegiant deux chapitres de meme nature.
+  while (chapters.length > MAX_CHAPTERS) {
+    let bestIndex = 0;
+    let bestGap = Infinity;
+    let bestSameKind = false;
+
+    for (let index = 0; index < chapters.length - 1; index += 1) {
+      const gap = chapters[index + 1].t - chapters[index].t;
+      const sameKind = chapters[index].kind === chapters[index + 1].kind;
+      const better = (sameKind && !bestSameKind) || (sameKind === bestSameKind && gap < bestGap);
+      if (better) {
+        bestIndex = index;
+        bestGap = gap;
+        bestSameKind = sameKind;
+      }
+    }
+
+    mergeChapters(chapters[bestIndex], chapters[bestIndex + 1]);
+    chapters.splice(bestIndex + 1, 1);
+  }
+
   for (const chapter of chapters) {
     if (chapter.items.length === 1) {
-      chapter.detail = `${formatRaceTime(chapter.t)} · ${cleanLabel(chapter.items[0].label)}`;
+      chapter.label = cleanLabel(chapter.items[0].label);
+      chapter.detail = `${formatRaceTime(chapter.t)} · ${chapter.label}`;
+      chapter.estimated = chapterIsEstimated(chapter.items);
       continue;
     }
 
-    const first = chapter.items[0];
-    const head = first.label.split(/\s+[\u2014\u2013]\s+/)[0] ?? first.label;
-    chapter.label = `${cleanLabel(head)} · ${chapter.items.length} passages`;
-    chapter.detail = chapter.items
+    chapter.label = chapterKindLabel(chapter.items.length, chapter.kind);
+    const shown = chapter.items
+      .slice(0, 6)
       .map((item) => `${formatRaceTime(item.t)} ${cleanLabel(item.label)}`)
       .join(' · ');
+    chapter.detail = chapter.items.length > 6 ? `${shown} · …` : shown;
+    chapter.estimated = chapterIsEstimated(chapter.items);
   }
 
   return chapters;
@@ -116,7 +202,8 @@ export function buildChapters(highlights: ReplayHighlight[], duration: number): 
 /** Libelle accessible d'un chapitre (groupe compris). */
 export function chapterAriaLabel(chapter: ReplayChapter): string {
   const detail = chapter.detail ? ` ${chapter.detail}` : '';
-  return `${formatRaceTime(chapter.t)}. ${chapter.label}.${detail}`;
+  const precision = chapter.estimated ? ' instant reconstitué.' : ' instant officiel.';
+  return `${formatRaceTime(chapter.t)}. ${chapter.label}.${detail}${precision}`;
 }
 
 /** Minuscules sans accents, pour une recherche tolerante. */
@@ -142,8 +229,8 @@ export function athleteMatches(athlete: AthleteState, query: string): boolean {
 }
 
 /**
- * Tri de la liste de recherche : dossard exact d'abord, puis ordre
- * alphabetique francais. Le suivi en cours reste en tete s'il est present.
+ * Tri de la liste de recherche : dossard exact d'abord, puis suivi en cours,
+ * puis ordre alphabetique francais.
  */
 export function sortRoster(
   athletes: AthleteState[],

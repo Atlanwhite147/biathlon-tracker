@@ -368,21 +368,25 @@ export function VenueMinimap({
 
   // Un site sans fichier ne doit pas afficher un trace synthetique par erreur :
   // on attend un court instant avant de basculer sur la geometrie procedurale.
+  // Deux sites (Munich, Brasov) ont un fichier mais AUCUNE piste OSM : le
+  // fichier est la, rawFromReal renvoie null, et l'ancien test sur `real`
+  // suffisait a bloquer le repli sur un « Chargement de la carte… » infini.
+  const realRaw = useMemo<RawMap | null>(() => (real ? rawFromReal(real) : null), [real]);
   const [fallbackReady, setFallbackReady] = useState(false);
   useEffect(() => {
-    if (real || !id) {
+    if (realRaw || !venue) {
       setFallbackReady(false);
       return undefined;
     }
     const timer = window.setTimeout(() => setFallbackReady(true), FALLBACK_DELAY);
     return () => window.clearTimeout(timer);
-  }, [real, id]);
+  }, [realRaw, venue, id]);
 
   const raw = useMemo<RawMap | null>(() => {
-    if (real) return rawFromReal(real);
+    if (realRaw) return realRaw;
     if (!fallbackReady || !venue) return null;
     return rawFromGeometry(proceduralFor(venue));
-  }, [real, fallbackReady, venue]);
+  }, [realRaw, fallbackReady, venue]);
 
   const aspect = useMemo(() => {
     if (!raw) return 1.2;

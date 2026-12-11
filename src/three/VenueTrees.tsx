@@ -117,7 +117,9 @@ function buildCanopy(variant: Variant): THREE.BufferGeometry {
  */
 function buildSnow(variant: Variant): THREE.BufferGeometry {
   const parts = variant.tiers.map((tier) => {
-    const cover = 0.44; // part haute de l'etage couverte
+    // 0,52 de l'etage couvert : les sapins portes par la foret se lisent comme
+    // des arbres enneiges et non comme une masse sombre, sans sommet supp.
+    const cover = 0.52; // part haute de l'etage couverte
     const radius = tier.r * cover * 1.035;
     const height = tier.h * cover * 1.02;
     const baseY = tier.y + tier.h * (1 - cover);
@@ -221,7 +223,7 @@ function buildTrees(geometry: VenueGeometry): Tree[] {
         yaw: rng.next() * Math.PI * 2,
         radius: crown,
         height,
-        shade: 0.8 + rng.next() * 0.38,
+        shade: 0.76 + rng.next() * 0.46,
         variant,
         altitude,
         distance: radius,
@@ -275,8 +277,8 @@ export default function VenueTrees({ geometry, palette }: Props) {
 
     const trunkColor = new THREE.Color('#2e241b');
     const haze = new THREE.Color(palette.skyBottom);
-    const capBase = new THREE.Color('#f4f9ff');
-    const highGreen = new THREE.Color('#7d8f8a');
+    const capBase = new THREE.Color('#eff6ff');
+    const highGreen = new THREE.Color('#8496a1');
     let trunkIndex = 0;
 
     for (let v = 0; v < VARIANTS.length; v += 1) {
@@ -285,12 +287,13 @@ export default function VenueTrees({ geometry, palette }: Props) {
       const snowMesh = snowRefs.current[v];
       if (!canopyMesh || !snowMesh) continue;
       const variant = VARIANTS[v];
-      // teinte de la silhouette : un vert de conifere eclaire, rabattu vers le
-      // vert du site. Un sapin enneige ne doit pas lire comme une masse noire.
+      // teinte de la silhouette : un vert de conifere froid, rabattu vers le
+      // bleu ardoise du site. Pas de vert d'herbe : la foret doit rester une
+      // masse sombre mais lisible sur la neige, et non un noir uniforme.
       const green = new THREE.Color(variant.tint)
-        .lerp(new THREE.Color('#4d7a5c'), 0.5)
-        .lerp(new THREE.Color(palette.tree), 0.25)
-        .multiplyScalar(1.15);
+        .lerp(new THREE.Color('#456a66'), 0.5)
+        .lerp(new THREE.Color(palette.tree), 0.2)
+        .multiplyScalar(1.2);
 
       for (let i = 0; i < list.length; i += 1) {
         const tree = list[i];
@@ -315,7 +318,8 @@ export default function VenueTrees({ geometry, palette }: Props) {
         // variation de teinte d'un arbre a l'autre (certains plus bleus, plus jaunes)
         color.offsetHSL((tree.shade - 1) * 0.05, (tree.shade - 1) * 0.12, 0);
         // perspective aerienne : les sapins lointains se fondent dans la brume
-        color.lerp(haze, smoothstep(420, 900, tree.distance) * 0.5);
+        // sans pour autant disparaitre (0,42 garde le dessin des lisieres)
+        color.lerp(haze, smoothstep(420, 900, tree.distance) * 0.42);
         // a l'approche de la limite, le vert tire vers le gris-bleu
         color.lerp(highGreen, tree.altitude * 0.3);
         canopyMesh.setColorAt(i, color);

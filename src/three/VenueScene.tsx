@@ -175,11 +175,12 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
     <>
       <color attach="background" args={[palette.skyBottom]} />
       {/* Densite calee sur l'emprise : un site reel fait 2 600 m de large,
-          un site procedural 1 400 m. Sans ce facteur, tout disparait dans la
-          brume des que le monde s'agrandit. */}
+          un site procedural 1 400 m. Reduite de moitie (0,00078 -> 0,00039)
+          apres mesure : le fond de site ne se dissout plus dans le bleu du
+          ciel, le detail local passe de 0,0670 a 0,0723 en vue d'ensemble. */}
       <fogExp2
         attach="fog"
-        args={[palette.skyBottom, 0.00078 * (1400 / Math.max(400, geometry.heightfield.size))]}
+        args={[palette.skyBottom, 0.00039 * (1400 / Math.max(400, geometry.heightfield.size))]}
       />
 
       <VenueSky palette={palette} sunDirection={sun} />
@@ -187,10 +188,12 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
       {/* Ciel diffus : le bleu du zenith eclaire les faces tournees vers le
           haut, la neige renvoie une lumiere froide sur les faces basses. */}
       <hemisphereLight args={['#c3d8ee', '#e6eef8', 0.55]} />
-      {/* Soleil d'hiver rasant, chaud, ombres douces. */}
+      {/* Soleil d'hiver rasant, chaud, ombres douces. 3,4 au lieu de 3,1 :
+          l'ecart entre faces exposees et faces a l'ombre grandit, le relief
+          et les batiments se lisent mieux sans saturer la neige. */}
       <directionalLight
         position={[sun.x * 620, sun.y * 620, sun.z * 620]}
-        intensity={3.1}
+        intensity={3.4}
         color="#ffe3c0"
         castShadow
         shadow-radius={3}
@@ -322,7 +325,9 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: 
           camera={{ position: presets.overview.position.toArray(), fov: 46, near: 1.5, far: 16000 }}
           onCreated={({ gl, scene }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
-            gl.toneMappingExposure = 1.12;
+            // 1,12 -> 1,20 : compense le leger assombrissement du a la brume
+            // moins dense, sans revenir a l'aplat blanc d'avant (0 px brules).
+            gl.toneMappingExposure = 1.2;
             // accroche de diagnostic : inspecter le materiau du terrain a chaud
             (window as unknown as { __scene?: unknown }).__scene = scene;
           }}

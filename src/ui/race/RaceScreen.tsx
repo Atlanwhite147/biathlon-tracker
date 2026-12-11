@@ -1,10 +1,13 @@
-/** Ecran Course : en-tete, scene 3D, chronometrage et tirs en direct. */
-import { useMemo, useState } from 'react';
+/** Ecran Course : fraicheur, scene 3D, chronometrage et tirs en direct. */
+import { useMemo, useRef, useState } from 'react';
+import type { AthleteState, RaceState, RaceView } from '../../data/types';
 import { useLiveRace } from '../../lib/useLive';
+import type { LiveOrigin } from '../../lib/useLive';
 import { buildReplay } from '../../lib/replay';
 import type { ReplayFrame, ReplayMode } from '../../lib/replay';
-import { useDocumentTitle } from '../hooks';
-import { formatDateTimeLong, formatTimeWithSeconds } from '../format';
+import { formatRaceTime } from '../../lib/time';
+import { useDocumentTitle, useNow } from '../hooks';
+import { formatDateTimeLong, formatDayLong, formatDayMonth, formatTimeWithSeconds } from '../format';
 import { HashLink } from '../router';
 import { venueOrNull } from '../venue-access';
 import { EmptyState, ErrorCard, LiveCountdown, Skeleton } from '../components/common';
@@ -15,7 +18,386 @@ import TargetStrip from './TargetStrip';
 import { TimingTable } from './TimingTable';
 import { StartList } from './StartList';
 import { ShootingFeed } from './ShootingFeed';
+import { gapLabel, phaseLabel } from './athletes';
 import { ReplayPanel } from './ReplayPanel';
+
+/* ------------------------------------------------------------------ */
+/* Fraicheur affichee                                                  */
+/* ------------------------------------------------------------------ */
+
+/** "il y a 8 s", "il y a 3 min", jamais une heure seule. */
+function ageText(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '';
+  const seconds = Math.floor(ms / 1000);
+  if (seconds < 5) return "à l'instant";
+  if (seconds < 60) return `il y a ${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `il y a ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return `il y a ${hours} h`;
+}
+
+function intervalText(ms: number): string {
+  if (!ms) return 'non planifiée';
+  if (ms < 60_000) return `toutes les ${Math.round(ms / 1000)} s`;
+  return `toutes les ${Math.round(ms / 60_000)} min`;
+}
+
+function originText(origin: LiveOrigin | null): string {
+  switch (origin) {
+    case 'network':
+      return 'Flux IBU';
+    case 'cache':
+      return 'Cache local';
+    case 'stale':
+      return 'Cache ancien';
+    case 'static':
+      return 'Snapshot de secours';
+    default:
+      return 'Connexion';
+  }
+}
+
+function fullStamp(ts: number): string {
+  const date = new Date(ts);
+  const iso = date.toISOString();
+  return `${formatDayLong(iso)} ${date.getFullYear()} · ${formatTimeWithSeconds(iso)}`;
+}
+
+/** Date complete compacte : jour, mois, annee et heure. */
+function completeStamp(ts: number): string {
+  const date = new Date(ts);
+  const iso = date.toISOString();
+  return `${formatDayMonth(iso)} ${date.getFullYear()} · ${formatTimeWithSeconds(iso)}`;
+}
+
+function shortStamp(ts: number): string {
+  const iso = new Date(ts).toISOString();
+  const date = new Date(ts);
+  const now = new Date();
+  const sameDay = date.toDateString() === now.toDateString();
+  const time = formatTimeWithSeconds(iso);
+  if (sameDay) return time;
+  // Une heure seule est ambigue : on ajoute le jour et l'annee.
+  return `${formatDayMonth(iso)} ${date.getFullYear()} · ${time}`;
+}
+
+interface Headline {
+  tone: 'live' | 'slow' | 'waiting' | 'stale' | 'error' | 'paused' | 'upcoming' | 'finished';
+  title: string;
+  detail: string;
+}
+
+/** Message d'etat honnete : jamais "en direct" pour une course finie. */
+function headlineFor(
+  state: RaceState,
+  age: number | null,
+  stale: boolean,
+  error: string | null,
+  paused: boolean,
+  failures: number,
+): Headline {
+  // Une course terminee n'a plus de direct : ni erreur de flux, ni cache
+  // ancien ne doivent laisser croire a une retransmission en cours.
+  if (state === 'finished') {
+    return {
+      tone: 'finished',
+      title: 'Course terminée',
+      detail: error
+        ? "Classement final affiché. Aucune donnée en direct n'est attendue pour cette course."
+        : "Classement final. Plus aucune donnée en direct n'est attendue.",
+    };
+  }
+  if (stale) {
+    return {
+      tone: 'stale',
+      title: 'Données figées',
+      detail: 'Le flux IBU ne répond plus. Le dernier pointage connu reste affiché, sans valeur inventée.',
+    };
+  }
+  if (error) {
+    return {
+      tone: 'error',
+      title: 'Connexion interrompue',
+      detail:
+        failures > 1
+          ? `Nouvelle tentative automatique (${failures} échecs consécutifs).`
+          : 'Nouvelle tentative automatique dans quelques secondes.',
+    };
+  }
+  if (paused) {
+    return {
+      tone: 'paused',
+      title: 'Suivi en pause',
+      detail: "Onglet masqué : aucune requête envoyée. Reprise automatique au retour.",
+    };
+  }
+  if (state === 'upcoming') {
+    return {
+      tone: 'upcoming',
+      title: 'Avant le départ',
+      detail: "Les horaires et la liste de départ se mettent à jour jusqu'au départ.",
+    };
+  }
+  const value = age ?? Number.POSITIVE_INFINITY;
+  if (value < 45_000) {
+    return {
+      tone: 'live',
+      title: 'En direct',
+      detail: 'Les données arrivent au rythme du service de chronométrage.',
+    };
+  }
+  if (value < 150_000) {
+    return {
+      tone: 'slow',
+      title: 'Direct ralenti',
+      detail: `Dernier pointage ${ageText(value)}. La course est peut-être terminée.`,
+    };
+  }
+  return {
+    tone: 'waiting',
+    title: 'Direct en attente',
+    detail: `Aucune donnée depuis ${ageText(value)}. Le flux est peut-être interrompu.`,
+  };
+}
+
+function LiveStatusBar({
+  race,
+  dataAt,
+  origin,
+  intervalMs,
+  failures,
+  paused,
+  stale,
+  error,
+  refreshing,
+  onRefresh,
+  onRetry,
+}: {
+  race: RaceView;
+  dataAt: number | null;
+  origin: LiveOrigin | null;
+  intervalMs: number;
+  failures: number;
+  paused: boolean;
+  stale: boolean;
+  error: string | null;
+  refreshing: boolean;
+  onRefresh: () => void;
+  onRetry: () => void;
+}) {
+  const now = useNow(1000);
+  const age = dataAt !== null ? Math.max(0, now - dataAt) : null;
+  const info = headlineFor(race.state, age, stale, error, paused, failures);
+  // Pour une course terminee, une heure seule laisserait croire a un
+  // pointage du jour : on affiche la date complete et l'anciennete.
+  const stamp =
+    dataAt !== null
+      ? race.state === 'finished'
+        ? completeStamp(dataAt)
+        : shortStamp(dataAt)
+      : 'date inconnue';
+
+  return (
+    <section className={`live-bar live-bar--${info.tone}`} aria-label="État du suivi de la course">
+      <div className="live-bar__state">
+        <span className="live-bar__dot" aria-hidden="true" />
+        <div className="live-bar__text">
+          <strong>{info.title}</strong>
+          <span>{info.detail}</span>
+          {error ? <span className="live-bar__error">{error}</span> : null}
+        </div>
+      </div>
+
+      <dl className="live-bar__facts">
+        <div className="live-bar__fact">
+          <dt>{race.state === 'finished' ? 'Chargé le' : 'Dernier pointage'}</dt>
+          <dd className="tnum" title={dataAt !== null ? fullStamp(dataAt) : undefined}>
+            <span className="live-bar__stamp">{stamp}</span>
+            {age !== null ? <span className="live-bar__age">{ageText(age)}</span> : null}
+          </dd>
+        </div>
+        <div className="live-bar__fact">
+          <dt>Rythme</dt>
+          <dd>
+            {paused
+              ? 'en pause'
+              : race.state === 'finished' && intervalMs === 0
+                ? 'arrêté (résultats finaux)'
+                : intervalText(intervalMs)}
+          </dd>
+        </div>
+        <div className="live-bar__fact">
+          <dt>Source</dt>
+          <dd>{originText(origin)}</dd>
+        </div>
+      </dl>
+
+      <button
+        type="button"
+        className="live-bar__refresh"
+        onClick={error ? onRetry : onRefresh}
+        disabled={refreshing}
+      >
+        {refreshing ? 'Actualisation…' : error ? 'Réessayer' : 'Actualiser'}
+      </button>
+    </section>
+  );
+}
+
+/** Compteur d'attente : au-dela de 20 s, on propose une action explicite. */
+function PendingHint({ onRetry }: { onRetry: () => void }) {
+  const now = useNow(1000);
+  const started = useRef(now);
+  const seconds = Math.max(0, Math.floor((now - started.current) / 1000));
+
+  if (seconds < 20) {
+    return (
+      <p className="live-pending" role="status">
+        Connexion au flux IBU ({seconds} s). Le proxy répond parfois en quelques dizaines de
+        secondes.
+      </p>
+    );
+  }
+  return (
+    <div className="live-pending live-pending--late" role="status">
+      <p>
+        Aucune réponse après {seconds} s. La course n'est peut-être pas encore ouverte par le
+        service de chronométrage.
+      </p>
+      <button type="button" className="button button--ghost button--small" onClick={onRetry}>
+        Réessayer maintenant
+      </button>
+    </div>
+  );
+}
+
+/** Rappel de fraicheur sous la bascule Direct / Replay. */
+function ViewFreshness({
+  race,
+  dataAt,
+  intervalMs,
+}: {
+  race: RaceView;
+  dataAt: number | null;
+  intervalMs: number;
+}) {
+  const now = useNow(5000);
+  if (dataAt === null) {
+    return <span className="race-view__hint">Aucun pointage horodaté.</span>;
+  }
+  const age = Math.max(0, now - dataAt);
+  if (race.state === 'finished') {
+    return (
+      <span className="race-view__hint" title={fullStamp(dataAt)}>
+        Course terminée. Dernier pointage : {fullStamp(dataAt)} ({ageText(age)}).
+      </span>
+    );
+  }
+  return (
+    <span className="race-view__hint" title={fullStamp(dataAt)}>
+      {intervalText(intervalMs)} · dernier pointage {ageText(age)}.
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Athlete suivi                                                       */
+/* ------------------------------------------------------------------ */
+
+function penaltySummary(athlete: AthleteState, penaltySeconds: number): string {
+  if (athlete.misses <= 0) return 'Aucune cible manquée';
+  if (penaltySeconds > 0) {
+    const seconds = athlete.misses * penaltySeconds;
+    const amount = seconds >= 60 && seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
+    return `${athlete.misses} manquée${athlete.misses > 1 ? 's' : ''} · +${amount}`;
+  }
+  return `${athlete.misses} manquée${athlete.misses > 1 ? 's' : ''} · ${athlete.misses} tour${
+    athlete.misses > 1 ? 's' : ''
+  } de pénalité`;
+}
+
+function AthleteFocus({
+  athlete,
+  race,
+  auto,
+  onClear,
+}: {
+  athlete: AthleteState;
+  race: RaceView;
+  auto: boolean;
+  onClear: () => void;
+}) {
+  const isLeader = athlete.rank === 1;
+  const gap = isLeader ? 'leader' : gapLabel(athlete.behind) || 'non publié';
+
+  return (
+    <section className="panel panel--athlete" aria-labelledby="athlete-focus-title">
+      <div className="panel__head">
+        <div>
+          <h2 id="athlete-focus-title">{auto ? 'Au pas de tir' : 'Athlète suivi'}</h2>
+          <p className="panel__hint">
+            {auto
+              ? 'Sélection automatique : position estimée d’après le chrono'
+              : 'Sélection liée au chronométrage et à la vue 3D'}
+          </p>
+        </div>
+        {!auto ? (
+          <button type="button" className="panel__action" onClick={onClear}>
+            Retirer
+          </button>
+        ) : null}
+      </div>
+
+      <div className="athlete-focus__facts">
+        <span className="athlete-focus__who">
+          {athlete.bib !== null ? <span className="bib tnum">{athlete.bib}</span> : null}
+          <span className="athlete-focus__name">{athlete.name}</span>
+          {athlete.nat ? <span className="nat-code">{athlete.nat}</span> : null}
+        </span>
+        <span className="athlete-focus__fact">
+          <span className="athlete-focus__label">État</span>
+          {phaseLabel(athlete)}
+          {athlete.phase === 'shooting' ? (
+            <span className="phase-est" title="Position estimée d'après le chrono">
+              est.
+            </span>
+          ) : null}
+        </span>
+        <span className="athlete-focus__fact">
+          <span className="athlete-focus__label">Rang</span>
+          {athlete.rank !== null ? `${athlete.rank}` : 'non classé'}
+        </span>
+        <span className="athlete-focus__fact">
+          <span className="athlete-focus__label">Temps</span>
+          {athlete.totalTime !== null ? formatRaceTime(athlete.totalTime) : 'non publié'}
+        </span>
+        <span className="athlete-focus__fact">
+          <span className="athlete-focus__label">Écart</span>
+          {gap}
+        </span>
+        <span className="athlete-focus__fact">
+          <span className="athlete-focus__label">Pénalité</span>
+          {penaltySummary(athlete, race.penaltySeconds)}
+        </span>
+      </div>
+
+      <div className="athlete-focus__strip">
+        <TargetStrip
+          athlete={athlete}
+          t={0}
+          paused
+          variant="live"
+          penaltySeconds={race.penaltySeconds}
+        />
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Ecran                                                               */
+/* ------------------------------------------------------------------ */
 
 export function RaceScreen({ raceId }: { raceId: string }) {
   const [attempt, setAttempt] = useState(0);
@@ -29,7 +411,21 @@ export function RaceScreen({ raceId }: { raceId: string }) {
 }
 
 function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) {
-  const { snapshot, error, loading } = useLiveRace(raceId);
+  const {
+    snapshot,
+    error,
+    loading,
+    origin,
+    dataAt,
+    intervalMs,
+    failures,
+    paused,
+    refreshing,
+    refresh,
+  } = useLiveRace(raceId);
+  // Horloge locale : l'etat "direct" doit s'eteindre meme si le polling est
+  // suspendu (onglet masque, session muette), sans attendre une requete.
+  const clock = useNow(15_000);
   const [focus, setFocus] = useState<SceneFocus>('overview');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -45,8 +441,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const replay = useMemo(() => (snapshot ? buildReplay(snapshot) : null), [snapshot]);
   const canReplay = replay !== null;
   const liveAthletes = snapshot?.athletes ?? [];
-  const athletes =
-    view === 'replay' && replayFrame !== null ? replayFrame.athletes : liveAthletes;
+  const athletes = view === 'replay' && replayFrame !== null ? replayFrame.athletes : liveAthletes;
   const selected = athletes.find((athlete) => athlete.ibuId === selectedId) ?? null;
   const hovered = athletes.find((athlete) => athlete.ibuId === hoverId) ?? null;
 
@@ -56,13 +451,13 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
       : 'Course en direct · Biathlon Tracker',
   );
 
-  // Panneau de cibles du direct : l'athlete choisi dans la vue 3D, sinon
-  // celui qui est au stand a cet instant. Aucune animation de rythme ici : en
-  // direct les cinq balles sont publiees ensemble, on n'invente pas de cadence.
-  const liveSubject =
-    (selectedId ? athletes.find((athlete) => athlete.ibuId === selectedId) ?? null : null) ??
-    athletes.find((athlete) => athlete.phase === 'shooting') ??
-    null;
+  // Panneau de cibles du direct : l'athlete choisi, sinon celui qui est
+  // signale au stand. La position au stand est une estimation du chrono :
+  // l'interface le dit explicitement.
+  const selectedLive = selectedId
+    ? athletes.find((athlete) => athlete.ibuId === selectedId) ?? null
+    : null;
+  const liveSubject = selectedLive ?? athletes.find((athlete) => athlete.phase === 'shooting') ?? null;
 
   const handleSelect = (ibuId: string) => {
     const next = selectedId === ibuId ? null : ibuId;
@@ -107,7 +502,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
 
         {loading ? (
           <div className="pending-block">
-            <p className="calendar__loading-text">Connexion au flux de la course…</p>
+            <PendingHint onRetry={onRetry} />
             <Skeleton rows={6} />
           </div>
         ) : null}
@@ -146,6 +541,12 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const { race } = snapshot;
   const start = Date.parse(race.startTime);
   const upcoming = race.state === 'upcoming';
+  const ageMs = dataAt !== null ? Math.max(0, clock - dataAt) : Number.POSITIVE_INFINITY;
+  // Un point "direct" ne s'allume que si des donnees fraiches arrivent
+  // vraiment et que la course n'est pas terminee.
+  const honestlyLive =
+    !snapshot.stale && !error && race.state === 'live' && ageMs < 90_000;
+  const liveViewLabel = race.state === 'finished' ? 'Résultats' : 'Direct';
 
   return (
     <div className="race">
@@ -156,25 +557,19 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
         stale={snapshot.stale}
       />
 
-      {snapshot.stale ? (
-        <p className="notice notice--warn" role="status">
-          <strong>Données figées.</strong> Le flux live ne répond plus ; le dernier pointage date
-          du {formatDateTimeLong(snapshot.updatedAt)} ({formatTimeWithSeconds(snapshot.updatedAt)}).
-          <button type="button" className="notice__action" onClick={onRetry}>
-            Réessayer
-          </button>
-        </p>
-      ) : null}
-
-      {error && !snapshot.stale ? (
-        <p className="notice notice--warn" role="status">
-          <strong>Connexion interrompue.</strong> Dernières données reçues à{' '}
-          {formatTimeWithSeconds(snapshot.updatedAt)}.
-          <button type="button" className="notice__action" onClick={onRetry}>
-            Réessayer
-          </button>
-        </p>
-      ) : null}
+      <LiveStatusBar
+        race={race}
+        dataAt={dataAt}
+        origin={origin}
+        intervalMs={intervalMs}
+        failures={failures}
+        paused={paused}
+        stale={snapshot.stale}
+        error={error}
+        refreshing={refreshing}
+        onRefresh={refresh}
+        onRetry={refresh}
+      />
 
       {canReplay ? (
         <div className="race-view" role="group" aria-label="Mode d'affichage de la course">
@@ -184,7 +579,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
             aria-pressed={view === 'live'}
             onClick={() => showView('live')}
           >
-            Direct
+            {liveViewLabel}
           </button>
           <button
             type="button"
@@ -194,11 +589,13 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
           >
             Replay
           </button>
-          <span className="race-view__hint">
-            {view === 'replay'
-              ? 'Reconstitution de la course à partir des temps finaux et des tirs officiels.'
-              : `Dernier pointage : ${formatTimeWithSeconds(snapshot.updatedAt)}`}
-          </span>
+          {view === 'replay' ? (
+            <span className="race-view__hint">
+              Reconstitution de la course à partir des temps finaux et des tirs officiels.
+            </span>
+          ) : (
+            <ViewFreshness race={race} dataAt={dataAt} intervalMs={intervalMs} />
+          )}
         </div>
       ) : null}
 
@@ -227,7 +624,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
           selected={selected}
           hovered={hovered}
           onSelectAthlete={handleSelect}
-          live={race.state === 'live'}
+          live={honestlyLive}
         />
 
         <div className="race-panels">
@@ -257,9 +654,14 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
             </>
           ) : (
             <>
-              {view === 'live' && liveSubject && (liveSubject.phase === 'shooting' || liveSubject.shooting.length > 0) ? (
-                <TargetStrip athlete={liveSubject} t={0} paused />
+              {liveAthletes.length === 0 ? (
+                <p className="notice notice--info" role="status">
+                  <strong>Aucune ligne de résultat publiée.</strong> Le service de chronométrage
+                  n'a pas encore transmis d'athlètes pour cette course. La page se rafraîchit
+                  automatiquement.
+                </p>
               ) : null}
+
               <TimingTable
                 athletes={athletes}
                 stages={race.stages}
@@ -268,12 +670,27 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 selectedId={selectedId}
                 onSelect={handleSelect}
                 onHover={setHoverId}
+                state={race.state}
               />
+
+              {view === 'live' && liveSubject ? (
+                <AthleteFocus
+                  athlete={liveSubject}
+                  race={race}
+                  auto={selectedLive === null}
+                  onClear={() => setSelectedId(null)}
+                />
+              ) : null}
+
               {view === 'live' ? (
                 <ShootingFeed
                   athletes={athletes}
                   pattern={race.shootingPattern}
-                  live={race.state === 'live'}
+                  live={honestlyLive}
+                  state={race.state}
+                  penaltySeconds={race.penaltySeconds}
+                  selectedId={selectedId}
+                  onSelect={handleSelect}
                 />
               ) : null}
             </>

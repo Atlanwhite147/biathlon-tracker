@@ -110,10 +110,10 @@ function storage(): Storage | null {
   }
 }
 
-function readCache<T>(key: string, ttl: number): T | undefined {
+function readCache<T>(key: string, ttl: number): CacheEntry<T> | undefined {
   const now = Date.now();
   const local = memoryCache.get(key);
-  if (local && now - local.at <= ttl) return local.data as T;
+  if (local && now - local.at <= ttl) return local as CacheEntry<T>;
 
   const store = storage();
   if (!store) return undefined;
@@ -125,17 +125,17 @@ function readCache<T>(key: string, ttl: number): T | undefined {
     // On remonte l'entree en memoire meme si elle est perimee : elle servira
     // de secours si le proxy est injoignable.
     memoryCache.set(key, entry as CacheEntry<unknown>);
-    return now - entry.at <= ttl ? entry.data : undefined;
+    return now - entry.at <= ttl ? entry : undefined;
   } catch {
     return undefined;
   }
 }
 
 /** Derniere valeur connue, meme perimee, dans la limite de MAX_STALE_MS. */
-function readStale<T>(key: string): T | undefined {
+function readStale<T>(key: string): CacheEntry<T> | undefined {
   const now = Date.now();
   const local = memoryCache.get(key);
-  if (local && now - local.at <= MAX_STALE_MS) return local.data as T;
+  if (local && now - local.at <= MAX_STALE_MS) return local as CacheEntry<T>;
 
   const store = storage();
   if (!store) return undefined;
@@ -145,7 +145,7 @@ function readStale<T>(key: string): T | undefined {
     const entry = JSON.parse(raw) as CacheEntry<T>;
     if (typeof entry?.at !== 'number' || now - entry.at > MAX_STALE_MS) return undefined;
     memoryCache.set(key, entry as CacheEntry<unknown>);
-    return entry.data;
+    return entry;
   } catch {
     return undefined;
   }
@@ -168,10 +168,25 @@ function writeCache<T>(key: string, data: T): void {
 /* Requete HTTP                                                        */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Provenance d'une reponse : reseau, cache encore frais, ou cache perime
+ * resserti faute de proxy. L'UI s'en sert pour afficher une fraicheur honnete
+ * (un cache ne doit jamais passer pour un pointage reseau).
+ */
+export type CacheOrigin = 'network' | 'cache' | 'stale';
+
+export interface CacheSource {
+  origin: CacheOrigin;
+  /** date (ms) a laquelle la donnee a ete obtenue du reseau */
+  at: number;
+}
+
 export interface RequestOptions {
   signal?: AbortSignal;
   /** ignore le cache frais (bouton "rafraichir") */
   force?: boolean;
+  /** provenance de la reponse effectivement servie */
+  onSource?: (source: CacheSource) => void;
 }
 
 interface InternalOptions extends RequestOptions {
@@ -228,7 +243,10 @@ async function requestJson<T>(
 
   if (options.ttl > 0 && options.force !== true) {
     const fresh = readCache<T>(key, options.ttl);
-    if (fresh !== undefined) return fresh;
+    if (fresh !== undefined) {
+      options.onSource?.({ origin: 'cache', at: fresh.at });
+      return fresh.data;
+    }
   }
 
   const url = `${PROXY_BASE}${path}`;
@@ -259,6 +277,7 @@ async function requestJson<T>(
       const raw = (await response.json()) as unknown;
       const data = parse(raw);
       if (options.ttl > 0) writeCache(key, data);
+      options.onSource?.({ origin: 'network', at: Date.now() });
       return data;
     } catch (error) {
       lastError = error;
@@ -280,7 +299,10 @@ async function requestJson<T>(
   const notFound = lastError instanceof ApiError && lastError.status === 404;
   if (options.ttl > 0 && !notFound) {
     const stale = readStale<T>(key);
-    if (stale !== undefined) return stale;
+    if (stale !== undefined) {
+      options.onSource?.({ origin: 'stale', at: stale.at });
+      return stale.data;
+    }
   }
 
   throw toApiError(lastError);
@@ -434,7 +456,7 @@ export function fetchCompetitions(eventId: string, options: RequestOptions = {})
 export function fetchRace(raceId: string, options: RequestOptions = {}): Promise<IbuRacePayload> {
   return requestJson(
     `/api/Results?RaceId=${encodeURIComponent(raceId)}`,
-    { ttl: CACHE_TTL.race, signal: options.signal, force: options.force },
+    { ttl: CACHE_TTL.race, signal: options.signal, force: options.force, onSource: options.onSource },
     parseRacePayload,
   );
 }

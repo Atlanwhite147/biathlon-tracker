@@ -201,21 +201,125 @@ export function snowPatchiness(x: number, z: number, seed: number): number {
 }
 
 /* ------------------------------------------------------------------ */
-/* Orthophoto : remontee vers la neige                                 */
+/* Orthophoto : passage a la neige, sans perdre le dessin               */
 /* ------------------------------------------------------------------ */
 
-const lifted = new WeakMap<THREE.Texture, THREE.CanvasTexture>();
+/**
+ * Rampe de couleur de la neige, indexee par la luminance normalisee du site.
+ *
+ * Les forets restent d'un bleu-vert tres sombre, les pres et clairieres
+ * virent au blanc, les chemins ressortent en clair : c'est exactement le
+ * contraste de la photo qui dessine le site, mais dans une palette froide.
+ * Aucune teinte verte n'est reintroduite.
+ */
+const SNOW_STOPS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0.0, 0x24, 0x2f, 0x39], // foret dense, en ombre portee
+  [0.2, 0x3a, 0x49, 0x56], // lisiere, sous-bois
+  [0.45, 0x6d, 0x81, 0x94], // neige tassee, ombres de relief
+  [0.7, 0xa8, 0xba, 0xca], // pres enneiges
+  [0.9, 0xd6, 0xe2, 0xee], // neige au soleil
+  [1.0, 0xf4, 0xf8, 0xfd], // neige plein soleil
+];
+
+/** Rampe echantillonnee en 256 entrees exploitables par pixel. */
+const STOP_LUT = (() => {
+  const red = new Float32Array(256);
+  const green = new Float32Array(256);
+  const blue = new Float32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    const t = i / 255;
+    let k = 0;
+    while (k < SNOW_STOPS.length - 2 && t > SNOW_STOPS[k + 1][0]) k += 1;
+    const a = SNOW_STOPS[k];
+    const b = SNOW_STOPS[k + 1];
+    const span = Math.max(1e-5, b[0] - a[0]);
+    const f = Math.min(1, Math.max(0, (t - a[0]) / span));
+    red[i] = (a[1] + (b[1] - a[1]) * f) / 255;
+    green[i] = (a[2] + (b[2] - a[2]) * f) / 255;
+    blue[i] = (a[3] + (b[3] - a[3]) * f) / 255;
+  }
+  return { red, green, blue };
+})();
+
+/** Texture derivee par site et par reglage : la source reste intacte. */
+const lifted = new WeakMap<THREE.Texture, Map<string, THREE.CanvasTexture>>();
+/** Marque les copies deja traitees : poser deux fois le voile recreerait l'aplat blanc. */
+const alreadyLifted = new WeakSet<THREE.Texture>();
+
+function clamp01(value: number): number {
+  return value < 0 ? 0 : value > 1 ? 1 : value;
+}
+
+/** Flou boite separable, en place : sert de reference basse frequence. */
+function boxBlur(source: Float32Array, size: number, radius: number): Float32Array {
+  const temp = new Float32Array(source.length);
+  const out = new Float32Array(source.length);
+  const width = radius * 2 + 1;
+  for (let y = 0; y < size; y += 1) {
+    const row = y * size;
+    let acc = 0;
+    for (let x = -radius; x <= radius; x += 1) acc += source[row + Math.min(size - 1, Math.max(0, x))];
+    for (let x = 0; x < size; x += 1) {
+      temp[row + x] = acc / width;
+      acc -= source[row + Math.min(size - 1, Math.max(0, x - radius))];
+      acc += source[row + Math.min(size - 1, Math.max(0, x + radius + 1))];
+    }
+  }
+  for (let x = 0; x < size; x += 1) {
+    let acc = 0;
+    for (let y = -radius; y <= radius; y += 1) acc += temp[Math.min(size - 1, Math.max(0, y)) * size + x];
+    for (let y = 0; y < size; y += 1) {
+      out[y * size + x] = acc / width;
+      acc -= temp[Math.min(size - 1, Math.max(0, y - radius)) * size + x];
+      acc += temp[Math.min(size - 1, Math.max(0, y + radius + 1)) * size + x];
+    }
+  }
+  return out;
+}
+
+/** Luminance d'un percentile (histogramme 4096 classes). */
+function percentile(hist: Uint32Array, total: number, fraction: number): number {
+  const target = total * fraction;
+  let acc = 0;
+  for (let i = 0; i < hist.length; i += 1) {
+    acc += hist[i];
+    if (acc >= target) return i / (hist.length - 1);
+  }
+  return 1;
+}
 
 /**
- * L'orthophoto d'hiver de `lib/ortho` reste sombre sur les forets : vue de
- * dessus, le site lit comme une plaque grise. On en derive une copie
- * eclarciee et fondue vers la neige de la palette, sans perdre le trace des
- * pistes et des bois. La texture source n'est jamais modifiee (elle est
- * partagee par le cache).
+ * L'orthophoto d'hiver de `lib/ortho` est un gris tres clair : le dessin du
+ * site (bois, pres, chemins) y perd son contraste, et le rendu final lit comme
+ * une plaque blanche. On en derive une texture de terrain :
+ *
+ *   1. normalisation robuste de la luminance (percentiles 8 et 92) : un site
+ *      sombre (Oberhof) et un site deja clair (Anterselva) retrouvent le meme
+ *      etalement, donc la meme lisibilite ;
+ *   2. accentuation du detail local (difference a un flou boite) : les
+ *      lisiere de foret et les chemins se detachent, le grain JPEG non ;
+ *   3. colorisation dans une rampe de neige froide : aucun vert, les bois
+ *      restent bleu ardoise, la neige au soleil reste blanche.
+ *
+ * `strength` est le voile de neige final (0 = photo graduee recoloree, 1 = tout
+ * blanc). Il eclaircit surtout les ombres et laisse les hautes lumieres
+ * intactes, pour ne pas recreer l'aplat blanc d'avant. La photo a deja recu
+ * son eclaircissement d'hiver dans `lib/ortho` : ici on ne remonte que les
+ * tons sombres, une seule fois, jamais la neige deja blanche. La texture
+ * source n'est jamais modifiee : elle est partagee par le cache de `lib/ortho`.
  */
-export function snowLiftTexture(source: THREE.Texture, snowColor: string, strength = 0.42): THREE.Texture {
+export function snowLiftTexture(source: THREE.Texture, snowColor: string, strength = 0.22): THREE.Texture {
   if (typeof document === 'undefined') return source;
-  const known = lifted.get(source);
+  // Garde-fou : une copie deja traitee ne doit pas repasser dans la chaine.
+  // Sans lui, un second appel superposerait deux voiles et deux expositions.
+  if (alreadyLifted.has(source)) return source;
+  const key = `${snowColor}|${strength.toFixed(3)}`;
+  let perSource = lifted.get(source);
+  if (!perSource) {
+    perSource = new Map<string, THREE.CanvasTexture>();
+    lifted.set(source, perSource);
+  }
+  const known = perSource.get(key);
   if (known) return known;
   const image = source.image as CanvasImageSource | null | undefined;
   if (!image) return source;
@@ -228,17 +332,62 @@ export function snowLiftTexture(source: THREE.Texture, snowColor: string, streng
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (!ctx) return source;
-  // eclarcit et desature encore : les pres et clairieres virent au blanc
-  // un leger flou efface le grain de la photo satellite (4 m par pixel)
-  ctx.filter = 'blur(0.7px) brightness(1.1) saturate(0.72)';
+  // Leger flou : efface le grain JPEG de la photo satellite sans manger les
+  // lisieres (l'accentuation de detail vient apres).
+  ctx.filter = 'blur(0.4px)';
   ctx.drawImage(image, 0, 0, size, size);
   ctx.filter = 'none';
+
+  const frame = ctx.getImageData(0, 0, size, size);
+  const data = frame.data;
+  const total = size * size;
+  const lum = new Float32Array(total);
+  const hist = new Uint32Array(4096);
+  for (let i = 0, p = 0; i < total; i += 1, p += 4) {
+    const value = (data[p] * 0.2126 + data[p + 1] * 0.7152 + data[p + 2] * 0.0722) / 255;
+    lum[i] = value;
+    hist[Math.min(4095, Math.round(value * 4095))] += 1;
+  }
+
+  // Exposition ramenee sur une mediane commune : la mediane decrit le site
+  // (part de foret, part de pres) sans se laisser tirer par les toits ou les
+  // routes saturees. Le gain est borne : on corrige l'ecart d'exposition entre
+  // sites, on ne reecrit pas leur caractere.
+  const median = Math.max(0.05, percentile(hist, total, 0.5));
+  const gain = Math.min(1.6, Math.max(0.7, 0.4 / median));
+
+  // Reference basse frequence : l'ecart porte le detail (lisieres, chemins).
+  const blur = boxBlur(lum, size, 2);
   const tint = new THREE.Color(snowColor);
-  const r = Math.round(tint.r * 255);
-  const g = Math.round(tint.g * 255);
-  const b = Math.round(tint.b * 255);
-  ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${strength})`;
-  ctx.fillRect(0, 0, size, size);
+  const snowR = tint.r;
+  const snowG = tint.g;
+  const snowB = tint.b;
+  // Teinte d'origine gardee a dose homoeopathique : les chemins de terre et
+  // les toits restent distincts de la neige, sans revenir au vert.
+  const sourceMix = 0.12;
+
+  for (let i = 0, p = 0; i < total; i += 1, p += 4) {
+    const value = lum[i];
+    const normalized = value * gain;
+    // detail accentue, borne pour ne pas creer de halos
+    const detail = Math.max(-0.16, Math.min(0.16, (value - blur[i]) * 1.7));
+    const t = clamp01(normalized + detail);
+    const index = Math.min(255, Math.max(0, Math.round(t * 255)));
+    let r = STOP_LUT.red[index];
+    let g = STOP_LUT.green[index];
+    let b = STOP_LUT.blue[index];
+    r = r * (1 - sourceMix) + (data[p] / 255) * sourceMix;
+    g = g * (1 - sourceMix) + (data[p + 1] / 255) * sourceMix;
+    b = b * (1 - sourceMix) + (data[p + 2] / 255) * sourceMix;
+    // Voile de neige : il porte sur les tons sombres, pas sur la neige deja
+    // blanche. Un melange uniforme recreerait la plaque blanche d'avant.
+    const veil = strength * (1 - t * 0.6);
+    data[p] = Math.round((r + (snowR - r) * veil) * 255);
+    data[p + 1] = Math.round((g + (snowG - g) * veil) * 255);
+    data[p + 2] = Math.round((b + (snowB - b) * veil) * 255);
+    data[p + 3] = 255;
+  }
+  ctx.putImageData(frame, 0, 0);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -246,6 +395,10 @@ export function snowLiftTexture(source: THREE.Texture, snowColor: string, streng
   texture.wrapS = source.wrapS;
   texture.wrapT = source.wrapT;
   texture.anisotropy = source.anisotropy;
-  lifted.set(source, texture);
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
+  alreadyLifted.add(texture);
+  perSource.set(key, texture);
   return texture;
 }

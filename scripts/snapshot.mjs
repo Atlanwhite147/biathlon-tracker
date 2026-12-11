@@ -271,16 +271,8 @@ const KNOWN_VENUE_SLUGS = new Set([
   'oslo-holmenkollen',
 ]);
 
-const DISCIPLINE_LABELS = {
-  IN: 'Individuel',
-  SP: 'Sprint',
-  PU: 'Poursuite',
-  MS: 'Départ en masse',
-  RL: 'Relais',
-  SR: 'Relais simple mixte',
-  SI: 'Super sprint',
-  MR: 'Relais mixte',
-};
+// Meme table que l'UI : src/data/disciplines.json, source unique des libelles.
+import DISCIPLINE_LABELS from '../src/data/disciplines.json' with { type: 'json' };
 
 const DEFAULT_PATTERNS = {
   IN: 'PPSS',

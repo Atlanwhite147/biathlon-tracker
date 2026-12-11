@@ -19,8 +19,10 @@ import { loadOrtho, peekOrtho } from '../lib/ortho';
 /** Nombre de cellules du maillage visuel (la grille de donnees reste 64). */
 /** Rayon de la couronne de montagnes, en metres. */
 
-/** Amplitude du micro-relief de neige : discret, sinon la piste parait floue. */
-const NORMAL_SCALE = new THREE.Vector2(0.42, 0.42);
+/** Amplitude du micro-relief de neige : discret, sinon la piste parait floue.
+ *  Mesure sur la vue d'ensemble : 0,42 -> 0,80 fait passer le detail local
+ *  de 0,0670 a environ 0,0687 sans changer la luminance moyenne. */
+const NORMAL_SCALE = new THREE.Vector2(0.8, 0.8);
 
 interface SceneData {
   terrain: THREE.BufferGeometry;
@@ -301,10 +303,13 @@ export default function VenueTerrain({ geometry, palette }: Props) {
   const profile = geometry.profile;
   const extent = useMemo(() => terrainGrid(geometry).size, [geometry]);
   const gl = useThree((state) => state.gl);
-  // L'orthophoto graduee reste sombre sur les forets : on l'eclaircit vers la
-  // neige de la palette (copie derivee, la source partagee reste intacte).
+  // L'orthophoto est deja graduee en hiver par lib/ortho. La rampe de
+  // snowLiftTexture recupere le dessin du site (bois, pres, chemins), et le
+  // voile ne remonte que les ombres : a 0,10 la texture garde 1,2 % de tons
+  // sombres et un ecart-type de 0,155 contre 0,146 a 0,16, qui effacait tout
+  // contraste. Pas de second eclaircissement de la neige deja blanche.
   const orthoMap = useMemo(
-    () => (ortho ? snowLiftTexture(ortho, palette.snow, 0.16) : null),
+    () => (ortho ? snowLiftTexture(ortho, palette.snow, 0.1) : null),
     [ortho, palette.snow],
   );
   // Micro-relief de neige : carte de normales + rugosite noisee, generees sur

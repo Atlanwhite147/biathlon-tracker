@@ -4,6 +4,7 @@ import {
   categoryLabel,
   flagEmoji,
   formatDateTimeLong,
+  formatDayLong,
   formatKm,
   formatTimeWithSeconds,
   nationName,
@@ -15,6 +16,13 @@ import { ShareButton, StatusPill } from '../components/common';
 
 function natCodeOf(country: string): string {
   return /^[A-Za-z]{3}$/.test(country) ? country.toUpperCase() : '';
+}
+
+/** Date complete avec annee : "Jeudi 10 decembre 2026 · 15:55:02". */
+function loadedStamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Date inconnue';
+  return `${formatDayLong(iso)} ${date.getFullYear()} · ${formatTimeWithSeconds(iso)}`;
 }
 
 export function RaceHeader({
@@ -110,10 +118,14 @@ export function RaceHeader({
           </dd>
         </div>
         <div className="race-meta__item">
-          <dt>Actualisé</dt>
-          <dd className="tnum">
-            {formatTimeWithSeconds(updatedAt)}
-            {stale ? <span className="race-meta__tag">figé</span> : null}
+          <dt>{race.state === 'finished' ? 'Chargé le' : 'Actualisé'}</dt>
+          <dd className="tnum race-meta__updated">
+            <span className="race-meta__stamp">{loadedStamp(updatedAt)}</span>
+            {stale ? (
+              <span className="race-meta__tag">figé</span>
+            ) : race.state === 'finished' ? (
+              <span className="race-meta__tag">final</span>
+            ) : null}
           </dd>
         </div>
       </dl>

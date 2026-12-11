@@ -1,23 +1,26 @@
 /**
- * Simulation des cibles, facon retransmission televisee.
+ * Panneau de cibles 2D, facon panneau de tir televise.
  *
  * Cinq disques noirs par pas de tir. Chaque balle touchee les fait basculer au
- * blanc, une balle manquee laisse le disque noir avec un marqueur rouge, comme
- * le panneau de tir que montrent les chaines pendant la course.
+ * blanc, une balle manquee laisse le disque noir avec un marqueur rouge.
  *
- * Les resultats (touche ou manque) sont les vraies donnees IBU. Seul le
- * rythme de la sequence est reconstitue : les tirs sont etales sur le passage
- * au pas de tir, faute d'horodatage balle par balle dans l'API. C'est ecrit
- * sous le panneau pour ne pas faire passer une animation pour une mesure.
+ * En direct (`variant="live"`), on n'anime rien : l'IBU publie les balles d'un
+ * pas de tir d'un seul coup, sans horodatage balle par balle. Le panneau ne
+ * montre donc que des cibles reellement enregistrees. La position au pas de
+ * tir, elle, est deduite du chrono par la normalisation : c'est une
+ * estimation, et elle est presentee comme telle.
+ *
+ * En replay (`variant="replay"`, le defaut pour ne pas casser ReplayPanel),
+ * le rythme est reconstitue et annonce comme tel.
  */
 
 import { useEffect, useRef } from 'react';
 import type { AthleteState, AthleteShooting } from '../../data/types';
 import './styles-targets.css';
 
-/** Secondes entre deux balles dans la sequence reconstituee. */
+/** Secondes entre deux balles dans la sequence reconstituee (replay). */
 const SHOT_INTERVAL = 0.85;
-/** Delai avant la premiere balle, le temps d'entrer dans le couloir. */
+/** Delai avant la premiere balle, le temps d'entrer dans le couloir (replay). */
 const FIRST_DELAY = 0.4;
 
 interface Props {
@@ -26,13 +29,43 @@ interface Props {
   t: number;
   /** true quand le replay est en pause : on montre alors la sequence complete */
   paused?: boolean;
+  /** 'live' : aucune animation, seules les cibles publiees sont montrees */
+  variant?: 'live' | 'replay';
+  /** secondes de penalite par cible manquee (0 = tour de penalite) */
+  penaltySeconds?: number;
 }
 
-function stageLabel(stage: AthleteShooting): string {
+function positionLabel(stage: AthleteShooting): string {
   return stage.prone ? 'Tir couché' : 'Tir debout';
 }
 
-export default function TargetStrip({ athlete, t, paused = false }: Props) {
+function positionLetter(stage: AthleteShooting): string {
+  return stage.prone ? 'C' : 'D';
+}
+
+function missesOf(stage: AthleteShooting | null | undefined): number {
+  if (!stage) return 0;
+  return stage.shots.filter((hit) => !hit).length;
+}
+
+/** Sanction lisible d'un nombre de cibles manquees sur un pas de tir. */
+function penaltyText(misses: number, penaltySeconds: number): string {
+  if (misses <= 0) return '';
+  if (penaltySeconds > 0) {
+    const seconds = misses * penaltySeconds;
+    if (seconds >= 60 && seconds % 60 === 0) return `+${seconds / 60} min`;
+    return `+${seconds} s`;
+  }
+  return `${misses} tour${misses > 1 ? 's' : ''} de pénalité`;
+}
+
+export default function TargetStrip({
+  athlete,
+  t,
+  paused = false,
+  variant = 'replay',
+  penaltySeconds = 0,
+}: Props) {
   const reveal = useRef<{ key: string; start: number }>({ key: '', start: 0 });
 
   const stages = athlete?.shooting ?? [];
@@ -50,21 +83,52 @@ export default function TargetStrip({ athlete, t, paused = false }: Props) {
     }
   }, [key, active, t]);
 
-  if (!athlete || !shown) {
+  if (!athlete) {
     return (
       <section className="tsim tsim--empty" aria-live="polite">
-        <p className="tsim__empty">Aucun tir enregistré pour cet athlète.</p>
+        <p className="tsim__empty">Sélectionnez un athlète pour suivre ses cibles.</p>
       </section>
     );
   }
 
+  if (!shown) {
+    const waiting = athlete.phase === 'waiting';
+    return (
+      <section className="tsim tsim--empty" aria-live="polite">
+        <header className="tsim__head">
+          <span className="tsim__name">
+            {athlete.bib !== null ? <span className="tsim__bib">{athlete.bib}</span> : null}
+            {athlete.familyName || athlete.name}
+          </span>
+        </header>
+        <p className="tsim__empty">
+          {waiting
+            ? "Cet athlète n'est pas encore parti : aucun tir publié."
+            : "Aucun tir publié pour cet athlète. Les cibles apparaîtront au premier passage au pas de tir."}
+        </p>
+      </section>
+    );
+  }
+
+  const liveVariant = variant === 'live';
   const elapsed = Math.max(0, t - reveal.current.start);
-  const revealed = active && !paused
-    ? Math.min(shots.length, Math.max(0, Math.floor((elapsed - FIRST_DELAY) / SHOT_INTERVAL) + 1))
-    : shots.length;
+  const revealed = liveVariant
+    ? shots.length
+    : active && !paused
+      ? Math.min(shots.length, Math.max(0, Math.floor((elapsed - FIRST_DELAY) / SHOT_INTERVAL) + 1))
+      : shots.length;
   const hits = shots.filter(Boolean).length;
   const misses = shots.length - hits;
+  const displayCount = Math.max(5, shots.length);
+  const pending = displayCount - shots.length;
   const live = Boolean(active);
+  const status = liveVariant
+    ? live
+      ? "Cibles publiées par l'IBU. Position au pas de tir estimée d'après le chrono."
+      : "Dernier pas de tir publié. Aucun horodatage balle par balle n'est fourni."
+    : live
+      ? 'Séquence du tir en cours, rythme reconstitué.'
+      : 'Dernier passage au pas de tir (reconstitution).';
 
   return (
     <section className={`tsim${live ? ' tsim--live' : ''}`} aria-live="polite">
@@ -72,33 +136,80 @@ export default function TargetStrip({ athlete, t, paused = false }: Props) {
         <span className="tsim__name">
           {athlete.bib !== null ? <span className="tsim__bib">{athlete.bib}</span> : null}
           {athlete.familyName || athlete.name}
+          {athlete.nat ? <span className="tsim__nat">{athlete.nat}</span> : null}
         </span>
-        <span className="tsim__stage">{stageLabel(shown)}</span>
+        <span className="tsim__stage">
+          Tir {shown.stage + 1} · {positionLabel(shown)}
+        </span>
         <span className="tsim__score">
           <strong>{hits}</strong>/{shots.length}
-          {misses > 0 ? <span className="tsim__miss"> · {misses} manqué{misses > 1 ? 's' : ''}</span> : null}
+          {misses > 0 ? (
+            <span className="tsim__miss">
+              {' '}
+              · {misses} manquée{misses > 1 ? 's' : ''}
+            </span>
+          ) : null}
         </span>
       </header>
+
       <div className="tsim__discs">
-        {shots.map((hit, index) => {
+        {Array.from({ length: displayCount }, (_, index) => {
+          const recorded = index < shots.length;
           const done = index < revealed;
-          const state = !done ? 'idle' : hit ? 'hit' : 'miss';
+          const hit = shots[index] === true;
+          const state = !recorded || !done ? 'idle' : hit ? 'hit' : 'miss';
           return (
             <span
               key={`${index}-${state}`}
               className={`tsim__disc tsim__disc--${state}`}
-              aria-label={`Balle ${index + 1} : ${!done ? 'en attente' : hit ? 'touchée' : 'manquée'}`}
+              aria-label={`Balle ${index + 1} : ${
+                !recorded ? 'non publiée' : !done ? 'en attente' : hit ? 'touchée' : 'manquée'
+              }`}
             >
-              {done && !hit ? <span className="tsim__cross" aria-hidden="true" /> : null}
+              {state === 'miss' ? <span className="tsim__cross" aria-hidden="true" /> : null}
             </span>
           );
         })}
       </div>
-      <p className="tsim__note">
-        {live
-          ? "Séquence du tir en cours, rythme reconstitué."
-          : "Dernier passage au pas de tir."}
-      </p>
+
+      <div className="tsim__facts">
+        <span className="tsim__stage-pos">{positionLetter(shown)}</span>
+        <span className="tsim__fact">{positionLabel(shown)}</span>
+        {penaltyText(misses, penaltySeconds) ? (
+          <span className="tsim__sanction">{penaltyText(misses, penaltySeconds)}</span>
+        ) : (
+          <span className="tsim__fact tsim__fact--ok">Sans faute à ce pas de tir</span>
+        )}
+        {pending > 0 ? (
+          <span className="tsim__fact tsim__fact--wait">
+            {pending} cible{pending > 1 ? 's' : ''} non publiée{pending > 1 ? 's' : ''}
+          </span>
+        ) : null}
+      </div>
+
+      {stages.length > 1 ? (
+        <ul className="tsim__recap" aria-label="Récapitulatif des pas de tir">
+          {stages.map((stage) => {
+            const stageMisses = missesOf(stage);
+            return (
+              <li
+                key={stage.stage}
+                className={`tsim__recap-item${stageMisses > 0 ? ' is-miss' : ''}${
+                  stage.stage === shown.stage ? ' is-current' : ''
+                }`}
+              >
+                <span className="tsim__recap-pos">{positionLetter(stage)}</span>
+                <span className="tsim__recap-stage">Tir {stage.stage + 1}</span>
+                <span className="tsim__recap-value tnum">
+                  {stage.shots.length - stageMisses}/{stage.shots.length}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+
+      <p className="tsim__note">{status}</p>
     </section>
   );
 }

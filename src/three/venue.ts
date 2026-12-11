@@ -462,11 +462,6 @@ function buildHeightfield(
   return { size: WORLD_SIZE, samples, heights: field };
 }
 
-/**
- * Hauteur du sol : interpolation exacte sur la triangulation du maillage de
- * terrain (decoupe de chaque maille selon la diagonale (i,j)-(i+1,j+1)).
- * Le ruban de piste utilise la meme fonction, donc il reste colle au sol.
- */
 const WEIGHTS = new Float64Array(4);
 
 /** Poids de Catmull-Rom pour un parametre dans [0, 1]. */
@@ -515,9 +510,57 @@ function sampleField(field: { samples: number; size: number; heights: number[] }
   return sum;
 }
 
+interface HeightField {
+  size: number;
+  samples: number;
+  heights: number[];
+}
+
+/** Grille du maillage visuel, deduite de la grille de donnees. */
+function meshGrid(field: HeightField): { size: number; res: number; step: number } {
+  const res = Math.round(field.samples * TERRAIN_EXTENT);
+  const size = field.size * TERRAIN_EXTENT;
+  return { size, res, step: size / res };
+}
+
+/**
+ * Hauteur de la surface REELLEMENT affichee.
+ *
+ * Le terrain est un maillage de triangles construit sur une grille plus fine
+ * que la grille de donnees, chaque maille etant coupee par la diagonale
+ * (i,j)-(i+1,j+1) (voir VenueTerrain). Cette fonction rejoue exactement cette
+ * triangulation : entre deux sommets du maillage, la surface est lineaire, et
+ * non l'interpolation bicubique de la grille.
+ *
+ * Tout ce qui est pose sur le sol (piste, batiments, arbres, tribunes,
+ * panneaux) passe par ici : rien ne flotte et rien ne s'enfonce.
+ */
+function surfaceAt(field: HeightField, x: number, z: number): number {
+  const { size, res, step } = meshGrid(field);
+  const half = size / 2;
+  const gx = clamp((x + half) / step, 0, res);
+  const gz = clamp((z + half) / step, 0, res);
+  const i = Math.min(res - 1, Math.floor(gx));
+  const j = Math.min(res - 1, Math.floor(gz));
+  const fx = gx - i;
+  const fz = gz - j;
+  const x0 = -half + i * step;
+  const z0 = -half + j * step;
+  const x1 = x0 + step;
+  const z1 = z0 + step;
+  const h00 = sampleField(field, x0, z0);
+  const h10 = sampleField(field, x1, z0);
+  const h01 = sampleField(field, x0, z1);
+  const h11 = sampleField(field, x1, z1);
+  // memes triangles que VenueTerrain : (00,01,11) pour fx <= fz, (00,11,10) sinon
+  return fx <= fz
+    ? h00 + (h11 - h01) * fx + (h01 - h00) * fz
+    : h00 + (h10 - h00) * fx + (h11 - h10) * fz;
+}
+
 /** Hauteur du terrain en un point du monde (utilisee par la scene pour poser les objets). */
 export function groundHeight(geometry: VenueGeometry, x: number, z: number): number {
-  return sampleField(geometry.heightfield, x, z);
+  return surfaceAt(geometry.heightfield, x, z);
 }
 
 /** Le terrain est dessine plus large que les donnees de relief. */
@@ -525,32 +568,20 @@ export const TERRAIN_EXTENT = 1.75;
 
 /** Maillage du terrain : meme decoupage que VenueTerrain, pour rester cale. */
 export function terrainGrid(geometry: VenueGeometry): { size: number; res: number; step: number } {
-  const res = Math.round(geometry.heightfield.samples * TERRAIN_EXTENT);
-  const size = geometry.heightfield.size * TERRAIN_EXTENT;
-  return { size, res, step: size / res };
+  return meshGrid(geometry.heightfield);
 }
 
 /**
- * Hauteur de la surface REELLEMENT affichee : le terrain est un maillage
- * triangulaire, et entre deux sommets sa surface passe au-dessus de la
- * hauteur bilineaire. Poser le ruban de piste sur la seule hauteur bilineaire
- * le fait donc passer sous le terrain dans les virages. On prend le maximum
- * des quatre coins de la maille : le ruban ne peut plus etre recouvert.
+ * Hauteur de la surface affichee, identique a `groundHeight`.
+ *
+ * Conservee pour les appelants historiques (ruban de piste) : la surcote
+ * "maximum des quatre coins de la maille" qui vivait ici soulevait le ruban de
+ * plusieurs metres au-dessus du maillage dans les pentes (jusqu'a 13 m au
+ * Grand-Bornand), ce qui faisait flotter la piste. La hauteur exacte du
+ * triangle rend la surcote inutile.
  */
 export function terrainSurfaceHeight(geometry: VenueGeometry, x: number, z: number): number {
-  const { size, step } = terrainGrid(geometry);
-  const half = size / 2;
-  const gi = Math.floor((x + half) / step);
-  const gj = Math.floor((z + half) / step);
-  let best = sampleField(geometry.heightfield, x, z);
-  for (let dj = 0; dj <= 1; dj += 1) {
-    for (let di = 0; di <= 1; di += 1) {
-      const px = (gi + di) * step - half;
-      const pz = (gj + dj) * step - half;
-      best = Math.max(best, sampleField(geometry.heightfield, px, pz));
-    }
-  }
-  return best;
+  return surfaceAt(geometry.heightfield, x, z);
 }
 
 /** Distance au trace (en metres), pour ecarter arbres et decors de la piste. */
@@ -993,10 +1024,10 @@ function buildProceduralVenue(profile: VenueProfile): VenueGeometry {
   // 3. grille de relief, piste encastree
   const heightfield = buildHeightfield(terrain, worldSamples, heights);
 
-  // 4. trace final : hauteur relue sur le terrain (donc parfaitement colle)
+  // 4. trace final : hauteur relue sur la surface du maillage (donc parfaitement colle)
   const track: Array<[number, number, number]> = worldSamples.map((p) => [
     p.x,
-    sampleField(heightfield, p.x, p.z),
+    surfaceAt(heightfield, p.x, p.z),
     p.z,
   ]);
 
@@ -1004,7 +1035,7 @@ function buildProceduralVenue(profile: VenueProfile): VenueGeometry {
   // tangente locale. La ligne de tir du trace procedural passe par l'origine.
   const layout = placeRangeAndStands(track, {
     reference: { x: 0, z: 0 },
-    heightAt: (x, z) => sampleField(heightfield, x, z),
+    heightAt: (x, z) => surfaceAt(heightfield, x, z),
     stands: site.stands,
     rangeBearing: bearing,
   });
@@ -1113,66 +1144,52 @@ function smoothLoop(values: number[], radius: number): number[] {
   return out;
 }
 
-/**
- * Assemble les pistes reelles en une boucle de course.
- * Meme logique que `raceLoop` cote chargement, dupliquee ici pour que la scene
- * reste utilisable sans passer par le chargeur (tests, apercus).
- */
-function assembleLoop(tracks: RealVenueLike['tracks'], half: number): Array<[number, number]> {
-  const segments = tracks
-    .filter((track) => track.points.length >= 2)
-    .map((track) => ({ points: track.points.slice(), length: polylineLength(track.points.map(([x, z]) => ({ x, z }))) }))
-    .sort((a, b) => b.length - a.length);
-  if (segments.length === 0) return [];
-  // Point de depart : la piste la plus proche de 3 km et au plus 4,2 km. Un
-  // tour de Coupe du monde ne fait pas 6 km ; demarrer sur une boucle de 6 km
-  // produirait une piste qui n'existe pas.
-  const startIndex = (() => {
-    // La plus longue piste qui tient entierement dans l'emprise du relief :
-    // une piste qui en sort serait ramenee de force sur le bord et la boucle
-    // perdrait sa longueur reelle (cas de Holmenkollen).
-    const inside = (points: Array<[number, number]>): boolean =>
-      points.every(([x, z]) => Math.abs(x - half) <= half - 60 && Math.abs(z - half) <= half - 60);
-    let best = -1;
-    let bestLength = 0;
-    for (let i = 0; i < segments.length; i++) {
-      const length = segments[i].length;
-      if (length < 1000 || length > 4200) continue;
-      if (!inside(segments[i].points)) continue;
-      if (length > bestLength) {
-        bestLength = length;
-        best = i;
-      }
-    }
-    if (best !== -1) return best;
-    for (let i = 0; i < segments.length; i++) {
-      const length = segments[i].length;
-      if (length >= 1000 && length <= 4200) return i;
-    }
-    return 0;
-  })();
-  const first = segments.splice(startIndex, 1)[0];
-  if (!first) return [];
+/** Rayon de raccord entre deux troncons OSM distincts, en metres. */
+const LOOP_JOIN_RADIUS = 260;
+/** Longueur maximale d'une boucle reconstituee, en metres. */
+const LOOP_MAX_LENGTH = 4800;
+/** Nombre maximum de points de depart essayes pour reconstituer la boucle. */
+const LOOP_STARTS = 64;
+/** Ecart minimal, en fraction du trace, entre les deux points de fermeture. */
+const LOOP_CLOSE_SEPARATION = 0.25;
+/** Longueur visee d'un tour, en metres : sert a departager deux boucles. */
+const LOOP_TARGET = 3000;
+/** En dessous, la boucle n'a plus l'air d'un tour de course. */
+const LOOP_MIN_LENGTH = 1200;
 
-  let loop = first.points.slice();
-  const used = new Set<number>([0]);
-  const start = loop[0];
+interface LoopSegment {
+  points: Array<[number, number]>;
+  length: number;
+}
+
+/** Longueur d'une polyligne ouverte. */
+function openLength(points: Array<[number, number]>): number {
+  let total = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    total += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  return total;
+}
+
+/**
+ * Chaine greedily : part d'un troncon et raccorde chaque fois l'extremite la
+ * plus proche, sans jamais depasser LOOP_MAX_LENGTH.
+ */
+function chainFrom(segments: LoopSegment[], startIndex: number, reversed = false): Array<[number, number]> {
+  const pool = segments.slice();
+  const first = pool.splice(startIndex, 1)[0];
+  if (!first) return [];
+  let points = (reversed ? first.points.slice().reverse() : first.points.slice());
   let total = first.length;
-  for (let guard = 0; guard < 24; guard++) {
-    const end = loop[loop.length - 1];
-    // On ne ferme la boucle que si elle a une longueur plausible pour un tour
-    // de Coupe du monde (1,8 a 4,8 km). Sinon on continue a raccorder : une
-    // boucle de 900 m ne correspond a aucune course.
-    if (Math.hypot(end[0] - start[0], end[1] - start[1]) < 260 && total >= 1800) break;
-    if (total > 4800) break;
+  for (let guard = 0; guard < 40; guard += 1) {
+    const end = points[points.length - 1];
     let bestIndex = -1;
     let bestReversed = false;
-    let bestDistance = 260;
-    for (let i = 0; i < segments.length; i++) {
-      if (used.has(i)) continue;
-      const points = segments[i].points;
-      const head = points[0];
-      const tail = points[points.length - 1];
+    let bestDistance = LOOP_JOIN_RADIUS;
+    for (let i = 0; i < pool.length; i += 1) {
+      const candidate = pool[i].points;
+      const head = candidate[0];
+      const tail = candidate[candidate.length - 1];
       const dHead = Math.hypot(head[0] - end[0], head[1] - end[1]);
       const dTail = Math.hypot(tail[0] - end[0], tail[1] - end[1]);
       if (dHead < bestDistance) {
@@ -1187,15 +1204,147 @@ function assembleLoop(tracks: RealVenueLike['tracks'], half: number): Array<[num
       }
     }
     if (bestIndex === -1) break;
-    // On n'ajoute pas un troncon qui ferait depasser 4,8 km : la boucle reste
-    // une longueur de course credible.
-    if (total + segments[bestIndex].length > 4800) break;
-    used.add(bestIndex);
-    const next = bestReversed ? segments[bestIndex].points.slice().reverse() : segments[bestIndex].points;
-    loop = loop.concat(next.slice(1));
-    total += segments[bestIndex].length;
+    const next = pool[bestIndex];
+    if (total + next.length > LOOP_MAX_LENGTH) break;
+    pool.splice(bestIndex, 1);
+    const oriented = bestReversed ? next.points.slice().reverse() : next.points;
+    points = points.concat(oriented.slice(1));
+    total += next.length;
   }
-  return loop;
+  return points;
+}
+
+/**
+ * Coupe une chaine au couple de points le plus proche (en excluant le voisinage
+ * immediat) : la boucle se ferme alors par le raccord le plus court possible.
+ *
+ * Sans cela, la fermeture implicite du trace reliait la fin au debut par une
+ * droite de plusieurs kilometres en travers du site (jusqu'a 3 km a Goms), qui
+ * n'existe sur aucune piste.
+ *
+ * La coupe ne peut pas raboter la boucle a quelques dizaines de metres : deux
+ * passages paralleles sont souvent proches, et couper la dessus ne laisserait
+ * qu'un aller-retour. On impose donc `LOOP_MIN_LENGTH` de piste conservee,
+ * quitte a garder un raccord plus long quand les releves ne se referment pas.
+ */
+function closeChain(points: Array<[number, number]>, minLength = LOOP_MIN_LENGTH): { points: Array<[number, number]>; length: number; chord: number } {
+  const n = points.length;
+  const separation = Math.max(8, Math.round(n * LOOP_CLOSE_SEPARATION));
+  const prefix = new Float64Array(n);
+  for (let i = 1; i < n; i += 1) {
+    prefix[i] = prefix[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  let bestI = -1;
+  let bestJ = -1;
+  let bestSq = Infinity;
+  for (let i = 0; i < n; i += 1) {
+    const a = points[i];
+    for (let j = i + separation; j < n; j += 1) {
+      if (prefix[j] - prefix[i] < minLength) continue;
+      const b = points[j];
+      const dx = b[0] - a[0];
+      const dz = b[1] - a[1];
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestSq) {
+        bestSq = d2;
+        bestI = i;
+        bestJ = j;
+      }
+    }
+  }
+  // Aucune coupe assez longue : la chaine entiere, fermee par son raccord.
+  if (bestI < 0 || bestJ < 0) {
+    const chord = Math.hypot(points[n - 1][0] - points[0][0], points[n - 1][1] - points[0][1]);
+    return { points: points.slice(), length: prefix[n - 1] ?? 0, chord };
+  }
+  const cut = points.slice(bestI, bestJ + 1);
+  return { points: cut, length: prefix[bestJ] - prefix[bestI], chord: Math.sqrt(bestSq) };
+}
+
+/**
+ * Assemble les pistes reelles en une boucle de course.
+ *
+ * Les troncons OSM sont des polylignes ouvertes et rien ne publie l'ordre du
+ * circuit. On essaie plusieurs points de depart, on enchaine les troncons par
+ * leurs extremites les plus proches, puis on garde la chaine qui se referme le
+ * mieux (raccord court, longueur de tour credible, points dans l'emprise).
+ * Le resultat est une reconstitution : chaque metre suit une piste relevee,
+ * seuls les raccords entre troncons sont synthetiques.
+ *
+ * Meme logique cote 3D et cote mini-carte : cette fonction est partagee.
+ */
+export function raceLoopFromTracks(tracks: ReadonlyArray<{ points: Array<[number, number]> }>, half: number): Array<[number, number]> {
+  // Les releves OSM couvrent un secteur bien plus large que la grille de relief
+  // (jusqu'a 4 km du centre pour 1,6 km de demi-emprise). Les anciens points
+  // hors cadre etaient ecrases sur le bord par un clamp : des dizaines de
+  // points se retrouvaient au meme endroit et la boucle suivait le pourtour de
+  // la carte au lieu d'une piste. On decoupe donc chaque troncon en runs
+  // entierement situes dans l'emprise, sans inventer de sommet.
+  const low = 40;
+  const high = Math.max(low + 1, 2 * half - low);
+  const inBounds = (point: [number, number]): boolean =>
+    point[0] >= low && point[0] <= high && point[1] >= low && point[1] <= high;
+
+  const segments: LoopSegment[] = [];
+  for (const track of tracks) {
+    const points = (track.points ?? []).filter(
+      (point) => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]),
+    ) as Array<[number, number]>;
+    let run: Array<[number, number]> = [];
+    const pushRun = (): void => {
+      if (run.length >= 2) segments.push({ points: run, length: openLength(run) });
+      run = [];
+    };
+    for (const point of points) {
+      if (!inBounds(point)) {
+        pushRun();
+        continue;
+      }
+      run.push(point);
+    }
+    pushRun();
+  }
+  if (segments.length === 0) return [];
+  segments.sort((a, b) => b.length - a.length);
+
+  // Points de depart : tous les troncons, les plus longs d'abord, dans les
+  // deux sens. Avec 8 departs seulement, les sites ou un seul troncon est
+  // "plausible" (Goms, Idre, Oberhof) ne pouvaient pas trouver une chaine qui
+  // se referme : la boucle retenue finissait par une droite de 900 a 1000 m
+  // en travers du site, qui n'existe sur aucune piste.
+  const starts = segments.map((_, index) => index).slice(0, LOOP_STARTS);
+
+  const limit = Math.max(1, half - 40);
+  let best: { points: Array<[number, number]>; score: number } | null = null;
+  for (const start of starts) {
+    for (const reversed of [false, true]) {
+      const chain = chainFrom(segments, start, reversed);
+      if (chain.length < 8) continue;
+      // Plusieurs seuils de coupe : quand les releves ne se referment pas,
+      // garder 1200 m de piste impose parfois un raccord de plusieurs centaines
+      // de metres (341 m a Oberhof). Une coupe plus courte mais entierement
+      // relevee est preferee par le score, qui penalise la corde deux fois.
+      for (const minLength of [LOOP_MIN_LENGTH, 700, 400]) {
+        const closed = closeChain(chain, minLength);
+        if (closed.points.length < 8) continue;
+        let outside = 0;
+        for (const [x, z] of closed.points) {
+          if (Math.abs(x - half) > limit || Math.abs(z - half) > limit) outside += 1;
+        }
+        // Le raccord de fermeture est le seul metre synthetique du circuit : on
+        // le penalise deux fois (longueur absolue et part du tour) pour qu'une
+        // boucle plus courte mais entierement relevee l'emporte toujours.
+        const score =
+          closed.chord * 2 +
+          (closed.chord / Math.max(1, closed.length)) * 400 +
+          Math.abs(closed.length - LOOP_TARGET) * 0.12 +
+          outside * 4;
+        if (!best || score < best.score) best = { points: closed.points, score };
+      }
+    }
+  }
+  if (!best) return [];
+  return best.points;
 }
 
 /** Construit la geometrie d'un site a partir du relief et des pistes reels. */
@@ -1238,13 +1387,108 @@ function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeomet
     }
   }
 
+  // Dalles des batiments. VenueBuildings pose chaque batiment sur le point BAS
+  // de son emprise (avec une fondation de 3,5 m) : sur un versant, le point
+  // haut de l'emprise peut depasser le toit et le batiment disparait sous la
+  // neige. Au Grand-Bornand 22 des 60 batiments etaient ainsi enterres, a Oslo
+  // 17, avec jusqu'a 64 m de denivele sous une seule emprise. On aplatit donc
+  // un disque autour de chaque emprise, comme pour la cuvette du stade, en
+  // prenant l'altitude du centre pour cible. Aucune geometrie nouvelle : seuls
+  // les sommets de la grille de relief sont lisses.
+  const worldToGrid = (w: number): number => ((w + real.half) / size) * (samples - 1);
+  const baseField = field.slice();
+  const pads: Array<{ cx: number; cz: number; flat: number; blend: number; target: number }> = [];
+  for (const building of real.buildings) {
+    const points = building.points ?? [];
+    if (points.length < 3) continue;
+    let cx = 0;
+    let cz = 0;
+    let radius = 0;
+    for (const [x, z] of points) {
+      cx += x - real.half;
+      cz += z - real.half;
+    }
+    cx /= points.length;
+    cz /= points.length;
+    for (const [x, z] of points) radius = Math.max(radius, Math.hypot(x - real.half - cx, z - real.half - cz));
+    if (!Number.isFinite(cx) || !Number.isFinite(cz)) continue;
+    const flat = clamp(radius + 25, 55, 130);
+    const blend = flat * 0.75;
+    const gi = clamp(Math.round(worldToGrid(cx)), 0, samples - 1);
+    const gj = clamp(Math.round(worldToGrid(cz)), 0, samples - 1);
+    // Cible = point bas de l'emprise : la dalle ne remonte jamais au-dessus
+    // d'un angle du batiment, donc le toit reste au-dessus du sol.
+    let target = baseField[gj * samples + gi];
+    for (const [x, z] of points) {
+      const ci = clamp(Math.round(worldToGrid(x - real.half)), 0, samples - 1);
+      const cj = clamp(Math.round(worldToGrid(z - real.half)), 0, samples - 1);
+      target = Math.min(target, baseField[cj * samples + ci]);
+    }
+    pads.push({ cx, cz, flat, blend, target });
+  }
+  // Un ilot de batiments voisins partage une meme terrasse : sans cela, deux
+  // dalles aux cibles differentes se disputent les sommets de la grille et
+  // recreent un denivele sous l'une des emprises.
+  const group = pads.map((_, index) => index);
+  const find = (index: number): number => {
+    let root = index;
+    while (group[root] !== root) root = group[root];
+    return root;
+  };
+  for (let a = 0; a < pads.length; a++) {
+    for (let b = a + 1; b < pads.length; b++) {
+      const d = Math.hypot(pads[a].cx - pads[b].cx, pads[a].cz - pads[b].cz);
+      if (d > (pads[a].flat + pads[b].flat) * 0.9) continue;
+      const ra = find(a);
+      const rb = find(b);
+      if (ra !== rb) group[rb] = ra;
+    }
+  }
+  const sums = new Map<number, { sum: number; count: number }>();
+  for (let i = 0; i < pads.length; i++) {
+    const root = find(i);
+    const entry = sums.get(root) ?? { sum: 0, count: 0 };
+    entry.sum += pads[i].target;
+    entry.count += 1;
+    sums.set(root, entry);
+  }
+  for (let i = 0; i < pads.length; i++) {
+    const entry = sums.get(find(i));
+    if (entry) pads[i].target = entry.sum / entry.count;
+  }
+  // Une seule passe sur la grille : les dalles voisines ne s'ecrasent pas
+  // l'une l'autre (sinon la derniere posee deformait le replat de la
+  // precedente et recreait des batiments enterres). Chaque sommet prend la
+  // cible de la dalle dont il est le plus proche, avec un fondu commun.
+  for (let j = 0; j < samples; j++) {
+    const wz = (j / (samples - 1)) * size - real.half;
+    for (let i = 0; i < samples; i++) {
+      const wx = (i / (samples - 1)) * size - real.half;
+      let bestWeight = 0;
+      let bestTarget = 0;
+      for (const pad of pads) {
+        const d = Math.hypot(wx - pad.cx, wz - pad.cz);
+        if (d >= pad.flat + pad.blend) continue;
+        const t = d <= pad.flat ? 0 : (d - pad.flat) / pad.blend;
+        const weight = 1 - t * t * (3 - 2 * t);
+        if (weight > bestWeight) {
+          bestWeight = weight;
+          bestTarget = pad.target;
+        }
+      }
+      if (bestWeight > 0) {
+        field[j * samples + i] = baseField[j * samples + i] * (1 - bestWeight) + bestTarget * bestWeight;
+      }
+    }
+  }
+
   // 1. boucle de course a partir des pistes OSM (coordonnees locales -> monde)
   // Une relation OSM du stade (trace officiel) passe avant la reconstitution.
   const official = (real.route ?? []).filter(
     (point) => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]),
   );
   const loop =
-    official.length >= 8 ? official.map(([x, z]) => [x, z] as [number, number]) : assembleLoop(real.tracks, real.half);
+    official.length >= 8 ? official.map(([x, z]) => [x, z] as [number, number]) : raceLoopFromTracks(real.tracks, real.half);
   if (loop.length < 8) return null;
   // Les pistes OSM peuvent depasser l'emprise du relief (2 x half). Un point
   // hors grille serait echantillonne sur le bord et la piste sortirait du
@@ -1282,24 +1526,24 @@ function buildRealVenue(profile: VenueProfile, real: RealVenueLike): VenueGeomet
   const beforeShift = { size, samples, heights: flat };
   const provisional: Array<[number, number, number]> = resampled.map((p) => [
     p.x,
-    sampleField(beforeShift, p.x, p.z),
+    surfaceAt(beforeShift, p.x, p.z),
     p.z,
   ]);
   const layout = placeRangeAndStands(provisional, {
     reference: real.stadium ? { x: real.stadium.x - real.half, z: real.stadium.z - real.half } : null,
-    heightAt: (x, z) => sampleField(beforeShift, x, z),
+    heightAt: (x, z) => surfaceAt(beforeShift, x, z),
     stands: Math.max(2, site.stands),
     rangeBearing: site.rangeBearing,
   });
 
   // 5. origine verticale : le parvis du stand est a Y = 0
-  const base = sampleField(beforeShift, layout.stadium.x, layout.stadium.z);
+  const base = surfaceAt(beforeShift, layout.stadium.x, layout.stadium.z);
   for (let i = 0; i < flat.length; i++) flat[i] -= base;
 
   const heightfield = { size, samples, heights: flat };
   const track: Array<[number, number, number]> = resampled.map((p) => [
     p.x,
-    sampleField(heightfield, p.x, p.z),
+    surfaceAt(heightfield, p.x, p.z),
     p.z,
   ]);
 

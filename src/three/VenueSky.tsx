@@ -93,7 +93,9 @@ const fragmentShader = /* glsl */ `
       cloud *= smoothstep(0.02, 0.24, dir.y) * (1.0 - smoothstep(0.72, 1.0, dir.y) * 0.55);
       // les nuages prennent la lumiere rasante pres du soleil
       vec3 cloudCol = mix(vec3(0.86, 0.91, 0.98), uSunColor * 1.04, warmBand * 0.55);
-      col = mix(col, cloudCol, cloud * 0.3);
+      // 0,38 au lieu de 0,30 : les cirrus donnent un dessin au ciel sans le
+      // rendre laiteux (le seuil haut limite deja leur nombre)
+      col = mix(col, cloudCol, cloud * 0.38);
     }
 
     // brume d'altitude : voile froid qui avale l'horizon

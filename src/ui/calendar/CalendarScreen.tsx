@@ -165,6 +165,13 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
         </ErrorCard>
       ) : null}
 
+      {season.stale && !season.error ? (
+        <p className="calendar__stale" role="status">
+          Calendrier de secours : le direct IBU est indisponible, les épreuves affichées
+          proviennent du dernier relevé enregistré.
+        </p>
+      ) : null}
+
       {season.loading && season.events.length === 0 ? (
         <div className="calendar__loading">
           <p className="calendar__loading-text">Chargement du calendrier…</p>

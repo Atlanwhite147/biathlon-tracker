@@ -1,0 +1,720 @@
+/* =====================================================================
+   Mode Direct / Live : fraicheur, tirs, chronometrage, cibles.
+   Fichier ajoute par l'amelioration du direct ; ne touche pas au replay.
+   ===================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* Barre de fraicheur honnete                                          */
+/* ------------------------------------------------------------------ */
+
+.live-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.live-bar__state {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1 1 250px;
+  min-width: 0;
+}
+
+.live-bar__dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--text-mute);
+}
+
+.live-bar__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.live-bar__text strong {
+  font-size: 0.82rem;
+  color: var(--text);
+  letter-spacing: 0.01em;
+}
+
+.live-bar__text span {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+.live-bar__error {
+  color: var(--red-text);
+  font-size: 0.7rem;
+  overflow-wrap: anywhere;
+}
+
+.live-bar__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+}
+
+.live-bar__fact {
+  min-width: 0;
+}
+
+.live-bar__fact dt {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+
+.live-bar__fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 5px;
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  white-space: normal;
+}
+
+.live-bar__stamp {
+  overflow-wrap: anywhere;
+}
+
+.live-bar__age {
+  font-size: 0.64rem;
+  color: var(--text-mute);
+}
+
+.live-bar__refresh {
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.live-bar__refresh:hover:not(:disabled) {
+  border-color: var(--ice-line);
+  color: var(--text);
+}
+
+.live-bar__refresh:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.live-bar--live {
+  border-color: rgba(61, 220, 151, 0.35);
+  background: rgba(61, 220, 151, 0.06);
+}
+
+.live-bar--live .live-bar__dot {
+  background: var(--hit);
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+
+.live-bar--slow {
+  border-color: rgba(255, 176, 32, 0.4);
+  background: rgba(255, 176, 32, 0.06);
+}
+
+.live-bar--slow .live-bar__dot {
+  background: var(--warn);
+}
+
+.live-bar--waiting .live-bar__dot,
+.live-bar--paused .live-bar__dot {
+  background: var(--text-mute);
+}
+
+.live-bar--stale,
+.live-bar--error {
+  border-color: rgba(226, 0, 26, 0.4);
+  background: rgba(226, 0, 26, 0.07);
+}
+
+.live-bar--stale .live-bar__dot,
+.live-bar--error .live-bar__dot {
+  background: var(--red-text);
+}
+
+.live-bar--upcoming {
+  border-color: var(--ice-line);
+  background: rgba(0, 212, 255, 0.05);
+}
+
+.live-bar--upcoming .live-bar__dot {
+  background: var(--ice);
+}
+
+.live-bar--finished {
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Encart d'information neutre (aucune ligne de resultat). */
+.notice--info {
+  border-color: var(--ice-line);
+  background: rgba(0, 212, 255, 0.06);
+  color: var(--text-dim);
+}
+
+.notice--info strong {
+  color: var(--ice);
+}
+
+/* Pointage complet dans l'en-tete : jamais une heure seule. */
+.race-meta__updated {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  overflow: visible;
+  white-space: normal;
+}
+
+.race-meta__stamp {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ */
+/* Attente initiale : pas de spinner infini                            */
+/* ------------------------------------------------------------------ */
+
+.live-pending {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.live-pending--late {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 176, 32, 0.35);
+  border-radius: var(--radius);
+  background: rgba(255, 176, 32, 0.08);
+  color: #ffe2ad;
+}
+
+.live-pending--late p {
+  margin: 0;
+  flex: 1 1 220px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Athlete suivi                                                       */
+/* ------------------------------------------------------------------ */
+
+.panel__action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-mute);
+  font: inherit;
+  font-size: 0.7rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.panel__action:hover {
+  color: var(--text);
+}
+
+.athlete-focus__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 0 15px 10px;
+  font-size: 0.76rem;
+  color: var(--text-dim);
+}
+
+.athlete-focus__who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 100%;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.athlete-focus__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.athlete-focus__fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.athlete-focus__label {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+
+.athlete-focus__strip {
+  padding: 0 10px 12px;
+}
+
+.phase-est {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--text-mute);
+  font-size: 0.52rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------ */
+/* Colonne Tirs : couche (C) et debout (D) separes                     */
+/* ------------------------------------------------------------------ */
+
+.timing--live {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.timing--live .cell-name {
+  min-width: 0;
+  max-width: none;
+}
+
+.timing--live .col-shoot {
+  width: 96px;
+}
+
+.shoot-groups--live {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  max-width: none;
+}
+
+.shoot-groups--live .shoot-group {
+  display: grid;
+  grid-template-columns: 10px 42px 16px;
+  align-items: center;
+  gap: 3px;
+  min-height: 13px;
+}
+
+/* Bloc couche et bloc debout : couleurs distinctes et ligne de rupture. */
+.shoot-group--switch {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--ice-line);
+}
+
+.shoot-group--prone .shoot-group__pos {
+  color: var(--ice);
+}
+
+.shoot-group--standing .shoot-group__pos {
+  color: var(--gold);
+}
+
+.shoot-group--free .shoot-group__pos {
+  color: var(--text-mute);
+}
+
+.shoot-group__pos {
+  font-size: 0.54rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  color: var(--ice);
+}
+
+.shoot-group__miss {
+  font-size: 0.54rem;
+  color: var(--text-mute);
+  text-align: right;
+}
+
+.shoot-group__miss.is-miss {
+  color: var(--red-text);
+  font-weight: 700;
+}
+
+/* Suite du classement */
+.timing__divider th {
+  padding: 8px 6px 4px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(0, 212, 255, 0.05);
+  color: var(--ice);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.timing__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.timing__more-note {
+  margin-left: auto;
+  font-size: 0.66rem;
+  color: var(--text-mute);
+}
+
+.timing__foot {
+  margin: 0;
+  padding: 6px 14px 10px;
+  font-size: 0.68rem;
+  color: var(--text-mute);
+}
+
+/* ------------------------------------------------------------------ */
+/* Fil des tirs : ligne cliquable                                      */
+/* ------------------------------------------------------------------ */
+
+.feed__row--selectable {
+  padding: 0;
+}
+
+.feed__hit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.feed__hit:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.feed__row.is-selected .feed__hit {
+  background: rgba(0, 212, 255, 0.1);
+  box-shadow: inset 2px 0 0 var(--ice);
+}
+
+.feed__bib {
+  display: inline-block;
+  min-width: 16px;
+  margin-right: 5px;
+  color: var(--text-mute);
+  font-size: 0.62rem;
+}
+
+.feed__pen {
+  flex: 0 0 auto;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(226, 0, 26, 0.1);
+  color: var(--red-text);
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
+.feed__note {
+  margin: 0;
+  padding: 8px 15px 12px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-mute);
+  font-size: 0.66rem;
+}
+
+.feed__group-count {
+  text-align: right;
+}
+
+/* Meme code couleur que la colonne Tirs : C en glace, D en dore. */
+.feed__group--prone .feed__group-title {
+  color: var(--ice);
+}
+
+.feed__group--standing .feed__group-title {
+  color: var(--gold);
+}
+
+.feed__group--standing .feed__group-head {
+  border-top-style: dashed;
+  border-top-color: var(--ice-line);
+}
+
+.feed__group--free .feed__group-title {
+  color: var(--text-dim);
+}
+
+/* ------------------------------------------------------------------ */
+/* Panneau de cibles : complements                                    */
+/* ------------------------------------------------------------------ */
+
+.tsim__nat {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #8fb6d8;
+}
+
+.tsim__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.7rem;
+  color: #9fb2c6;
+}
+
+.tsim__stage-pos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(0, 212, 255, 0.16);
+  color: #9fe6ff;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.tsim__sanction {
+  color: #ffb4a6;
+  font-weight: 650;
+}
+
+.tsim__fact--ok {
+  color: #8fd8b4;
+}
+
+.tsim__fact--wait {
+  color: #d9c07a;
+}
+
+.tsim__recap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tsim__recap-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid rgba(120, 160, 200, 0.2);
+  border-radius: 999px;
+  color: #9fb2c6;
+  font-size: 0.64rem;
+}
+
+.tsim__recap-item.is-current {
+  border-color: rgba(126, 200, 255, 0.55);
+  color: #dcecff;
+}
+
+.tsim__recap-item.is-miss {
+  border-color: rgba(255, 120, 96, 0.55);
+}
+
+.tsim__recap-pos {
+  font-weight: 800;
+  color: #8fb6d8;
+}
+
+.tsim__recap-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ */
+/* Scene : compteurs                                                   */
+/* ------------------------------------------------------------------ */
+
+.scene__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.scene__stat {
+  font-size: 0.66rem;
+  color: var(--text-mute);
+}
+
+.scene__stat strong {
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive : le chronometrage passe avant la carte 3D               */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 959px) {
+  .race-layout {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .race-layout > .race-panels {
+    order: 1;
+  }
+
+  .race-layout > .scene {
+    order: 2;
+  }
+
+  /* La scene collante du bureau recouvrirait le tableau au defilement :
+     sur petit ecran elle redevient un simple bloc, apres le chrono. */
+  .race-layout > .scene:not(.scene--full) {
+    position: relative;
+    top: auto;
+    z-index: 1;
+  }
+}
+
+@media (max-width: 620px) {
+  .race .panel__head {
+    flex-wrap: wrap;
+  }
+
+  .race .panel__count {
+    white-space: normal;
+  }
+
+  .scene {
+    height: 240px;
+  }
+
+  .live-bar {
+    padding: 10px 12px;
+  }
+
+  .live-bar__facts {
+    width: 100%;
+  }
+
+  .live-bar__refresh {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .timing--live .col-shoot {
+    width: 80px;
+  }
+
+  /* Les colonnes masquees ne doivent pas reserve de largeur en table fixe. */
+  .timing--live .col-bib,
+  .timing--live .cell-bib {
+    width: 0;
+  }
+
+  .timing--live .col-rank {
+    width: 30px;
+  }
+
+  .timing--live .col-time {
+    width: 54px;
+  }
+
+  .timing--live .col-gap {
+    width: 52px;
+  }
+
+  .shoot-groups--live .shoot-group {
+    grid-template-columns: 9px 40px 14px;
+    gap: 2px;
+  }
+
+  .timing__divider th {
+    font-size: 0.54rem;
+  }
+
+  .athlete-focus__facts {
+    gap: 4px 12px;
+  }
+
+  .feed__pen {
+    font-size: 0.58rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .timing--live .col-nat {
+    display: none;
+    width: 0;
+  }
+
+  .timing--live .cell-nat {
+    display: none;
+    width: 0;
+  }
+
+  .timing--live .col-rank {
+    width: 30px;
+  }
+
+  .timing--live .col-time {
+    width: 54px;
+  }
+
+  .timing--live .col-gap {
+    width: 52px;
+  }
+
+  .timing--live {
+    font-size: 0.74rem;
+  }
+
+  .athlete-focus__fact {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-bar__dot {
+    animation: none;
+  }
+}

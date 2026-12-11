@@ -52,9 +52,32 @@
 }
 
 .replay-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   margin: 2px 0 0;
   font-size: 0.72rem;
-  color: var(--text-mute);
+  color: var(--text-dim);
+}
+
+/* Etiquette de mode : le panneau dit toujours s'il montre des faits IBU ou
+   une reconstitution. */
+.replay-mode-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.replay-mode-tag--facts {
+  border-color: var(--ice-line);
+  background: var(--ice-soft);
+  color: #8ceaff;
 }
 
 .replay-clock {
@@ -95,6 +118,20 @@
   margin-bottom: -13px;
 }
 
+/* Le chapitre est une cible tactile etroite : le trait porte la forme, pas
+   la couleur seule. Couche / debout : point ; leader : trait rouge ; depart
+   et arrivee : barres cyan. */
+.replay-chapter--shooting .replay-chapter__mark {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(233, 239, 248, 0.62);
+}
+
+.replay-chapter.is-estimated:not(.is-active) .replay-chapter__mark {
+  opacity: 0.82;
+}
+
 .replay-chapter {
   position: absolute;
   bottom: 0;
@@ -130,12 +167,10 @@
   box-shadow: 0 0 8px rgba(0, 212, 255, 0.55);
 }
 
-.replay-chapter--shooting .replay-chapter__mark {
-  background: rgba(233, 239, 248, 0.55);
-}
-
 .replay-chapter--lead .replay-chapter__mark {
-  height: 14px;
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
   background: var(--red);
   box-shadow: 0 0 6px rgba(226, 0, 26, 0.35);
 }
@@ -219,8 +254,8 @@
 .replay-chapter__tip-list {
   display: block;
   margin-top: 3px;
-  color: var(--text-mute);
-  font-size: 0.66rem;
+  color: var(--text-dim);
+  font-size: 0.68rem;
   line-height: 1.4;
 }
 
@@ -478,12 +513,27 @@
 
 .replay-followbar__cta {
   flex: 0 0 auto;
-  padding: 0.32rem 0.6rem;
+  padding: 0.34rem 0.7rem;
   border: 1px solid var(--ice-line);
   border-radius: 999px;
+  background: var(--ice-soft);
+  color: #8ceaff;
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+/* Loupe du champ « suivre un athlete » : le point d'entree est visible. */
+.replay-followbar__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ice-line);
+  border-radius: 50%;
+  background: var(--ice-soft);
   color: var(--ice);
-  font-size: 0.72rem;
-  font-weight: 650;
 }
 
 .replay-quit {
@@ -527,7 +577,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.04);
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 
 .replay-picker__field:focus-within {
@@ -555,7 +605,7 @@
 }
 
 .replay-picker__input::placeholder {
-  color: var(--text-mute);
+  color: var(--text-dim);
 }
 
 .replay-picker__close {
@@ -642,14 +692,14 @@
 .replay-picker__short {
   display: block;
   overflow: hidden;
-  color: var(--text-mute);
+  color: var(--text-dim);
   font-size: 0.68rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .replay-picker__nat {
-  color: var(--text-mute);
+  color: var(--text-dim);
   font-size: 0.68rem;
   font-weight: 650;
 }
@@ -658,7 +708,7 @@
 .replay-picker__empty {
   margin: 0;
   padding: 2px 4px;
-  color: var(--text-mute);
+  color: var(--text-dim);
   font-size: 0.67rem;
   line-height: 1.4;
 }
@@ -666,6 +716,13 @@
 .replay-picker__empty {
   padding: 8px 4px;
   font-size: 0.76rem;
+}
+
+.replay-picker__start {
+  flex: 0 0 auto;
+  color: #8ceaff;
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------------------------------------------------------------
@@ -724,7 +781,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
-  color: var(--text-dim);
+  color: var(--text);
   font-size: 0.73rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -767,7 +824,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--text-dim);
+  color: #cfdaea;
   font-size: 0.72rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -778,6 +835,13 @@
 
 .replay-seg:hover {
   color: var(--text);
+}
+
+/* Un bouton inactif reste lisible : fond leger + texte clair, l'etat actif
+   reste le seul a porter le cyan plein. */
+.replay-seg[aria-pressed='false'] {
+  background: rgba(255, 255, 255, 0.045);
+  color: #dbe6f5;
 }
 
 .replay-seg[aria-pressed='true'] {
@@ -823,8 +887,8 @@
 
 .replay-card-hint {
   margin: 1px 0 0;
-  color: var(--text-mute);
-  font-size: 0.68rem;
+  color: var(--text-dim);
+  font-size: 0.69rem;
 }
 
 .replay-card-tag {
@@ -834,7 +898,7 @@
   padding: 2px 7px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  color: var(--text-dim);
+  color: var(--text);
   font-size: 0.64rem;
   font-weight: 650;
   text-overflow: ellipsis;
@@ -950,7 +1014,7 @@
 
 .replay-card-note {
   margin: 6px 0 0;
-  color: var(--text-mute);
+  color: var(--text-dim);
   font-size: 0.66rem;
   line-height: 1.4;
 }
@@ -958,7 +1022,7 @@
 .replay-empty {
   margin: 0;
   padding: 8px 2px;
-  color: var(--text-mute);
+  color: var(--text-dim);
   font-size: 0.76rem;
   line-height: 1.45;
 }
@@ -991,10 +1055,10 @@
 
 .replay-shoot-group__title {
   margin: 0 0 4px;
-  color: var(--text-mute);
-  font-size: 0.62rem;
+  color: var(--text-dim);
+  font-size: 0.65rem;
   font-weight: 750;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -1096,7 +1160,7 @@
   flex-wrap: wrap;
   gap: 3px 12px;
   margin: 2px 0 0;
-  color: var(--text-mute);
+  color: var(--text-dim);
   font-size: 0.67rem;
 }
 
@@ -1122,6 +1186,73 @@
   font-size: 0.64rem;
   font-weight: 650;
   line-height: 1;
+}
+
+/* ---------------------------------------------------------------------
+   Structure : console de lecture, puis donnees de course
+   --------------------------------------------------------------------- */
+
+/* Les commandes vivent dans une console separee des panneaux de donnees :
+   la hierarchie se lit sans melanger le transport et le classement. */
+.replay-console {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--line);
+}
+
+.replay-data {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.replay-data__label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.replay-data__label::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line-soft);
+}
+
+.replay-board--solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.replay-card-follow {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--ice-line);
+  border-radius: 999px;
+  background: var(--ice-soft);
+  color: #8ceaff;
+  font: inherit;
+  font-size: 0.71rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.replay-card-follow:hover {
+  background: rgba(0, 212, 255, 0.2);
+}
+
+.replay-notes {
+  padding-top: 9px;
+  border-top: 1px solid var(--line-soft);
 }
 
 /* ---------------------------------------------------------------------
@@ -1160,7 +1291,7 @@
   }
 
   .replay-sub {
-    display: none;
+    font-size: 0.68rem;
   }
 
   .replay-clock__now {
@@ -1172,7 +1303,7 @@
   }
 
   .replay-chapter {
-    width: 22px;
+    width: 18px;
   }
 
   /* Pas de survol au doigt : l'infobulle resterait ouverte ou deborderait. */
@@ -1202,7 +1333,25 @@
   }
 
   .replay-followbar {
+    min-height: 44px;
     padding: 6px 6px 6px 8px;
+  }
+
+  .replay-followbar--empty {
+    min-height: 44px;
+  }
+
+  .replay-followbar__icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .replay-now__label {
+    font-size: 0.76rem;
+  }
+
+  .replay-data__label {
+    font-size: 0.59rem;
   }
 
   .replay-followbar__name {
