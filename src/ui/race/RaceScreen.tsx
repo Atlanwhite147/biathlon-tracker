@@ -70,7 +70,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
     if (next === null) return;
     const athlete = athletes.find((item) => item.ibuId === next);
     if (!athlete) return;
-    if (athlete.phase === 'shooting') setFocus('targets');
+    if (athlete.phase === 'shooting') setFocus('range');
     else if (athlete.phase === 'course') setFocus('track');
   };
 

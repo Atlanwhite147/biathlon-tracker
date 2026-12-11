@@ -222,7 +222,7 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
       {hidden.has('arbres') ? null : <VenueTrees geometry={geometry} palette={palette} />}
       {hidden.has('piste') ? null : <VenueTrack geometry={geometry} palette={palette} />}
       {hidden.has('pasdetir') ? null : (
-        <VenueRange geometry={geometry} palette={palette} athletes={athletes} />
+        <VenueRange geometry={geometry} palette={palette} />
       )}
       {hidden.has('portique') ? null : <VenueFinish geometry={geometry} palette={palette} />}
       {hidden.has('panneaux') || hidden.has('piste') ? null : <VenueBoards geometry={geometry} palette={palette} />}

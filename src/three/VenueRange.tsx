@@ -1,32 +1,26 @@
 /**
- * Pas de tir : ligne de tir, cinq couloirs, cibles qui basculent au blanc
- * quand elles sont touchees (rouge sur un tir manque), mur de balles et
- * banniere du site.
+ * Pas de tir : ligne de tir, cinq couloirs, tapis, mur de balles et banniere
+ * du site.
  *
  * Repere local du groupe (contrat de `shootingLines`) : la ligne de tir est a
- * z = 0, les cibles vers +Z (RANGE_DEPTH), les couloirs repartis en X. La piste
- * passe du cote des z negatifs. Chaque element vertical est donc place par
- * rapport a ce +Z : le mur de balles ferme le champ de tir derriere les cibles,
- * la structure couverte et son bandeau surplombent les tireurs, cote piste.
+ * z = 0, la rangee de cibles vers +Z (RANGE_DEPTH), les couloirs repartis en X.
+ * La piste passe du cote des z negatifs. Chaque element vertical est donc place
+ * par rapport a ce +Z : le mur de balles ferme le champ de tir derriere la
+ * rangee de cibles, la structure couverte et son bandeau surplombent les
+ * tireurs, cote piste.
  *
- * Les cibles sont un seul InstancedMesh : les couleurs et l'echelle de chaque
- * cible sont pilotees par les tirs deja enregistres dans AthleteState.
+ * Les cibles ne sont pas modelisees en 3D. La simulation de tir facon
+ * television se lit dans le panneau de cibles de l'interface : vingt-cinq
+ * disques animes au fond du stand n'apportaient rien a la lecture et alourdissaient
+ * la scene pour rien.
  */
 
-import { useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useMemo } from 'react';
 import * as THREE from 'three';
-import type { AthleteState, VenueGeometry, VenuePalette } from '../data/types';
+import type { VenueGeometry, VenuePalette } from '../data/types';
 import { LANE_SPACING, RANGE_DEPTH, RANGE_HALF_WIDTH, SHOOTING_LANES, groundHeight } from './venue';
-import { laneForAthlete } from './venueMotion';
 import { labelTexture } from './venueKit';
 
-const TARGETS_PER_LANE = 5;
-const TARGET_SPACING = 1.15;
-/** Hauteur du centre d'une cible au-dessus de la dalle. */
-const TARGET_Y = 1.08;
-/** Distance de la ligne de tir a la rangee de cibles. */
-const TARGET_Z = RANGE_DEPTH - 1.1;
 /** Epaisseur de la dalle du pas de tir au-dessus du terrain. */
 const FLOOR_LIFT = 0.14;
 /** Dalle derriere la ligne de tir, cote piste : zone d'arrivee des athletes. */
@@ -38,59 +32,11 @@ const PAINT_LIFT = 0.05;
 /** Profondeur d'un tapis de tir, derriere la ligne. */
 const MAT_DEPTH = 1.8;
 
-type TargetState = 0 | 1 | 2; // 0 = noir, 1 = touche, 2 = manque
-
-const TARGET_COUNT = SHOOTING_LANES * TARGETS_PER_LANE;
-
 /** Abscisse locale du centre de chaque couloir, dans l'ordre des couloirs. */
 const LANE_X = Array.from(
   { length: SHOOTING_LANES },
   (_, lane) => (lane - (SHOOTING_LANES - 1) / 2) * LANE_SPACING,
 );
-
-/** Etat des cibles deduit des tirs deja enregistres, couloir par couloir. */
-function computeTargets(athletes: AthleteState[]): TargetState[] {
-  const stages = new Array<number>(SHOOTING_LANES).fill(-1);
-  const shotsPerLane: boolean[][] = Array.from({ length: SHOOTING_LANES }, () => []);
-  if (!Array.isArray(athletes)) return new Array<TargetState>(TARGET_COUNT).fill(0);
-
-  for (const athlete of athletes) {
-    if (!athlete || !Array.isArray(athlete.shooting) || athlete.shooting.length === 0) continue;
-    const lane = laneForAthlete(athlete.ibuId);
-    let entry = athlete.shooting[athlete.shooting.length - 1];
-    if (athlete.phase === 'shooting' && athlete.shootingStage !== null) {
-      const current = athlete.shooting.find((s) => s.stage === athlete.shootingStage);
-      if (current) entry = current;
-    }
-    if (!entry || !Array.isArray(entry.shots)) continue;
-    if (entry.stage >= stages[lane]) {
-      stages[lane] = entry.stage;
-      shotsPerLane[lane] = entry.shots;
-    }
-  }
-
-  const result = new Array<TargetState>(TARGET_COUNT).fill(0);
-  for (let lane = 0; lane < SHOOTING_LANES; lane++) {
-    const shots = shotsPerLane[lane];
-    for (let k = 0; k < TARGETS_PER_LANE; k++) {
-      const hit = shots[k];
-      result[lane * TARGETS_PER_LANE + k] = hit === undefined ? 0 : hit ? 1 : 2;
-    }
-  }
-  return result;
-}
-
-const black = new THREE.Color('#101418');
-const white = new THREE.Color('#f3f8ff');
-const red = new THREE.Color('#d93a2b');
-const scratchColor = new THREE.Color();
-const scratchMatrix = new THREE.Matrix4();
-const scratchQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-const scratchPos = new THREE.Vector3();
-const scratchScale = new THREE.Vector3();
-const AXIS_X = new THREE.Vector3(1, 0, 0);
-const AXIS_Y = new THREE.Vector3(0, 1, 0);
-const flipQuat = new THREE.Quaternion();
 
 /**
  * Repere du pas de tir : origine sur la ligne de tir, +Z vers les cibles.
@@ -153,14 +99,10 @@ function surfaceGeometry(
 interface Props {
   geometry: VenueGeometry;
   palette: VenuePalette;
-  athletes: AthleteState[];
 }
 
-export default function VenueRange({ geometry, palette, athletes }: Props) {
+export default function VenueRange({ geometry, palette }: Props) {
   const line = geometry.shootingLines[0] ?? { stage: 0, x: 0, z: 0, facing: 0 };
-  const states = useMemo(() => computeTargets(athletes), [athletes]);
-  const discs = useRef<THREE.InstancedMesh>(null);
-  const frames = useRef<THREE.InstancedMesh>(null);
 
   // Le pas de tir doit etre pose a la hauteur du terrain a cet endroit : a
   // y = 0 sur un site de montagne, la plateforme traversait la pente.
@@ -169,25 +111,6 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
     () => ({ geometry, x: line.x, z: line.z, facing: line.facing, baseY: rangeY }),
     [geometry, line.x, line.z, line.facing, rangeY],
   );
-
-  const previous = useRef<TargetState[]>(new Array<TargetState>(TARGET_COUNT).fill(0));
-  const flash = useRef<Float32Array>(new Float32Array(TARGET_COUNT));
-  const flip = useRef<Float32Array>(new Float32Array(TARGET_COUNT).fill(1));
-
-  // Chaque cible est posee sur la dalle a son aplomb : sur un terrain en
-  // pente, une rangee a y constant serait enterree d'un cote et en l'air de
-  // l'autre.
-  const basePositions = useMemo(() => {
-    const list: Array<[number, number, number]> = [];
-    for (let lane = 0; lane < SHOOTING_LANES; lane++) {
-      const laneX = LANE_X[lane];
-      for (let k = 0; k < TARGETS_PER_LANE; k++) {
-        const x = laneX + (k - (TARGETS_PER_LANE - 1) / 2) * TARGET_SPACING;
-        list.push([x, groundAt(frame, x, TARGET_Z) + TARGET_Y, TARGET_Z]);
-      }
-    }
-    return list;
-  }, [frame]);
 
   const banner = useMemo(
     () =>
@@ -203,76 +126,6 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
       }),
     [geometry.profile.name, palette.accent],
   );
-
-  useLayoutEffect(() => {
-    const discMesh = discs.current;
-    const frameMesh = frames.current;
-    if (!discMesh || !frameMesh) return;
-    for (let i = 0; i < TARGET_COUNT; i++) {
-      const [x, y, z] = basePositions[i];
-      scratchPos.set(x, y, z);
-      scratchScale.set(1, 1, 1);
-      scratchMatrix.compose(scratchPos, scratchQuat, scratchScale);
-      discMesh.setMatrixAt(i, scratchMatrix);
-      discMesh.setColorAt(i, black);
-      scratchPos.set(x, y, z - 0.22);
-      scratchScale.set(1, 1, 1);
-      scratchMatrix.compose(scratchPos, scratchQuat, scratchScale);
-      frameMesh.setMatrixAt(i, scratchMatrix);
-    }
-    discMesh.instanceMatrix.needsUpdate = true;
-    if (discMesh.instanceColor) discMesh.instanceColor.needsUpdate = true;
-    frameMesh.instanceMatrix.needsUpdate = true;
-    discMesh.computeBoundingSphere();
-    frameMesh.computeBoundingSphere();
-    flip.current.fill(1);
-    flash.current.fill(0);
-  }, [basePositions]);
-
-  useFrame((_, delta) => {
-    const discMesh = discs.current;
-    if (!discMesh) return;
-    const step = Math.min(delta, 0.1);
-    const prev = previous.current;
-    const flashes = flash.current;
-    const flips = flip.current;
-
-    // Les cinq balles d'une serie arrivent dans la meme donnee : sans
-    // decalage, les cinq cibles basculeraient d'un coup. On les fait tomber
-    // l'une apres l'autre, du premier au cinquieme couloir de la serie.
-    let rank = 0;
-    for (let i = 0; i < TARGET_COUNT; i++) {
-      const state = states[i];
-      if (state !== prev[i]) {
-        prev[i] = state;
-        if (state !== 0) {
-          flashes[i] = 1;
-          flips[i] = -0.26 * (rank % TARGETS_PER_LANE);
-          rank += 1;
-        }
-      }
-      if (flashes[i] > 0) flashes[i] = Math.max(0, flashes[i] - step * 1.9);
-      if (flips[i] < 1) flips[i] = Math.min(1, flips[i] + step * 3.4);
-
-      const source = state === 1 ? white : state === 2 ? red : black;
-      const boost = 1 + flashes[i] * 0.9;
-      scratchColor.setRGB(source.r * boost, source.g * boost, source.b * boost);
-      discMesh.setColorAt(i, scratchColor);
-
-      // basculement de la cible (rotation autour de son axe horizontal)
-      const [x, y, z] = basePositions[i];
-      const angle = Math.max(0, flips[i]) * Math.PI;
-      flipQuat.setFromAxisAngle(AXIS_X, angle);
-      scratchQuat.multiply(flipQuat);
-      scratchPos.set(x, y, z);
-      scratchScale.setScalar(1 + flashes[i] * 0.24);
-      scratchMatrix.compose(scratchPos, scratchQuat, scratchScale);
-      discMesh.setMatrixAt(i, scratchMatrix);
-      scratchQuat.setFromAxisAngle(AXIS_Y, Math.PI);
-    }
-    discMesh.instanceMatrix.needsUpdate = true;
-    if (discMesh.instanceColor) discMesh.instanceColor.needsUpdate = true;
-  });
 
   // Dalle du pas de tir. Le pourtour est pose EXACTEMENT sur le terrain : la
   // dalle se fond dans la neige au lieu de former une marche tout autour. Seul
@@ -365,8 +218,9 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
     // cote le plus bas est donc plus long.
     const top = Math.max(...feet) + 7.2;
     const masts = mastX.map((lx, index) => ({ lx, lz: mastZ, base: feet[index] - 0.6, top }));
-    // Toit peu profond : il couvre les tireurs sans masquer les cibles depuis
-    // la camera du stade, qui passe bien au-dessus de son bord avant.
+    // Toit peu profond : il couvre les tireurs sans masquer la rangee de
+    // cibles depuis la camera du stade, qui passe bien au-dessus de son bord
+    // avant.
     const front = 0.2;
     const back = -3.4;
     return { masts, top, front, depth: front - back, center: (front + back) / 2 };
@@ -405,16 +259,6 @@ export default function VenueRange({ geometry, palette, athletes }: Props) {
           <meshStandardMaterial color="#2b3d4f" roughness={0.8} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-4} />
         </mesh>
       ))}
-
-      {/* cibles */}
-      <instancedMesh ref={discs} args={[undefined, undefined, TARGET_COUNT]} frustumCulled={false} castShadow>
-        <circleGeometry args={[0.44, 16]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.55} metalness={0.05} side={THREE.DoubleSide} />
-      </instancedMesh>
-      <instancedMesh ref={frames} args={[undefined, undefined, TARGET_COUNT]} frustumCulled={false}>
-        <boxGeometry args={[1.05, 1.25, 0.16]} />
-        <meshStandardMaterial color="#2a3744" roughness={0.7} metalness={0.25} />
-      </instancedMesh>
 
       {/* mur de balles */}
       <mesh position={[0, wall.center, wall.z]} castShadow receiveShadow>

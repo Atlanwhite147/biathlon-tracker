@@ -18,10 +18,8 @@ import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VenueGeometry } from '../data/types';
-import { RANGE_DEPTH, groundHeight } from './venue';
 
-/** 'targets' : gros plan televise sur la rangee de cibles du pas de tir. */
-export type Focus = 'overview' | 'range' | 'track' | 'targets';
+export type Focus = 'overview' | 'range' | 'track';
 
 export interface CameraPreset {
   position: THREE.Vector3;
@@ -190,23 +188,10 @@ export function computePresets(geometry: VenueGeometry, aspect = 1.5, fovDeg = D
   // Cibles : le cadrage des chaines pendant les tirs, derriere l'epaule du
   // tireur, la rangee de cinq cibles plein cadre.
   // Le sol du site n'est pas a y = 0 : sur un terrain de montagne la dalle du
-  // pas de tir peut se trouver a 60 m. Les hauteurs de camera se lisent donc
-  // par rapport a l'altitude reelle du stand, sinon la camera passe sous terre.
-  // Chaque point lit l'altitude du terrain a SON aplomb : sur une pente, une
-  // rangee de cibles a altitude constante se retrouve enterree d'un cote.
-  const rowX = line.x + forward.x * (RANGE_DEPTH - 1.1);
-  const rowZ = line.z + forward.z * (RANGE_DEPTH - 1.1);
-  const targetRow = new THREE.Vector3(rowX, groundHeight(geometry, rowX, rowZ) + 1.1, rowZ);
-  const camX = targetRow.x - forward.x * 13 + right.x * 5.5;
-  const camZ = targetRow.z - forward.z * 13 + right.z * 5.5;
-  const targetsPos = new THREE.Vector3(camX, groundHeight(geometry, camX, camZ) + 3.1, camZ);
-  const targetsTarget = targetRow.clone();
-
   return {
     overview,
     range: { position: rangePos, target: rangeTarget },
     track,
-    targets: { position: targetsPos, target: targetsTarget },
   };
 }
 

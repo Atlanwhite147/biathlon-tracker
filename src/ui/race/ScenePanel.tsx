@@ -8,12 +8,11 @@ const VenueMinimap = lazy(() => import('../../three/VenueMinimap'));
 import { useBodyLock, useEscape } from '../hooks';
 import { LiveDot } from '../components/common';
 
-export type SceneFocus = 'overview' | 'range' | 'track' | 'targets';
+export type SceneFocus = 'overview' | 'range' | 'track';
 
 const FOCUS_OPTIONS: Array<{ value: SceneFocus; label: string }> = [
   { value: 'overview', label: "Vue d'ensemble" },
   { value: 'range', label: 'Pas de tir' },
-  { value: 'targets', label: 'Cibles' },
   { value: 'track', label: 'Piste' },
 ];
 
