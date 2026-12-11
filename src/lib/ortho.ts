@@ -122,7 +122,7 @@ function winterGrade(source: CanvasImageSource): HTMLCanvasElement | null {
   // inventee.
   const filtered = typeof context.filter === 'string';
   if (filtered) {
-    context.filter = 'grayscale(1) brightness(1.34) contrast(0.72)';
+    context.filter = 'grayscale(0.9) brightness(1.16) contrast(0.98)';
   }
   context.drawImage(source, 0, 0, ORTHO_SIZE, ORTHO_SIZE);
   if (filtered) {
@@ -138,7 +138,7 @@ function winterGrade(source: CanvasImageSource): HTMLCanvasElement | null {
   }
   // une pointe de bleu pour l'ambiance froide
   context.globalCompositeOperation = 'source-over';
-  context.fillStyle = 'rgba(214, 229, 247, 0.22)';
+  context.fillStyle = 'rgba(219, 232, 248, 0.16)';
   context.fillRect(0, 0, ORTHO_SIZE, ORTHO_SIZE);
   return canvas;
 }
