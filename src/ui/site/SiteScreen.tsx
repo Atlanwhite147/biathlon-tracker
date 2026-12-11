@@ -81,7 +81,15 @@ export function SiteScreen({ venueId, season }: { venueId: string; season: Seaso
     );
   }
 
-  const athletes: AthleteState[] = snapshot ? sortAthletes(snapshot.athletes).slice(0, 10) : [];
+  // Sur la page d'un site, aucune course n'est forcement en cours : les
+  // positions reelles du dernier classement sont toutes au meme point (la
+  // ligne d'arrivee), ce qui donne un tas de points superposes. On les repartit
+  // donc regulierement sur le parcours, et la legende le dit clairement.
+  const ranked = snapshot ? sortAthletes(snapshot.athletes).slice(0, 10) : [];
+  const illustrative = ranked.length > 1 && !ranked.some((a) => (a.progress ?? 0) > 0 && (a.progress ?? 0) < 1);
+  const athletes: AthleteState[] = illustrative
+    ? ranked.map((athlete, index) => ({ ...athlete, phase: 'course' as const, progress: (index + 1) / (ranked.length + 1) }))
+    : ranked;
   const flag = flagEmoji(venue.nat);
   const raceLabel = latestRace
     ? `${latestRace.competition.Description} — ${latestRace.event.ShortDescription}`
@@ -194,9 +202,11 @@ export function SiteScreen({ venueId, season }: { venueId: string; season: Seaso
                 : 'Vue 3D du site'}
             </p>
             <p className="site-scene__caption-sub">
-              {athletes.length > 0
-                ? `${athletes.length} athlètes du dernier classement sur le parcours`
-                : 'Aucun athlète à afficher pour le moment'}
+              {athletes.length === 0
+                ? 'Aucun athlète à afficher pour le moment'
+                : illustrative
+                  ? `${athletes.length} athlètes du dernier classement, répartis à titre indicatif`
+                  : `${athletes.length} athlètes du dernier classement sur le parcours`}
             </p>
           </div>
           {error ? (
