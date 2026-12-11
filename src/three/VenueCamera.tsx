@@ -14,14 +14,24 @@
  * reference, donc elle s'adapte a l'aspect du canvas et au site. Les plans
  * sont enfin degages du relief : si un versant coupe la ligne de visee, la
  * camera est relevee juste au-dessus.
+ *
+ * Un suivi d'athlete prend la main quand `followAthleteId` designe un athlete
+ * present : la camera rejoint alors sa position monde reelle par un
+ * amortissement exponentiel, avec un cadrage qui suit la phase (course =
+ * plan large, tir = plan serre sur la ligne de tir). Les phases terminees ou
+ * en attente, comme la disparition du suivi, rendent la main aux cadrages
+ * fixes par la meme interpolation douce : aucun saut, et le reglage `?cam=`
+ * ni OrbitControls ne sont contournes.
  */
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { VenueGeometry } from '../data/types';
+import type { AthleteState, VenueGeometry } from '../data/types';
 import { groundHeight } from './venue';
+import { athletePose, createMotion, laneForAthlete, stepMotion } from './venueMotion';
+import type { AthleteMotion } from './venueMotion';
 
 export type Focus = 'overview' | 'range' | 'track';
 
@@ -72,6 +82,25 @@ const OVERVIEW_BUILDING_WEIGHT = 2;
 const OVERVIEW_CENTER_BIAS = 0.55;
 /** Ecarts angulaires testes autour du cap de la vue d'ensemble, en radians. */
 const OVERVIEW_AZIMUTHS: ReadonlyArray<number> = [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2];
+
+/** Distance horizontale derriere l'athlete, plan de suivi large (course). */
+const FOLLOW_COURSE_DISTANCE = 46;
+/** Hauteur du plan de suivi large, en metres (plongee moderee). */
+const FOLLOW_COURSE_HEIGHT = 20;
+/** Anticipation de la visee sur le cap de l'athlete, en metres (course). */
+const FOLLOW_COURSE_LEAD = 6;
+/** Distance horizontale du plan serre sur le pas de tir, en metres. */
+const FOLLOW_SHOOT_DISTANCE = 32;
+/** Hauteur du plan serre, en metres. */
+const FOLLOW_SHOOT_HEIGHT = 12;
+/** Anticipation de la visee vers la ligne de tir, en metres. */
+const FOLLOW_SHOOT_LEAD = 10;
+/** Hauteur de visee sur l'athlete, en metres. */
+const FOLLOW_EYE = 1.6;
+/** Constante de l'amortissement exponentiel du suivi, en 1/s. */
+const FOLLOW_DAMPING = 2.2;
+/** Ecart en dessous duquel le retour au cadrage fixe est considere fini. */
+const RETURN_EPSILON = 0.6;
 
 type Triple = readonly [number, number, number];
 
@@ -343,6 +372,28 @@ export function computePresets(geometry: VenueGeometry, aspect = 1.5, fovDeg = D
 interface Props {
   geometry: VenueGeometry;
   focus: Focus;
+  /** Athletes de la scene : le suivi a besoin de leur etat reel. */
+  athletes?: AthleteState[];
+  /** Dossard suivi, ou null pour rendre la main aux cadrages fixes. */
+  followAthleteId?: string | null;
+}
+
+/** Athlete suivi, avec le couloir et le rang qui servent a athletePose. */
+interface FollowConfig {
+  athlete: AthleteState;
+  lane: number;
+  slot: number;
+}
+
+/** Etat de la transition entre suivi amorti et cadrages fixes. */
+type FollowPhase = 'idle' | 'following' | 'returning';
+
+interface FollowState {
+  phase: FollowPhase;
+  destination: CameraPreset | null;
+  /** Cadrage et presets ayant servi a calculer la destination de retour. */
+  sourceFocus: Focus | null;
+  sourcePresets: CameraPresets | null;
 }
 
 /**
@@ -360,7 +411,75 @@ function cameraOverride(): { az: number; el: number; dist: number } | null {
   return { az: (az * Math.PI) / 180, el: (el * Math.PI) / 180, dist: Math.max(35, dist) };
 }
 
-export default function VenueCamera({ geometry, focus }: Props) {
+/**
+ * Destination reelle d'un cadrage fixe : le plan calcule, eventuellement
+ * remplace par le reglage `?cam=`. Sert autant a la pose initiale qu'au
+ * retour amorti apres un suivi, pour ne jamais contourner le parametre.
+ */
+function presetDestination(preset: CameraPreset): CameraPreset {
+  const target = preset.target.clone();
+  const position = preset.position.clone();
+  const override = cameraOverride();
+  if (override) {
+    const { az, el, dist } = override;
+    const horizontal = dist * Math.cos(el);
+    position.set(
+      target.x + horizontal * Math.sin(az),
+      target.y + dist * Math.sin(el),
+      target.z + horizontal * Math.cos(az),
+    );
+  }
+  return { position, target };
+}
+
+const followPosition = new THREE.Vector3();
+const followDesiredPreset: CameraPreset = {
+  position: new THREE.Vector3(),
+  target: new THREE.Vector3(),
+};
+
+/**
+ * Consigne de suivi : la camera se tient derriere l'athlete, au-dessus, et
+ * vise legerement devant lui. Le cap vient de athletePose (direction de la
+ * piste, ramenee vers la direction de tir pendant un tir) : le plan serre
+ * tombe donc naturellement sur le stand et la ligne de tir, en sur-epaule.
+ *
+ * La position monde est celle de athletePose, alimentee par un motion propre
+ * que stepMotion fait vivre avec `loopT` : un seul tour physique, jamais le
+ * `progress` abstrait de la course entiere.
+ */
+function followDesired(
+  geometry: VenueGeometry,
+  config: FollowConfig,
+  motion: AthleteMotion,
+  out: CameraPreset,
+): void {
+  const { athlete, lane, slot } = config;
+  const yaw = athletePose(geometry, athlete, motion, lane, slot, followPosition);
+  const dx = Math.sin(yaw);
+  const dz = Math.cos(yaw);
+  const shooting = athlete.phase === 'shooting';
+  const distance = shooting ? FOLLOW_SHOOT_DISTANCE : FOLLOW_COURSE_DISTANCE;
+  const height = shooting ? FOLLOW_SHOOT_HEIGHT : FOLLOW_COURSE_HEIGHT;
+  const lead = shooting ? FOLLOW_SHOOT_LEAD : FOLLOW_COURSE_LEAD;
+
+  out.position.set(
+    followPosition.x - dx * distance,
+    followPosition.y + height,
+    followPosition.z - dz * distance,
+  );
+  out.target.set(
+    followPosition.x + dx * lead,
+    followPosition.y + FOLLOW_EYE,
+    followPosition.z + dz * lead,
+  );
+  // La consigne elle-meme reste hors du sol : l'amortissement ne doit pas
+  // tirer la camera vers un point enterre sur un versant.
+  const floor = groundHeight(geometry, out.position.x, out.position.z) + FLOOR_MARGIN;
+  if (out.position.y < floor) out.position.y = floor;
+}
+
+export default function VenueCamera({ geometry, focus, athletes, followAthleteId }: Props) {
   const controls = useThree((state) => state.controls) as unknown as ControlsLike | null;
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
@@ -368,6 +487,30 @@ export default function VenueCamera({ geometry, focus }: Props) {
   const aspect = size.height > 0 ? size.width / size.height : 1.5;
   const fov = (camera as THREE.PerspectiveCamera).fov || DEFAULT_FOV;
   const presets = useMemo(() => computePresets(geometry, aspect, fov), [geometry, aspect, fov]);
+
+  const list = Array.isArray(athletes) ? athletes : [];
+  // Athlete suivi : il doit exister dans la liste ; son couloir et son rang
+  // sont ceux que VenueAthletes utilise pour athletePose.
+  const followConfig = useMemo<FollowConfig | null>(() => {
+    if (!followAthleteId) return null;
+    const slot = list.findIndex((athlete) => athlete.ibuId === followAthleteId);
+    if (slot < 0) return null;
+    return { athlete: list[slot], lane: laneForAthlete(followAthleteId), slot };
+  }, [followAthleteId, list]);
+
+  const focusRef = useRef(focus);
+  focusRef.current = focus;
+
+  // 'idle' : OrbitControls a la main. 'following' : suivi amorti.
+  // 'returning' : retour amorti vers un cadrage fixe avant de rendre la main.
+  const followState = useRef<FollowState>({ phase: 'idle', destination: null, sourceFocus: null, sourcePresets: null });
+  // Motion propre au suivi : memes donnees et meme pas de temps que celui de
+  // VenueAthletes, donc la consigne suit la position monde reellement affichee.
+  const followMotion = useRef<{ ibuId: string; motion: AthleteMotion } | null>(null);
+  // Interaction utilisateur sur l'orbite (onStart). Le suivi n'est pas coupe :
+  // il reprend a la frame suivante, c'est le comportement attendu. Le drapeau
+  // ne fait que laisser une image a OrbitControls, sans gain ni boucle.
+  const interacted = useRef(false);
 
   // Le changement de cadrage ne doit dependre QUE du cadrage demande. Quand
   // l'effet dependait aussi de `presets`, chaque rendu relancait la transition
@@ -388,20 +531,13 @@ export default function VenueCamera({ geometry, focus }: Props) {
     if (previous && previous.focus === focus && previous.geometry === geometry && previous.controls === controls) return;
     applied.current = { focus, geometry, controls };
 
-    const preset = presetsRef.current[focus];
-    const target = preset.target.clone();
-    const position = preset.position.clone();
-    const override = cameraOverride();
-    if (override) {
-      const { az, el, dist } = override;
-      const horizontal = dist * Math.cos(el);
-      position.set(
-        target.x + horizontal * Math.sin(az),
-        target.y + dist * Math.sin(el),
-        target.z + horizontal * Math.cos(az),
-      );
-    }
-    camera.position.copy(position);
+    // Pendant un suivi ou un retour amorti, la camera appartient a la frame :
+    // la teleporter ici annulerait la transition douce. Le retour est deja
+    // amorti dans useFrame, avec la meme destination (et le meme ?cam=).
+    if (followState.current.phase !== 'idle') return;
+
+    const dest = presetDestination(presetsRef.current[focus]);
+    camera.position.copy(dest.position);
     // La visee doit etre posee AUSSI sur les controleurs : OrbitControls recale
     // l'orientation de la camera sur sa propre cible a chaque image. Tant que
     // cette cible restait a l'origine (valeur par defaut, jamais remplie
@@ -410,19 +546,107 @@ export default function VenueCamera({ geometry, focus }: Props) {
     // l'origine (Grand-Bornand 1,3 km, Arber 1,6 km) affichaient donc un pan de
     // terrain vide au lieu du stade.
     if (controls) {
-      controls.target.copy(target);
+      controls.target.copy(dest.target);
       controls.update();
     }
-    camera.lookAt(target);
+    camera.lookAt(dest.target);
   }, [focus, geometry, camera, controls]);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
+    // Une interaction sur l'orbite est laissee a OrbitControls pour cette
+    // image : le suivi reprend des la frame suivante (comportement attendu),
+    // sans coup de fouet, boucle ni oscillation.
+    const handoff = interacted.current;
+    interacted.current = false;
+
     // Jamais sous le terrain : le sol est celui du maillage affiche, lu a
     // l'aplomb de la camera. La garde precedente comparait a une altitude
     // absolue (y >= 4) et laissait la camera entrer dans les versants.
     const floor = groundHeight(geometry, camera.position.x, camera.position.z) + FLOOR_MARGIN;
     if (camera.position.y < floor) camera.position.y = floor;
+    if (handoff) return;
+
+    const step = Math.min(0.12, Math.max(0, delta));
+    const state = followState.current;
+    const config = followConfig;
+    const phase = config?.athlete.phase;
+    // Seules la course et le tir donnent lieu a un suivi. 'finished' et
+    // 'waiting' renvoient au cadrage fixe overview, comme la fin du suivi.
+    const active = config !== null && (phase === 'course' || phase === 'shooting');
+    // Une seule constante d'amortissement exponentiel pour le suivi ET les
+    // bascules de phase : systeme du premier ordre stable, donc ni saut ni
+    // oscillation, meme quand la consigne change d'un coup.
+    const k = 1 - Math.exp(-step * FOLLOW_DAMPING);
+    let lookTarget: THREE.Vector3 | null = null;
+
+    if (active && config) {
+      const athlete = config.athlete;
+      if (!followMotion.current || followMotion.current.ibuId !== athlete.ibuId) {
+        // Initialisation sur la boucle physique (loopT), jamais sur le
+        // progress abstrait de la course entiere.
+        const initial = athlete.loopT ?? athlete.progress;
+        followMotion.current = { ibuId: athlete.ibuId, motion: createMotion(initial) };
+      }
+      stepMotion(followMotion.current.motion, athlete, step);
+      followDesired(geometry, config, followMotion.current.motion, followDesiredPreset);
+      camera.position.lerp(followDesiredPreset.position, k);
+      if (controls) controls.target.lerp(followDesiredPreset.target, k);
+      lookTarget = controls ? controls.target : followDesiredPreset.target;
+      state.phase = 'following';
+      state.destination = null;
+      state.sourceFocus = null;
+      state.sourcePresets = null;
+    } else {
+      // Retour propre aux cadrages fixes : overview pour les phases terminees
+      // ou en attente, sinon le plan courant. La destination honore ?cam=.
+      const returnFocus = phase === 'finished' || phase === 'waiting' ? 'overview' : focusRef.current;
+      if (state.phase !== 'idle') {
+        // La destination est recalculee si le cadrage ou les presets changent
+        // pendant le retour (bouton de plan, arrivee des donnees reelles) :
+        // seule la consigne bouge, la camera reste sur sa trajectoire amortie.
+        if (
+          !state.destination ||
+          state.sourceFocus !== returnFocus ||
+          state.sourcePresets !== presetsRef.current
+        ) {
+          state.destination = presetDestination(presetsRef.current[returnFocus]);
+          state.sourceFocus = returnFocus;
+          state.sourcePresets = presetsRef.current;
+        }
+        state.phase = 'returning';
+        const dest = state.destination;
+        camera.position.lerp(dest.position, k);
+        if (controls) controls.target.lerp(dest.target, k);
+        lookTarget = controls ? controls.target : dest.target;
+        // Transition achevee : on pose exactement la destination (pour ne pas
+        // laisser un residu d'amortissement) puis on rend la main a
+        // OrbitControls, qui conserve ses limites et le reglage ?cam=.
+        const close = camera.position.distanceToSquared(dest.position) < RETURN_EPSILON * RETURN_EPSILON;
+        const aimed = !controls || controls.target.distanceToSquared(dest.target) < RETURN_EPSILON * RETURN_EPSILON;
+        if (close && aimed) {
+          camera.position.copy(dest.position);
+          if (controls) controls.target.copy(dest.target);
+          state.phase = 'idle';
+          state.destination = null;
+          state.sourceFocus = null;
+          state.sourcePresets = null;
+          // La visee finale est posee sur la cible exacte, pas sur le residu
+          // d'amortissement de la frame precedente.
+          lookTarget = controls ? controls.target : dest.target;
+        }
+      }
+    }
+
+    // OrbitControls recale la visee a la frame suivante ; on la pose aussi ici
+    // pour que l'image rendue des cette frame soit correcte.
+    if (lookTarget) camera.lookAt(lookTarget);
   });
+
+  // Le suivi reste actif apres une interaction : il reprend a la frame
+  // suivante (attendu). Le drapeau ne declenche ni desactivation ni boucle.
+  const onControlsStart = useCallback(() => {
+    interacted.current = true;
+  }, []);
 
   return (
     <OrbitControls
@@ -435,6 +659,7 @@ export default function VenueCamera({ geometry, focus }: Props) {
       maxDistance={MAX_DISTANCE}
       maxPolarAngle={Math.PI / 2 - 0.045}
       minPolarAngle={0.12}
+      onStart={onControlsStart}
     />
   );
 }

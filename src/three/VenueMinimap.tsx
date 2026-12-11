@@ -304,6 +304,45 @@ function buildModel(raw: RawMap, width: number, height: number): MiniMapModel {
   };
 }
 
+/**
+ * Fraction physique sur la boucle : loopT quand le moteur de replay le
+ * fournit, sinon progress. Renvoie null si aucune donnee fiable n'existe.
+ */
+function loopFraction(athlete: AthleteState): number | null {
+  const loop = athlete.loopT;
+  const value = Number.isFinite(loop ?? NaN) ? (loop as number) : athlete.progress;
+  if (!Number.isFinite(value)) return null;
+  return clamp(value, 0, 1);
+}
+
+/**
+ * Trace de la portion de boucle restante, de la fraction `t` jusqu'a la
+ * ligne d'arrivee (fin du trace de course). Tous les points viennent du
+ * modele projete : aucune position n'est inventee.
+ */
+function remainingCoursePath(
+  course: CourseLine,
+  t: number,
+  project: (x: number, z: number) => [number, number],
+): string | null {
+  const { points, cumulative, total } = course;
+  if (points.length < 2 || !Number.isFinite(t) || total <= 0) return null;
+  const target = clamp(t, 0, 1) * total;
+  let i = 0;
+  while (i < points.length - 2 && cumulative[i + 1] < target) i += 1;
+  const seg = cumulative[i + 1] - cumulative[i] || 1;
+  const local = clamp((target - cumulative[i]) / seg, 0, 1);
+  const p = points[i];
+  const q = points[Math.min(i + 1, points.length - 1)];
+  const [sx, sy] = project(p[0] + (q[0] - p[0]) * local, p[1] + (q[1] - p[1]) * local);
+  let path = `M${sx.toFixed(1)} ${sy.toFixed(1)}`;
+  for (let j = i + 1; j < points.length; j += 1) {
+    const [x, y] = project(points[j][0], points[j][1]);
+    path += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return path;
+}
+
 /** Position (et orientation) sur un trace, a la fraction `t` de sa longueur. */
 function pointOnCourse(
   course: CourseLine,
@@ -403,19 +442,32 @@ export function VenueMinimap({
   );
 
   const list = Array.isArray(athletes) ? athletes : [];
+  const selectedId = typeof selectedAthleteId === 'string' && selectedAthleteId.length > 0 ? selectedAthleteId : null;
   const lap = raw ? (raw.lap > 0 ? raw.lap : model?.course.total ?? 0) : 0;
 
-  // seules les positions dependent de la course : pas de recalcul de geometrie
+  // seules les positions dependent de la course : pas de recalcul de geometrie.
+  // loopT decrit la position physique sur la boucle (comme la scene 3D) ; a
+  // defaut on retombe sur progress, comme avant.
   const dots = useMemo(() => {
     if (!model) return [];
     return list
       .map((athlete) => {
-        const progress = Number.isFinite(athlete.progress) ? clamp(athlete.progress, 0, 1) : 0;
-        const { point } = pointOnCourse(model.course, progress, model.project);
-        return { athlete, x: point[0], y: point[1], selected: athlete.ibuId === selectedAthleteId };
+        const { point } = pointOnCourse(model.course, loopFraction(athlete) ?? 0, model.project);
+        return { athlete, x: point[0], y: point[1], selected: athlete.ibuId === selectedId };
       })
       .sort((a, b) => Number(a.selected) - Number(b.selected));
-  }, [model, list, selectedAthleteId]);
+  }, [model, list, selectedId]);
+
+  // portion de boucle restante jusqu'a la ligne d'arrivee : uniquement si le
+  // suivi existe dans les donnees ET si sa position est connue.
+  const remaining = useMemo(() => {
+    if (!model || !selectedId) return null;
+    const athlete = list.find((item) => item.ibuId === selectedId);
+    if (!athlete || athlete.phase === 'waiting' || athlete.phase === 'finished') return null;
+    const t = loopFraction(athlete);
+    if (t === null || t >= 0.995) return null;
+    return remainingCoursePath(model.course, t, model.project);
+  }, [model, list, selectedId]);
 
   if (!model) {
     return (
@@ -470,6 +522,22 @@ export function VenueMinimap({
         <path className="minimap__course-edge" d={model.coursePath} />
         <path className="minimap__course" d={model.coursePath} />
 
+        {/* reste de la boucle du suivi : couleur distincte, calculee depuis
+            loopT ou progress, aucun point invente */}
+        {remaining ? (
+          <path
+            className="minimap__remaining"
+            d={remaining}
+            fill="none"
+            stroke="#ffb04a"
+            strokeWidth={4.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeOpacity={0.95}
+            style={{ pointerEvents: 'none', filter: 'drop-shadow(0 0 2px rgba(255,176,74,0.6))' }}
+          />
+        ) : null}
+
         {model.arrow ? <path className="minimap__arrow" d={model.arrow} /> : null}
 
         {model.finish ? (
@@ -483,7 +551,31 @@ export function VenueMinimap({
 
         {dots.map(({ athlete, x, y, selected }) => (
           <g key={athlete.ibuId}>
-            {selected ? <circle className="minimap__halo" cx={x} cy={y} r={10} /> : null}
+            {selected ? (
+              <>
+                {/* disque de couleur et contour clair : le point suivi ressort */}
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={13}
+                  fill={nationColor(athlete.nat)}
+                  fillOpacity={0.22}
+                  stroke="none"
+                  style={{ pointerEvents: 'none' }}
+                />
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={12.5}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth={1}
+                  strokeOpacity={0.5}
+                  style={{ pointerEvents: 'none' }}
+                />
+                <circle className="minimap__halo" cx={x} cy={y} r={10} />
+              </>
+            ) : null}
             <circle
               className={`minimap__athlete${selected ? ' minimap__athlete--selected' : ''}${
                 athlete.phase === 'waiting' ? ' minimap__athlete--waiting' : ''
@@ -492,6 +584,7 @@ export function VenueMinimap({
               cy={y}
               r={selected ? SELECTED_RADIUS : DOT_RADIUS}
               fill={nationColor(athlete.nat)}
+              fillOpacity={selected ? 1 : selectedId ? 0.72 : 1}
               onClick={() => onSelectAthlete?.(athlete.ibuId)}
             >
               <title>{`${athlete.name}${athlete.bib !== null ? ` — dossard ${athlete.bib}` : ''}`}</title>

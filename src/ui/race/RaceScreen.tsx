@@ -1,5 +1,5 @@
 /** Ecran Course : fraicheur, scene 3D, chronometrage et tirs en direct. */
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AthleteState, RaceState, RaceView } from '../../data/types';
 import { useLiveRace } from '../../lib/useLive';
 import type { LiveOrigin } from '../../lib/useLive';
@@ -451,6 +451,18 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
       : 'Course en direct · Biathlon Tracker',
   );
 
+  // Sur petit ecran, entrer dans le suivi amene la scene collante en haut :
+  // sans ce geste, les en-tetes de course la laisseraient hors du champ.
+  useEffect(() => {
+    if (!selectedId || view !== 'live') return;
+    if (!window.matchMedia('(max-width: 959px)').matches) return;
+    const layout = document.querySelector('.race-layout--following');
+    if (!layout) return;
+    // Saut instantane : le defilement doux n'est pas fiable partout et le
+    // mouvement reduit interdit de toute facon l'animation.
+    layout.scrollIntoView({ behavior: 'auto', block: 'start' });
+  }, [selectedId, view]);
+
   // Panneau de cibles du direct : l'athlete choisi, sinon celui qui est
   // signale au stand. La position au stand est une estimation du chrono :
   // l'interface le dit explicitement.
@@ -547,6 +559,10 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const honestlyLive =
     !snapshot.stale && !error && race.state === 'live' && ageMs < 90_000;
   const liveViewLabel = race.state === 'finished' ? 'Résultats' : 'Direct';
+  // Le suivi refond la mise en page du direct : la scene 3D passe devant et
+  // les panneaux de donnees deviennent des bandeaux. Le Replay garde sa
+  // propre mise en page (sa console, sa scene et son suivi).
+  const following = selected !== null && view === 'live';
 
   return (
     <div className="race">
@@ -614,7 +630,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
         />
       ) : null}
 
-      <div className="race-layout">
+      <div className={`race-layout${following ? ' race-layout--following' : ''}`}>
         <ScenePanel
           venue={venue}
           venueName={race.venueName}
@@ -624,10 +640,12 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
           selected={selected}
           hovered={hovered}
           onSelectAthlete={handleSelect}
+          onClearFollow={() => setSelectedId(null)}
+          penaltySeconds={race.penaltySeconds}
           live={honestlyLive}
         />
 
-        <div className="race-panels">
+        <div className={`race-panels${following ? ' race-panels--compact' : ''}`}>
           {upcoming ? (
             <>
               <section className="panel panel--countdown" aria-labelledby="countdown-title">

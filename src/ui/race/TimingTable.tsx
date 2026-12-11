@@ -89,7 +89,8 @@ export function TimingTable({
   // revenir au top 10.
   const canExpand = ranked.length > TOP_ROWS || racing.length > TOP_ROWS;
 
-  const colCount = showSki ? 8 : 7;
+  // Sept ou huit colonnes de donnees, plus la colonne de suivi.
+  const colCount = (showSki ? 8 : 7) + 1;
 
   return (
     <section className="panel panel--table" aria-labelledby="timing-title">
@@ -152,6 +153,9 @@ export function TimingTable({
                     Ski
                   </th>
                 ) : null}
+                <th scope="col" className="col-follow">
+                  Suivi
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -369,6 +373,25 @@ function TimingRow({
           {ski !== null ? formatRaceTime(ski) : <Missing label="Temps de ski non publié" />}
         </td>
       ) : null}
+      <td className="cell-follow">
+        <button
+          type="button"
+          className={`follow-button${selected ? ' is-active' : ''}`}
+          aria-pressed={selected}
+          aria-label={
+            selected ? `Ne plus suivre ${athlete.name}` : `Suivre ${athlete.name}`
+          }
+          title={selected ? "Quitter le suivi" : "Suivre cet athlète"}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect(athlete.ibuId);
+          }}
+          onFocus={() => onHover(athlete.ibuId)}
+          onBlur={() => onHover(null)}
+        >
+          {selected ? 'Suivi' : 'Suivre'}
+        </button>
+      </td>
     </tr>
   );
 }

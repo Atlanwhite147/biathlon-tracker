@@ -37,6 +37,8 @@ export interface VenueSceneProps {
   /** cadrage initial / impose */
   focus?: Focus;
   onSelectAthlete?: (ibuId: string) => void;
+  /** athlete suivi par la camera, ou null pour les cadrages fixes */
+  followAthleteId?: string | null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -154,9 +156,10 @@ interface SceneProps {
   preset: Focus;
   sunDirection: THREE.Vector3;
   onSelectAthlete?: (ibuId: string) => void;
+  followAthleteId?: string | null;
 }
 
-function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthlete }: SceneProps) {
+function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthlete, followAthleteId }: SceneProps) {
   const sun = sunDirection;
   // Etendue de la carte d'ombres : calee sur le site pour que les batiments
   // de bord de piste projettent aussi leur ombre, sans diluer la resolution
@@ -239,9 +242,15 @@ function Scene({ geometry, palette, athletes, preset, sunDirection, onSelectAthl
         athletes={athletes}
         accent={palette.accent}
         onSelectAthlete={onSelectAthlete}
+        selectedAthleteId={followAthleteId ?? null}
       />
 
-      <VenueCamera geometry={geometry} focus={preset} />
+      <VenueCamera
+        geometry={geometry}
+        focus={preset}
+        athletes={athletes}
+        followAthleteId={followAthleteId}
+      />
     </>
   );
 }
@@ -256,7 +265,7 @@ const PRESET_LABELS: Array<{ id: Focus; label: string }> = [
   { id: 'track', label: 'Piste' },
 ];
 
-export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: VenueSceneProps) {
+export default function VenueScene({ venue, athletes, focus, onSelectAthlete, followAthleteId }: VenueSceneProps) {
   const safeVenue = venue ?? ({} as VenueProfile);
   const palette = useMemo(() => paletteOf(safeVenue.palette), [safeVenue.palette]);
   // Relief et pistes reels du site ; null tant que le fichier n'est pas la.
@@ -339,6 +348,7 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete }: 
             preset={preset}
             sunDirection={sunDirection}
             onSelectAthlete={onSelectAthlete}
+            followAthleteId={followAthleteId}
           />
         </Canvas>
 
