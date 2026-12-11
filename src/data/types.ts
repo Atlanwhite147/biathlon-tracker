@@ -254,6 +254,13 @@ export interface LiveRaceSnapshot {
   updatedAt: string;
   /** true si les donnees viennent du cache statique du depot */
   stale: boolean;
+  /**
+   * true quand l'IBU sert encore la liste de depart (`IsStartList`) : les
+   * `Shootings` et les temps ne sont pas publies. Pendant une course en cours,
+   * c'est le cas le plus frequent, et il ne faut pas promettre des cibles
+   * balle par balle que le flux ne contient pas.
+   */
+  isStartList: boolean;
 }
 
 /* ------------------------------------------------------------------ */

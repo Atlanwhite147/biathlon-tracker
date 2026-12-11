@@ -322,11 +322,13 @@ function AthleteFocus({
   race,
   auto,
   onClear,
+  startList,
 }: {
   athlete: AthleteState;
   race: RaceView;
   auto: boolean;
   onClear: () => void;
+  startList: boolean;
 }) {
   const isLeader = athlete.rank === 1;
   const gap = isLeader ? 'leader' : gapLabel(athlete.behind) || 'non publié';
@@ -389,6 +391,7 @@ function AthleteFocus({
           paused
           variant="live"
           penaltySeconds={race.penaltySeconds}
+          startList={startList}
         />
       </div>
     </section>
@@ -553,6 +556,10 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const { race } = snapshot;
   const start = Date.parse(race.startTime);
   const upcoming = race.state === 'upcoming';
+  // Pendant la course, l'IBU sert souvent la liste de depart : aucun tir
+  // n'est encore publiable. On le dit explicitement plutot que de laisser un
+  // panneau vide qui a l'air casse.
+  const startList = snapshot?.isStartList === true;
   const ageMs = dataAt !== null ? Math.max(0, clock - dataAt) : Number.POSITIVE_INFINITY;
   // Un point "direct" ne s'allume que si des donnees fraiches arrivent
   // vraiment et que la course n'est pas terminee.
@@ -700,6 +707,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                   race={race}
                   auto={selectedLive === null}
                   onClear={() => setSelectedId(null)}
+                  startList={startList}
                 />
               ) : null}
 
@@ -712,6 +720,8 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                   penaltySeconds={race.penaltySeconds}
                   selectedId={selectedId}
                   onSelect={handleSelect}
+                  startList={startList}
+                  updatedAt={snapshot?.updatedAt ?? null}
                 />
               ) : null}
             </>

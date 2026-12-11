@@ -135,6 +135,7 @@ async function loadStaticSnapshot(
       athletes: record.athletes,
       updatedAt: typeof record.updatedAt === 'string' ? record.updatedAt : '',
       stale: true,
+      isStartList: record.isStartList === true,
     };
   } catch {
     return null;
@@ -362,6 +363,9 @@ export function useLiveRace(raceId: string | null): LiveRaceResult {
           athletes: normalizeAthletes(payload.Results ?? [], payload.Competition),
           updatedAt: new Date(at).toISOString(),
           stale: nextOrigin === 'stale',
+          // Le pointage peut rester une liste de depart pendant toute la
+          // course : l'IBU ne publie les tirs qu'avec les resultats.
+          isStartList: payload.IsStartList === true,
         };
 
         if (sessions !== null) {

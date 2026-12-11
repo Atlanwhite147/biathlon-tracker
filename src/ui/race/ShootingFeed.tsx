@@ -46,6 +46,8 @@ export function ShootingFeed({
   penaltySeconds,
   selectedId,
   onSelect,
+  startList = false,
+  updatedAt,
 }: {
   athletes: AthleteState[];
   pattern: string;
@@ -54,6 +56,10 @@ export function ShootingFeed({
   penaltySeconds: number;
   selectedId: string | null;
   onSelect: (ibuId: string) => void;
+  /** l'IBU sert encore la liste de depart : aucun tir n'est publiable */
+  startList?: boolean;
+  /** horodatage du dernier pointage, pour montrer que le flux est vivant */
+  updatedAt?: string | null;
 }) {
   const groups = useMemo<ShotGroup[]>(() => {
     const byStage = new Map<number, ShotEntry[]>();
@@ -100,8 +106,15 @@ export function ShootingFeed({
 
   const title = live ? 'Tirs en direct' : state === 'finished' ? 'Tirs de la course' : 'Tirs';
   const hint = live
-    ? 'Derniers passages au pas de tir, cible par cible'
+    ? startList
+      ? 'Pointage IBU toutes les 10 s · tirs publiés avec le classement'
+      : 'Derniers passages au pas de tir, cible par cible'
     : 'Passages au pas de tir, cible par cible';
+  const stamp = updatedAt ? new Date(updatedAt) : null;
+  const stampLabel =
+    stamp && Number.isFinite(stamp.getTime())
+      ? stamp.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      : null;
 
   return (
     <section className="panel panel--feed" aria-labelledby="feed-title">
@@ -117,7 +130,20 @@ export function ShootingFeed({
         </p>
       </div>
 
-      {groups.length === 0 ? (
+      {live && startList ? (
+        <div className="panel__empty panel__empty--explain">
+          <strong>Course en cours : liste de départ seule.</strong>
+          <p>
+            L'IBU ne publie pas les tirs balle par balle pendant la course. Le panneau se
+            remplira dès que le classement provisoire sera diffusé, avec les cinq cibles de chaque
+            pas de tir. Aucune cadence de tir n'est inventée.
+          </p>
+          <p className="panel__poll">
+            Actualisation automatique toutes les 10 s
+            {stampLabel ? ` · dernier pointage ${stampLabel}` : ''}
+          </p>
+        </div>
+      ) : groups.length === 0 ? (
         <p className="panel__empty">
           {state === 'upcoming'
             ? "Aucun tir pour l'instant : la course n'a pas commencé."

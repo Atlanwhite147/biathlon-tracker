@@ -1671,6 +1671,32 @@ button {
   color: var(--text-mute);
 }
 
+/* Explication d'un flux encore vide : le panneau doit avoir l'air vivant,
+   pas d'un composant casse. */
+.panel__empty--explain {
+  display: grid;
+  gap: 6px;
+  border-left: 2px solid var(--ice);
+  margin: 8px 15px 16px;
+  padding: 2px 0 2px 12px;
+}
+
+.panel__empty--explain strong {
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.panel__empty--explain p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.panel__poll {
+  font-variant-numeric: tabular-nums;
+  color: var(--ice);
+}
+
 .panel--countdown .countdown {
   padding: 2px 15px 16px;
 }

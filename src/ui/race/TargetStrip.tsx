@@ -33,6 +33,8 @@ interface Props {
   variant?: 'live' | 'replay';
   /** secondes de penalite par cible manquee (0 = tour de penalite) */
   penaltySeconds?: number;
+  /** true quand l'IBU sert encore la liste de depart (course en cours) */
+  startList?: boolean;
 }
 
 function positionLabel(stage: AthleteShooting): string {
@@ -65,6 +67,7 @@ export default function TargetStrip({
   paused = false,
   variant = 'replay',
   penaltySeconds = 0,
+  startList = false,
 }: Props) {
   const reveal = useRef<{ key: string; start: number }>({ key: '', start: 0 });
 
@@ -104,7 +107,9 @@ export default function TargetStrip({
         <p className="tsim__empty">
           {waiting
             ? "Cet athlète n'est pas encore parti : aucun tir publié."
-            : "Aucun tir publié pour cet athlète. Les cibles apparaîtront au premier passage au pas de tir."}
+            : startList && variant === 'live'
+              ? "Course en cours : l'IBU ne publie les cibles qu'avec le classement provisoire. Le pointage est actualisé toutes les 10 s."
+              : "Aucun tir publié pour cet athlète. Les cibles apparaîtront au premier passage au pas de tir."}
         </p>
       </section>
     );
