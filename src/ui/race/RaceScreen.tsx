@@ -449,8 +449,16 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [view, setView] = useState<'live' | 'replay'>('live');
-  const [tvMode, setTvMode] = useState(false);
-  const [tvNation, setTvNation] = useState('FRA');
+  // `?tv=1&nat=FRA` ouvre directement la simulation TV sur une nation :
+  // lien partageable pour suivre un groupe pendant la course.
+  const initialTv = useMemo(() => {
+    if (typeof window === 'undefined') return { on: false, nation: 'FRA' };
+    const params = new URLSearchParams(window.location.search);
+    const nation = (params.get('nat') ?? 'FRA').trim().toUpperCase().slice(0, 3);
+    return { on: params.get('tv') === '1', nation: /^[A-Z]{3}$/.test(nation) ? nation : 'FRA' };
+  }, []);
+  const [tvMode, setTvMode] = useState(initialTv.on);
+  const [tvNation, setTvNation] = useState(initialTv.nation);
   const [replayMode, setReplayMode] = useState<ReplayMode>('continuous');
   const [replayFrame, setReplayFrame] = useState<ReplayFrame | null>(null);
 
