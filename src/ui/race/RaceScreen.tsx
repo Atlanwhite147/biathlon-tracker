@@ -797,16 +797,19 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
               {tvMode && view === 'live' ? (
                 <TvMode
                   athletes={athletes}
-                  passings={liveShootings.passings}
-                  lastShotAt={liveShootings.lastShotAt}
-                  lastPassingAt={liveShootings.lastPassingAt}
+                  live={liveShootings}
+                  replay={replay}
                   pattern={race.shootingPattern}
                   stages={race.stages}
                   nation={tvNation}
                   onNation={setTvNation}
                   onSelect={handleSelect}
-                  live={honestlyLive}
-                />
+                  liveNow={race.state === 'live'}
+                  initialWarped={(() => {
+                    const value = Number(new URLSearchParams(window.location.search).get('tvt'));
+                    return Number.isFinite(value) && value > 0 ? value : undefined;
+                  })()}
+                  />
               ) : null}
 
               {view === 'live' && (race.state === 'live' || liveShootings.events.length > 0) ? (

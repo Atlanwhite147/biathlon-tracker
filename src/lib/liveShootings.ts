@@ -59,6 +59,23 @@ export interface LivePassing {
   behind: string | null;
 }
 
+/** Evenement date de la session, pour la simulation TV acceleree. */
+export interface LiveRaceEvent {
+  ibuId: string;
+  /** horodatage reel (ms) */
+  at: number;
+  kind: 'passing' | 'shot';
+  code?: string;
+  stage?: number;
+  shotNr?: number;
+  hit?: boolean;
+  rank?: number | null;
+  behind?: string | null;
+}
+
+/** Fenetre de tir : les balles d'une serie, jouee plus lentement. */
+export interface ShootingWindow { start: number; end: number }
+
 /** Position sur la boucle deduite d'un code de pointage officiel. */
 export interface PassingPosition {
   lap: number;
@@ -110,6 +127,12 @@ export interface LiveShootings {
   /** dernier pointage intermédiaire réel, par IBUId */
   passings: Map<string, LivePassing>;
   lastPassingAt: number | null;
+  /** chronologie complète des événements réels, par athlète */
+  timeline: Map<string, LiveRaceEvent[]>;
+  /** fenêtres de tir (ralenties dans la simulation) */
+  shootingWindows: ShootingWindow[];
+  firstAt: number | null;
+  lastAt: number | null;
   /** athlètes dont la série n'est pas encore complète : ils sont au tir */
   active: LiveActiveShooting[];
   /** timestamp du dernier tir publié (ms), pour afficher la fraîcheur */
@@ -214,7 +237,9 @@ function stageOf(code: unknown): number | null {
 }
 
 /** Derniers pointages intermédiaires réels, par athlète. */
-export function extractPassings(state: ChangeState): { passings: Map<string, LivePassing>; lastPassingAt: number | null } {
+export function extractPassings(state: ChangeState): {
+  passings: Map<string, LivePassing>; all: LivePassing[]; lastPassingAt: number | null;
+} {
   const passings = new Map<string, LivePassing>();
   let lastPassingAt: number | null = null;
   const all: LivePassing[] = [];
@@ -241,7 +266,7 @@ export function extractPassings(state: ChangeState): { passings: Map<string, Liv
     passings.set(passing.ibuId, passing);
     lastPassingAt = passing.at;
   }
-  return { passings, lastPassingAt };
+  return { passings, all, lastPassingAt };
 }
 
 /** Extrait les séries de tirs publiées, sans rien reconstituer. */
@@ -321,12 +346,66 @@ export function extractShootings(state: ChangeState, pattern: string): LiveShoot
     balls += value.shots.length;
   }
   events.sort((a, b) => b.at - a.at);
-  const { passings, lastPassingAt } = extractPassings(state);
+  const { passings, all: allPassings, lastPassingAt } = extractPassings(state);
+
+  // Chronologie complete : pointages ET balles, tous horodates, pour pouvoir
+  // rejouer la course a vitesse intelligente (tours de ski compresses, tirs
+  // ralentis) sans jamais inventer un evenement.
+  const timeline = new Map<string, LiveRaceEvent[]>();
+  const pushEvent = (event: LiveRaceEvent) => {
+    const list = timeline.get(event.ibuId) ?? [];
+    list.push(event);
+    timeline.set(event.ibuId, list);
+  };
+  for (const passing of allPassings) {
+    pushEvent({
+      ibuId: passing.ibuId, at: passing.at, kind: 'passing', code: passing.code,
+      rank: passing.rank, behind: passing.behind,
+    });
+  }
+  for (const event of events) {
+    if (event.at > 0) {
+      pushEvent({
+        ibuId: event.ibuId, at: event.at, kind: 'shot',
+        stage: event.stage, shotNr: event.shotNr, hit: event.hit,
+      });
+    }
+  }
+  let firstAt: number | null = null;
+  let lastAt: number | null = null;
+  for (const list of timeline.values()) {
+    list.sort((a, b) => a.at - b.at);
+    for (const event of list) {
+      firstAt = Math.min(firstAt ?? event.at, event.at);
+      lastAt = Math.max(lastAt ?? event.at, event.at);
+    }
+  }
+
+  // Fenetres de tir : de la premiere a la derniere balle d'une serie, avec
+  // une petite marge pour voir les cibles se lever avant et se lire apres.
+  const rawWindows: ShootingWindow[] = [];
+  for (const value of chosen.values()) {
+    const times = value.times.filter((time) => time > 0);
+    if (times.length < 2) continue;
+    rawWindows.push({ start: Math.min(...times) - 1500, end: Math.max(...times) + 2500 });
+  }
+  rawWindows.sort((a, b) => a.start - b.start);
+  const shootingWindows: ShootingWindow[] = [];
+  for (const window of rawWindows) {
+    const last = shootingWindows[shootingWindows.length - 1];
+    if (last && window.start <= last.end) last.end = Math.max(last.end, window.end);
+    else shootingWindows.push({ ...window });
+  }
+
   return {
     byAthlete,
     events: events.slice(0, 80),
     passings,
     lastPassingAt,
+    timeline,
+    shootingWindows,
+    firstAt,
+    lastAt,
     active,
     lastShotAt,
     series,

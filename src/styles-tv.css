@@ -303,6 +303,143 @@
   color: var(--text-mute);
 }
 
+/* Commandes de la simulation acceleree. */
+.tv__controls {
+  display: grid;
+  grid-template-columns: auto auto minmax(80px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 15px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(0, 212, 255, 0.04);
+}
+
+.tv__play,
+.tv__jump {
+  padding: 5px 12px;
+  border: 1px solid var(--ice);
+  border-radius: 8px;
+  background: rgba(0, 212, 255, 0.12);
+  color: var(--ice);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tv__jump {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.tv__speeds {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.tv__speeds button {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-mute);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tv__speeds button.is-active {
+  border-color: var(--ice);
+  color: var(--ice);
+}
+
+.tv__seek {
+  width: 100%;
+  accent-color: var(--ice);
+  cursor: pointer;
+}
+
+.tv__pace {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.64rem;
+  color: var(--text-mute);
+}
+
+/* Panneau de cibles facon diffusion televisee. */
+.tv__targets {
+  padding: 10px 15px 12px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.06), transparent);
+}
+
+.tv__targets-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.tv__targets-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ice);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tv__targets-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.tv__targets-time,
+.tv__targets-note {
+  font-size: 0.62rem;
+  color: var(--text-mute);
+}
+
+.tv__targets-note {
+  margin: 8px 0 0;
+}
+
+.tv__targets .tsim__discs {
+  justify-content: space-between;
+  max-width: 280px;
+  gap: 8px;
+}
+
+.tv__shot-label {
+  align-self: center;
+  margin-right: 4px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text-mute);
+}
+
+.tv__marker.is-shooting {
+  background: var(--red);
+  box-shadow: 0 0 12px rgba(255, 80, 80, 0.7);
+}
+
+@media (max-width: 959px) {
+  .tv__controls {
+    grid-template-columns: auto auto 1fr auto auto;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+
+  .tv__targets .tsim__disc {
+    width: 29px;
+    height: 29px;
+  }
+}
+
 @media (max-width: 959px) {
   .tv__hit {
     grid-template-columns: 30px minmax(0, 1fr) 58px;
