@@ -1,0 +1,269 @@
+/**
+ * Tirs en direct balle par balle, depuis la session siwidata de l'IBU.
+ *
+ * L'endpoint `Results` du datacenter ne publie les `Shootings` qu'avec le
+ * classement final. Pendant la course, la vraie donnee live est dans les
+ * changesets de la session :
+ *   GET  /live/<session>                -> changeset initial (Connect)
+ *   GET  /live/<session>/<since>/<guid> -> changesets suivants (GetNewChangeSets)
+ * Le Worker ne fait que lever l'interdiction CORS et mettre ces reponses en
+ * cache ; la reconstruction du graphe d'objets se fait ici, cote client.
+ *
+ * Format des operations : 7 = enregistrement de type, 1 = creation d'objet,
+ * 2 = propriete, 4 = ajout a une collection. Les `BTHShooting` portent le
+ * code du pas de tir (S1..S4), le `Competitor` et la collection de `BTHShot`,
+ * chacun avec `Hit`/`Miss` et un `DayTime` en microsecondes. Aucun tir ni
+ * aucune cadence n'est invente : on ne lit que ce que l'IBU a publie.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PROXY_BASE } from './api';
+import type { AthleteShooting } from '../data/types';
+
+interface ChangeObject {
+  type: string | null;
+  props: Record<string, unknown>;
+  items: string[];
+}
+
+interface ChangeState {
+  types: Map<string, string>;
+  objects: Map<string, ChangeObject>;
+  lastId: number;
+  guid: string;
+}
+
+interface ChangeSet {
+  N?: number;
+  R?: number;
+  G?: string;
+  O?: Record<string, unknown>[];
+}
+
+export interface LiveShootings {
+  /** tirs publiés, par IBUId, dans le même contrat que normalizeAthletes */
+  byAthlete: Map<string, AthleteShooting[]>;
+  /** timestamp du dernier tir publié (ms), pour afficher la fraîcheur */
+  lastShotAt: number | null;
+  /** nombre de séries et de balles réellement publiées */
+  series: number;
+  balls: number;
+}
+
+function newState(): ChangeState {
+  return { types: new Map(), objects: new Map(), lastId: 0, guid: '' };
+}
+
+function objectOf(state: ChangeState, id: unknown): ChangeObject {
+  if (typeof id !== 'string') return { type: null, props: {}, items: [] };
+  let obj = state.objects.get(id);
+  if (!obj) {
+    obj = { type: null, props: {}, items: [] };
+    state.objects.set(id, obj);
+  }
+  return obj;
+}
+
+/** Applique un lot d'opérations siwidata au graphe d'objets. */
+export function applyChangeSets(state: ChangeState, sets: ChangeSet[]): number {
+  let applied = 0;
+  for (const set of sets) {
+    const ops = Array.isArray(set.O) ? set.O : [];
+    for (const op of ops) {
+      const kind = op.O;
+      const id = op.I;
+      if (kind === 7 && typeof op.X === 'string') {
+        const value = op.V;
+        if (typeof value === 'string') state.types.set(op.X, value);
+      } else if (kind === 1 && typeof id === 'string') {
+        objectOf(state, id).type = state.types.get(String(op.N ?? '')) ?? null;
+      } else if (kind === 2 && typeof id === 'string' && typeof op.X === 'string') {
+        objectOf(state, id).props[op.X] = op.V;
+      } else if (kind === 4 && typeof id === 'string' && typeof op.V === 'string') {
+        objectOf(state, id).items.push(op.V);
+      }
+    }
+    if (typeof set.G === 'string' && set.G !== '') state.guid = set.G;
+    const number = typeof set.N === 'number' ? set.N : typeof set.R === 'number' ? set.R : null;
+    if (number !== null && Number.isFinite(number)) state.lastId = Math.max(state.lastId, number);
+    applied += ops.length;
+  }
+  return applied;
+}
+
+/**
+ * Une réponse est soit un changeset JSON unique, soit un lot « bas coût » :
+ * <nombre>|<longueur 1>|...|<longueur n>|<changesets concaténés>.
+ */
+export function parseChangeSets(text: string): ChangeSet[] {
+  const trimmed = text.trim();
+  if (trimmed === '') return [];
+  if (trimmed.startsWith('{')) {
+    try {
+      const one = JSON.parse(trimmed) as ChangeSet;
+      return [one];
+    } catch {
+      return [];
+    }
+  }
+  // Trouver la position de la fin du nième séparateur sans découper le JSON.
+  const first = trimmed.indexOf('|');
+  if (first < 0) return [];
+  const count = Number(trimmed.slice(0, first));
+  if (!Number.isFinite(count) || count <= 0 || count > 100000) return [];
+  let pos = first + 1;
+  const lengths: number[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const next = trimmed.indexOf('|', pos);
+    if (next < 0) return [];
+    const length = Number(trimmed.slice(pos, next));
+    if (!Number.isFinite(length) || length <= 0) return [];
+    lengths.push(length);
+    pos = next + 1;
+  }
+  const sets: ChangeSet[] = [];
+  for (const length of lengths) {
+    if (pos + length > trimmed.length) break;
+    const chunk = trimmed.slice(pos, pos + length);
+    pos += length;
+    try {
+      const parsed = JSON.parse(chunk) as ChangeSet;
+      if (parsed && typeof parsed === 'object') sets.push(parsed);
+    } catch {
+      // Un changeset illisible ne doit pas casser les suivants.
+    }
+  }
+  return sets;
+}
+
+function stageOf(code: unknown): number | null {
+  if (typeof code !== 'string') return null;
+  const match = /^S(\d+)$/i.exec(code.trim());
+  if (!match) return null;
+  const stage = Number(match[1]) - 1;
+  return stage >= 0 && stage < 12 ? stage : null;
+}
+
+/** Extrait les séries de tirs publiées, sans rien reconstituer. */
+export function extractShootings(state: ChangeState, pattern: string): LiveShootings {
+  const chosen = new Map<string, { stage: number; rank: number; shots: boolean[]; at: number }>();
+  let lastShotAt: number | null = null;
+  let series = 0;
+  let balls = 0;
+
+  for (const obj of state.objects.values()) {
+    if (!obj.type || !obj.type.includes('Siwidata.Sessions.BTHShooting')) continue;
+    const stage = stageOf(obj.props.Code);
+    const competitor = objectOf(state, obj.props.Competitor);
+    const ibuId =
+      (typeof competitor.props.IFId === 'string' && competitor.props.IFId) ||
+      (typeof competitor.props.Code === 'string' && /^BT[A-Z]{3}\d/.test(competitor.props.Code)
+        ? competitor.props.Code
+        : '');
+    if (stage === null || !ibuId) continue;
+
+    const collection = objectOf(state, obj.props.Shots);
+    const entries: { nr: number; hit: boolean; at: number }[] = [];
+    for (const child of collection.items) {
+      const shot = objectOf(state, child);
+      if (!shot.type || !shot.type.includes('Siwidata.Sessions.BTHShot')) continue;
+      const nr = typeof shot.props.ShotNr === 'number' ? shot.props.ShotNr : entries.length + 1;
+      const hit = shot.props.Hit === true || shot.props.Miss === false;
+      const at = typeof shot.props.DayTime === 'number' ? shot.props.DayTime / 1000 : 0;
+      entries.push({ nr, hit, at });
+      if (at > 0) lastShotAt = Math.max(lastShotAt ?? 0, at);
+    }
+    if (entries.length === 0) continue;
+    entries.sort((a, b) => a.nr - b.nr);
+    const update = typeof obj.props.UpdateNr === 'number' ? obj.props.UpdateNr : 0;
+    const arrival = typeof obj.props.ArrivalTime === 'number' ? obj.props.ArrivalTime : 0;
+    const rank = update * 1e12 + arrival;
+    const key = `${ibuId}:${stage}`;
+    const previous = chosen.get(key);
+    // La session peut contenir plusieurs unités : on garde la série la plus
+    // récente pour un même athlète et un même pas de tir.
+    if (!previous || rank > previous.rank || (rank === previous.rank && entries.length > previous.shots.length)) {
+      chosen.set(key, { stage, rank, shots: entries.map((entry) => entry.hit), at: entries[entries.length - 1].at });
+    }
+  }
+
+  const byAthlete = new Map<string, AthleteShooting[]>();
+  for (const [key, value] of chosen) {
+    const ibuId = key.slice(0, key.lastIndexOf(':'));
+    const letter = (pattern[value.stage] ?? (value.stage % 2 === 0 ? 'P' : 'S')).toUpperCase();
+    const entry: AthleteShooting = {
+      stage: value.stage,
+      prone: letter !== 'S',
+      shots: value.shots,
+    };
+    const list = byAthlete.get(ibuId) ?? [];
+    list.push(entry);
+    list.sort((a, b) => a.stage - b.stage);
+    byAthlete.set(ibuId, list);
+    series += 1;
+    balls += value.shots.length;
+  }
+  return { byAthlete, lastShotAt, series, balls };
+}
+
+async function getText(url: string, signal: AbortSignal): Promise<string> {
+  const response = await fetch(url, { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error(`live ${response.status}`);
+  return response.text();
+}
+
+/**
+ * Pointage des tirs live d'une course. Le changeset initial pèse environ
+ * 1 Mo compressé une fois ; ensuite on ne demande que les deltas (10 s).
+ */
+export function useLiveShootings(raceId: string | null, enabled: boolean, pattern: string): LiveShootings {
+  const state = useRef<ChangeState>(newState());
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (!enabled || !raceId) return;
+    const session = raceId.trim().toLowerCase();
+    if (session === '') return;
+    const controller = new AbortController();
+    let cancelled = false;
+    let busy = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const poll = async (): Promise<void> => {
+      if (cancelled || busy || state.current.lastId === 0) return;
+      busy = true;
+      try {
+        const url = `${PROXY_BASE}/live/${session}/${state.current.lastId}/${encodeURIComponent(state.current.guid)}`;
+        const sets = parseChangeSets(await getText(url, controller.signal));
+        const applied = applyChangeSets(state.current, sets);
+        if (!cancelled && applied > 0) setVersion((value) => value + 1);
+      } catch {
+        // Un pointage manqué n'efface rien : le suivant repart du même id.
+      } finally {
+        busy = false;
+      }
+    };
+
+    const start = async (): Promise<void> => {
+      try {
+        const text = await getText(`${PROXY_BASE}/live/${session}`, controller.signal);
+        if (cancelled) return;
+        const sets = parseChangeSets(text);
+        if (sets.length === 0) return;
+        state.current = newState();
+        if (applyChangeSets(state.current, sets) > 0) setVersion((value) => value + 1);
+        timer = setInterval(() => void poll(), 10_000);
+      } catch {
+        // Session absente ou indisponible : le panneau reste sur l'état connu.
+      }
+    };
+
+    void start();
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (timer) clearInterval(timer);
+    };
+  }, [raceId, enabled]);
+
+  return useMemo(() => extractShootings(state.current, pattern), [version, pattern]);
+}

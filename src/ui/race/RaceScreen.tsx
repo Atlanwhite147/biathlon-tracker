@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AthleteState, RaceState, RaceView } from '../../data/types';
 import { useLiveRace } from '../../lib/useLive';
+import { useLiveShootings } from '../../lib/liveShootings';
 import type { LiveOrigin } from '../../lib/useLive';
 import { buildReplay } from '../../lib/replay';
 import type { ReplayFrame, ReplayMode } from '../../lib/replay';
@@ -457,7 +458,26 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const replay = useMemo(() => (snapshot ? buildReplay(snapshot) : null), [snapshot]);
   const canReplay = replay !== null;
   const liveAthletes = snapshot?.athletes ?? [];
-  const athletes = view === 'replay' && replayFrame !== null ? replayFrame.athletes : liveAthletes;
+  // Tirs balle par balle de la session live siwidata : ils arrivent pendant la
+  // course, alors que l'endpoint Results ne publie les Shootings qu'au final.
+  const liveShootings = useLiveShootings(
+    raceId,
+    view === 'live' && snapshot?.race.state === 'live',
+    snapshot?.race.shootingPattern ?? 'PS',
+  );
+  const athletes = useMemo(() => {
+    if (view === 'replay' && replayFrame !== null) return replayFrame.athletes;
+    if (liveShootings.byAthlete.size === 0) return liveAthletes;
+    return liveAthletes.map((athlete) => {
+      const shooting = liveShootings.byAthlete.get(athlete.ibuId);
+      if (!shooting || shooting.length === 0) return athlete;
+      const misses = shooting.reduce(
+        (total, stage) => total + stage.shots.filter((hit) => !hit).length,
+        0,
+      );
+      return { ...athlete, shooting, misses };
+    });
+  }, [view, replayFrame, liveAthletes, liveShootings]);
   const selected = athletes.find((athlete) => athlete.ibuId === selectedId) ?? null;
   const hovered = athletes.find((athlete) => athlete.ibuId === hoverId) ?? null;
 
