@@ -130,7 +130,7 @@ export function ShootingFeed({
         </p>
       </div>
 
-      {live && startList ? (
+      {live && startList && groups.length === 0 ? (
         <div className="panel__empty panel__empty--explain">
           <strong>Course en cours : liste de départ seule.</strong>
           <p>
