@@ -148,6 +148,18 @@ export default function TargetStrip({
 
   const liveVariant = variant === 'live';
   const elapsed = Math.max(0, t - reveal.current.start);
+  // Horodatages reels de la session live : duree de la serie et heure de la
+  // derniere balle. Aucune cadence n'est invente quand ils manquent (replay).
+  const times = shown?.recordedAt ?? [];
+  const first = times.find((value) => value > 0) ?? null;
+  const last = [...times].reverse().find((value) => value > 0) ?? null;
+  const duration = first && last && last > first ? (last - first) / 1000 : null;
+  const lastClock = last !== null
+    ? new Date(last).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : null;
+  const cadence = liveVariant && duration !== null && times.length > 1 && lastClock
+    ? `${times.length} balles en ${duration.toFixed(1).replace('.', ',')} s · dernière à ${lastClock}`
+    : null;
   const revealed = liveVariant
     ? shots.length
     : active && !paused
@@ -159,9 +171,13 @@ export default function TargetStrip({
   const pending = displayCount - shots.length;
   const live = Boolean(active);
   const status = liveVariant
-    ? live
-      ? "Cibles publiées par l'IBU. Position au pas de tir estimée d'après le chrono."
-      : "Dernier pas de tir publié. Aucun horodatage balle par balle n'est fourni."
+    ? cadence
+      ? cadence
+      : live
+        ? "Cibles publiées par l'IBU. Position au pas de tir estimée d'après le chrono."
+        : shots.length < 5
+          ? `Série en cours : ${shots.length} balle${shots.length > 1 ? 's' : ''} publiée${shots.length > 1 ? 's' : ''} sur 5.`
+          : 'Dernier pas de tir publié.'
     : live
       ? 'Séquence du tir en cours, rythme reconstitué.'
       : 'Dernier passage au pas de tir (reconstitution).';

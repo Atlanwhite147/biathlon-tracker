@@ -19,6 +19,7 @@ import TargetStrip from './TargetStrip';
 import { TimingTable } from './TimingTable';
 import { StartList } from './StartList';
 import { ShootingFeed } from './ShootingFeed';
+import { LiveTicker } from './LiveTicker';
 import { gapLabel, phaseLabel } from './athletes';
 import { ReplayPanel } from './ReplayPanel';
 
@@ -735,6 +736,17 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 </p>
               ) : null}
 
+              {view === 'live' ? (
+                <LiveTicker
+                  athletes={athletes}
+                  events={liveShootings.events}
+                  active={liveShootings.active}
+                  lastShotAt={liveShootings.lastShotAt}
+                  pattern={race.shootingPattern}
+                  onSelect={handleSelect}
+                />
+              ) : null}
+
               <TimingTable
                 athletes={athletes}
                 stages={race.stages}
@@ -768,6 +780,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                   onSelect={handleSelect}
                   startList={startList}
                   updatedAt={snapshot?.updatedAt ?? null}
+                  timestamped={liveShootings.balls > 0}
                 />
               ) : null}
             </>

@@ -39,9 +39,29 @@ interface ChangeSet {
   O?: Record<string, unknown>[];
 }
 
+export interface LiveShotEvent {
+  ibuId: string;
+  stage: number;
+  shotNr: number;
+  hit: boolean;
+  /** horodatage réel de la balle (ms), jamais reconstitué */
+  at: number;
+}
+
+export interface LiveActiveShooting {
+  ibuId: string;
+  stage: number;
+  /** balles déjà publiées : une série en cours a moins de 5 entrées */
+  shots: boolean[];
+}
+
 export interface LiveShootings {
   /** tirs publiés, par IBUId, dans le même contrat que normalizeAthletes */
   byAthlete: Map<string, AthleteShooting[]>;
+  /** les dernières balles, dans l'ordre chronologique réel */
+  events: LiveShotEvent[];
+  /** athlètes dont la série n'est pas encore complète : ils sont au tir */
+  active: LiveActiveShooting[];
   /** timestamp du dernier tir publié (ms), pour afficher la fraîcheur */
   lastShotAt: number | null;
   /** nombre de séries et de balles réellement publiées */
@@ -145,7 +165,9 @@ function stageOf(code: unknown): number | null {
 
 /** Extrait les séries de tirs publiées, sans rien reconstituer. */
 export function extractShootings(state: ChangeState, pattern: string): LiveShootings {
-  const chosen = new Map<string, { stage: number; rank: number; shots: boolean[]; at: number }>();
+  const chosen = new Map<string, {
+    stage: number; rank: number; shots: boolean[]; times: number[]; ibuId: string;
+  }>();
   let lastShotAt: number | null = null;
   let series = 0;
   let balls = 0;
@@ -182,19 +204,34 @@ export function extractShootings(state: ChangeState, pattern: string): LiveShoot
     // La session peut contenir plusieurs unités : on garde la série la plus
     // récente pour un même athlète et un même pas de tir.
     if (!previous || rank > previous.rank || (rank === previous.rank && entries.length > previous.shots.length)) {
-      chosen.set(key, { stage, rank, shots: entries.map((entry) => entry.hit), at: entries[entries.length - 1].at });
+      chosen.set(key, {
+        stage, rank, ibuId,
+        shots: entries.map((entry) => entry.hit),
+        times: entries.map((entry) => entry.at),
+      });
     }
   }
 
   const byAthlete = new Map<string, AthleteShooting[]>();
-  for (const [key, value] of chosen) {
-    const ibuId = key.slice(0, key.lastIndexOf(':'));
+  const events: LiveShotEvent[] = [];
+  const active: LiveActiveShooting[] = [];
+  for (const value of chosen.values()) {
+    const { ibuId } = value;
     const letter = (pattern[value.stage] ?? (value.stage % 2 === 0 ? 'P' : 'S')).toUpperCase();
     const entry: AthleteShooting = {
       stage: value.stage,
       prone: letter !== 'S',
       shots: value.shots,
+      recordedAt: value.times,
     };
+    value.shots.forEach((hit, index) => {
+      if (value.times[index] > 0) {
+        events.push({ ibuId, stage: value.stage, shotNr: index + 1, hit, at: value.times[index] });
+      }
+    });
+    if (value.shots.length > 0 && value.shots.length < 5) {
+      active.push({ ibuId, stage: value.stage, shots: value.shots });
+    }
     const list = byAthlete.get(ibuId) ?? [];
     list.push(entry);
     list.sort((a, b) => a.stage - b.stage);
@@ -202,7 +239,8 @@ export function extractShootings(state: ChangeState, pattern: string): LiveShoot
     series += 1;
     balls += value.shots.length;
   }
-  return { byAthlete, lastShotAt, series, balls };
+  events.sort((a, b) => b.at - a.at);
+  return { byAthlete, events: events.slice(0, 80), active, lastShotAt, series, balls };
 }
 
 async function getText(url: string, signal: AbortSignal): Promise<string> {

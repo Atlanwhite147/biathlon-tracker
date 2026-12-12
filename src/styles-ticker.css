@@ -1,0 +1,255 @@
+/* Fil du direct : dernieres balles horodatees de la session siwidata. */
+.ticker__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.ticker__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 3px rgba(255, 88, 88, 0.14);
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+
+.ticker__live {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+.ticker__dot.is-idle {
+  background: var(--text-mute);
+  box-shadow: none;
+  animation: none;
+}
+
+.ticker__live.is-idle {
+  color: var(--text-mute);
+}
+
+.ticker__age {
+  color: var(--text-mute);
+  font-size: 0.68rem;
+}
+
+.ticker__active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 8px 15px;
+  border-bottom: 1px solid var(--line);
+}
+
+.ticker__active-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ice);
+}
+
+.ticker__active-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticker__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--ice-line);
+  border-radius: 999px;
+  background: rgba(0, 212, 255, 0.06);
+  color: var(--text);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.ticker__chip:hover,
+.ticker__chip:focus-visible {
+  border-color: var(--ice);
+}
+
+.ticker__chip-name {
+  font-weight: 650;
+}
+
+.ticker__chip-count {
+  color: var(--ice);
+  font-size: 0.7rem;
+}
+
+.ticker__pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ticker__pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #eaf3ff;
+}
+
+.ticker__pip.is-miss {
+  background: #ff6a4d;
+}
+
+.ticker__list {
+  margin: 0;
+  padding: 4px 0 6px;
+  list-style: none;
+}
+
+.ticker__row {
+  border-left: 2px solid transparent;
+}
+
+.ticker__row.is-new {
+  border-left-color: var(--ice);
+  animation: tickerFlash 1.6s ease-out;
+}
+
+@keyframes tickerFlash {
+  from { background: rgba(0, 212, 255, 0.14); }
+  to { background: transparent; }
+}
+
+.ticker__hit {
+  display: grid;
+  grid-template-columns: 58px 20px minmax(0, 1fr) auto 34px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 15px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ticker__hit:hover,
+.ticker__hit:focus-visible {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.ticker__time {
+  font-size: 0.7rem;
+  color: var(--text-mute);
+}
+
+.ticker__ball {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ticker__ball.is-hit {
+  background: rgba(200, 232, 255, 0.16);
+  color: #eaf3ff;
+}
+
+.ticker__ball.is-miss {
+  background: rgba(255, 106, 77, 0.18);
+  color: #ff8a70;
+}
+
+.ticker__name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ticker__bib {
+  flex: 0 0 auto;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ice);
+}
+
+.ticker__nat {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--text-mute);
+}
+
+.ticker__stage {
+  font-size: 0.68rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.ticker__nr {
+  font-size: 0.68rem;
+  color: var(--text-mute);
+  text-align: right;
+}
+
+.ticker__note {
+  margin: 0;
+  padding: 4px 15px 10px;
+  font-size: 0.68rem;
+  color: var(--text-mute);
+}
+
+@media (max-width: 420px) {
+  .ticker__hit {
+    grid-template-columns: 52px 18px minmax(0, 1fr) 30px;
+    gap: 6px;
+    padding: 5px 10px;
+  }
+
+  .ticker__stage {
+    display: none;
+  }
+}
+
+/* Le fil du direct arrive avant le chrono : c'est ce qui bouge pendant la course. */
+.race-panels > .panel--ticker {
+  order: 0;
+}
+
+.race-panels > .panel--athlete {
+  order: 1;
+}
+
+.race-panels > .panel--table {
+  order: 2;
+}
+
+.race-panels > .panel--feed {
+  order: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker__dot,
+  .ticker__row.is-new {
+    animation: none;
+  }
+}

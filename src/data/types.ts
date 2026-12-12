@@ -171,6 +171,8 @@ export interface AthleteShooting {
   prone: boolean;
   /** une entree par balle tiree : true = cible touchee */
   shots: boolean[];
+  /** horodatages reels (ms) fournis par la session live siwidata, si disponibles */
+  recordedAt?: number[];
 }
 
 /** Un passage de relais (relais uniquement). */
