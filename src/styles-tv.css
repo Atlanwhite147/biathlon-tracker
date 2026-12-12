@@ -1,0 +1,331 @@
+/* Mode simulation TV : suivi d'une nation, graphique de boucle et tirs. */
+.tv__status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--text-mute);
+  white-space: nowrap;
+}
+
+.tv__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+  animation: dotPulse 1.4s ease-in-out infinite;
+}
+
+.tv__nations {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 8px 15px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tv__nation {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.tv__nation:hover,
+.tv__nation:focus-visible {
+  border-color: var(--ice);
+}
+
+.tv__nation.is-active {
+  border-color: var(--ice);
+  background: rgba(0, 212, 255, 0.12);
+  color: var(--ice);
+}
+
+.tv__nation-count {
+  font-size: 0.65rem;
+  opacity: 0.72;
+}
+
+.tv__track-wrap {
+  padding: 12px 15px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tv__track-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+
+.tv__track-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.tv__track-sub {
+  font-size: 0.7rem;
+  color: var(--text-mute);
+}
+
+.tv__track {
+  position: relative;
+  height: 46px;
+  margin: 0 12px;
+  border-top: 2px solid rgba(180, 215, 240, 0.42);
+  border-bottom: 2px solid rgba(180, 215, 240, 0.18);
+  background: linear-gradient(180deg, rgba(180, 215, 240, 0.06), transparent);
+}
+
+.tv__lap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed rgba(180, 215, 240, 0.22);
+}
+
+.tv__lap-label {
+  position: absolute;
+  bottom: 3px;
+  left: 4px;
+  font-size: 0.6rem;
+  color: var(--text-mute);
+}
+
+.tv__range {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--ice);
+  box-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
+}
+
+.tv__marker {
+  position: absolute;
+  top: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: var(--ice);
+  color: #041018;
+  font-size: 0.62rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+
+.tv__marker.is-est {
+  background: transparent;
+  border: 1px dashed var(--text-mute);
+  color: var(--text-dim);
+  box-shadow: none;
+}
+
+.tv__track-foot {
+  display: flex;
+  justify-content: space-between;
+  margin: 5px 12px 0;
+  font-size: 0.62rem;
+  color: var(--text-mute);
+}
+
+.tv__list {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.tv__row + .tv__row {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tv__hit {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 74px minmax(110px, 1.1fr) minmax(90px, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 15px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tv__hit:hover,
+.tv__hit:focus-visible {
+  background: rgba(0, 212, 255, 0.05);
+}
+
+.tv__bib {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ice);
+}
+
+.tv__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tv__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.tv__phase {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+
+.tv__phase--shooting { color: var(--ice); }
+.tv__phase--finished { color: var(--text-dim); }
+.tv__phase--course { color: #9fd6a0; }
+
+.tv__rank {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.tv__gap {
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--text-mute);
+}
+
+.tv__pos {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tv__pos-head {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.68rem;
+  color: var(--text-dim);
+}
+
+.tv__est {
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 0.58rem;
+  color: var(--text-mute);
+}
+
+.tv__pos-bar {
+  position: relative;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(180, 215, 240, 0.2);
+}
+
+.tv__pos-dot {
+  position: absolute;
+  top: -3px;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--ice);
+}
+
+.tv__pos-dot.is-est {
+  background: transparent;
+  border: 1px dashed var(--text-mute);
+}
+
+.tv__pos-time {
+  font-size: 0.62rem;
+  color: var(--text-mute);
+}
+
+.tv__shots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.tv__shot {
+  display: inline-flex;
+}
+
+.tv__no-shot,
+.tv__shot-time {
+  font-size: 0.62rem;
+  color: var(--text-mute);
+}
+
+.tv__note {
+  margin: 0;
+  padding: 6px 15px 12px;
+  font-size: 0.66rem;
+  line-height: 1.45;
+  color: var(--text-mute);
+}
+
+@media (max-width: 959px) {
+  .tv__hit {
+    grid-template-columns: 30px minmax(0, 1fr) 58px;
+    gap: 8px;
+  }
+
+  .tv__pos,
+  .tv__shots {
+    grid-column: 1 / -1;
+    padding-left: 38px;
+  }
+
+  .tv__marker {
+    min-width: 17px;
+    height: 17px;
+    font-size: 0.58rem;
+  }
+}
+
+/* En mode TV, le panneau de simulation passe devant le chrono. */
+.race-panels > .panel--tv {
+  order: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv__dot {
+    animation: none;
+  }
+}

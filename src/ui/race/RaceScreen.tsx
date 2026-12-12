@@ -6,7 +6,7 @@ import { useLiveShootings } from '../../lib/liveShootings';
 import type { LiveOrigin } from '../../lib/useLive';
 import { buildReplay } from '../../lib/replay';
 import type { ReplayFrame, ReplayMode } from '../../lib/replay';
-import { formatRaceTime } from '../../lib/time';
+import { formatRaceTime, parseRaceTime } from '../../lib/time';
 import { useDocumentTitle, useNow } from '../hooks';
 import { formatDateTimeLong, formatDayLong, formatDayMonth, formatTimeWithSeconds } from '../format';
 import { HashLink } from '../router';
@@ -20,6 +20,7 @@ import { TimingTable } from './TimingTable';
 import { StartList } from './StartList';
 import { ShootingFeed } from './ShootingFeed';
 import { LiveTicker } from './LiveTicker';
+import { TvMode } from './TvMode';
 import { gapLabel, phaseLabel } from './athletes';
 import { ReplayPanel } from './ReplayPanel';
 
@@ -448,6 +449,8 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [view, setView] = useState<'live' | 'replay'>('live');
+  const [tvMode, setTvMode] = useState(false);
+  const [tvNation, setTvNation] = useState('FRA');
   const [replayMode, setReplayMode] = useState<ReplayMode>('continuous');
   const [replayFrame, setReplayFrame] = useState<ReplayFrame | null>(null);
 
@@ -471,12 +474,21 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
     if (liveShootings.byAthlete.size === 0) return liveAthletes;
     return liveAthletes.map((athlete) => {
       const shooting = liveShootings.byAthlete.get(athlete.ibuId);
-      if (!shooting || shooting.length === 0) return athlete;
-      const misses = shooting.reduce(
-        (total, stage) => total + stage.shots.filter((hit) => !hit).length,
-        0,
-      );
-      return { ...athlete, shooting, misses };
+      // Les pointages intermediaires de la session live portent le rang et
+      // l'ecart en cours : pendant la course, Results ne les publie pas encore.
+      const passing = liveShootings.passings.get(athlete.ibuId);
+      const gap = passing?.behind ? parseRaceTime(passing.behind) : null;
+      let next = athlete;
+      if (shooting && shooting.length > 0) {
+        const misses = shooting.reduce(
+          (total, stage) => total + stage.shots.filter((hit) => !hit).length,
+          0,
+        );
+        next = { ...next, shooting, misses };
+      }
+      if (passing?.rank !== null && passing?.rank !== undefined) next = { ...next, rank: passing.rank };
+      if (gap !== null) next = { ...next, behind: gap };
+      return next;
     });
   }, [view, replayFrame, liveAthletes, liveShootings]);
   const selected = athletes.find((athlete) => athlete.ibuId === selectedId) ?? null;
@@ -643,7 +655,9 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
         onRetry={refresh}
       />
 
-      {canReplay ? (
+      {/* En course en direct, le replay n'est pas encore construit : la barre
+          doit quand meme exister pour donner acces au mode TV. */}
+      {canReplay || (view === 'live' && race.state === 'live') ? (
         <div className="race-view" role="group" aria-label="Mode d'affichage de la course">
           <button
             type="button"
@@ -653,13 +667,26 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
           >
             {liveViewLabel}
           </button>
+          {canReplay ? (
+            <button
+              type="button"
+              className={view === 'replay' ? 'race-view__btn is-active' : 'race-view__btn'}
+              aria-pressed={view === 'replay'}
+              onClick={() => showView('replay')}
+            >
+              Replay
+            </button>
+          ) : null}
           <button
             type="button"
-            className={view === 'replay' ? 'race-view__btn is-active' : 'race-view__btn'}
-            aria-pressed={view === 'replay'}
-            onClick={() => showView('replay')}
+            className={tvMode && view === 'live' ? 'race-view__btn is-active' : 'race-view__btn'}
+            aria-pressed={tvMode && view === 'live'}
+            onClick={() => {
+              if (view !== 'live') showView('live');
+              setTvMode((value) => !value);
+            }}
           >
-            Replay
+            Mode TV
           </button>
           {view === 'replay' ? (
             <span className="race-view__hint">
@@ -734,6 +761,21 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                   n'a pas encore transmis d'athlètes pour cette course. La page se rafraîchit
                   automatiquement.
                 </p>
+              ) : null}
+
+              {tvMode && view === 'live' ? (
+                <TvMode
+                  athletes={athletes}
+                  passings={liveShootings.passings}
+                  lastShotAt={liveShootings.lastShotAt}
+                  lastPassingAt={liveShootings.lastPassingAt}
+                  pattern={race.shootingPattern}
+                  stages={race.stages}
+                  nation={tvNation}
+                  onNation={setTvNation}
+                  onSelect={handleSelect}
+                  live={honestlyLive}
+                />
               ) : null}
 
               {view === 'live' && (race.state === 'live' || liveShootings.events.length > 0) ? (

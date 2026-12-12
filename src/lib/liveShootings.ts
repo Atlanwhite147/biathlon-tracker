@@ -48,6 +48,53 @@ export interface LiveShotEvent {
   at: number;
 }
 
+/** Pointage intermediaire reel de la session live (pas une estimation). */
+export interface LivePassing {
+  ibuId: string;
+  /** code du secteur, ex I11N, R2SN, E2SN, FINN */
+  code: string;
+  /** horodatage reel du passage (ms) */
+  at: number;
+  rank: number | null;
+  behind: string | null;
+}
+
+/** Position sur la boucle deduite d'un code de pointage officiel. */
+export interface PassingPosition {
+  lap: number;
+  /** fraction du tour au moment du pointage, 0 = sortie du stade, 1 = retour */
+  fraction: number;
+  label: string;
+}
+
+/**
+ * Codes des pointages siwidata : I<tour><1|2|S>N (intermediaires),
+ * R<tour>SN (entree au pas de tir), E<tour>SN (sortie), FINN (arrivee).
+ * Ce sont des points de detection reels, pas une interpolation.
+ */
+export function passingPosition(code: string): PassingPosition | null {
+  const match = /^([IRE])(\d)([12S])N$/.exec(code);
+  if (match) {
+    const [, kind, lapText, sector] = match;
+    const lap = Number(lapText);
+    if (lap < 1 || lap > 9) return null;
+    if (kind === 'R') {
+      return { lap, fraction: 1, label: `Pas de tir ${lap} · entrée` };
+    }
+    if (kind === 'E') {
+      return { lap, fraction: 1, label: `Pas de tir ${lap} · sortie` };
+    }
+    const order = sector === '1' ? 1 : sector === '2' ? 2 : 3;
+    return {
+      lap,
+      fraction: [0.25, 0.5, 0.75][order - 1],
+      label: `Intermédiaire ${order} · tour ${lap}`,
+    };
+  }
+  if (/^FIN/.test(code)) return { lap: 0, fraction: 1, label: 'Arrivée' };
+  return null;
+}
+
 export interface LiveActiveShooting {
   ibuId: string;
   stage: number;
@@ -60,6 +107,9 @@ export interface LiveShootings {
   byAthlete: Map<string, AthleteShooting[]>;
   /** les dernières balles, dans l'ordre chronologique réel */
   events: LiveShotEvent[];
+  /** dernier pointage intermédiaire réel, par IBUId */
+  passings: Map<string, LivePassing>;
+  lastPassingAt: number | null;
   /** athlètes dont la série n'est pas encore complète : ils sont au tir */
   active: LiveActiveShooting[];
   /** timestamp du dernier tir publié (ms), pour afficher la fraîcheur */
@@ -163,6 +213,37 @@ function stageOf(code: unknown): number | null {
   return stage >= 0 && stage < 12 ? stage : null;
 }
 
+/** Derniers pointages intermédiaires réels, par athlète. */
+export function extractPassings(state: ChangeState): { passings: Map<string, LivePassing>; lastPassingAt: number | null } {
+  const passings = new Map<string, LivePassing>();
+  let lastPassingAt: number | null = null;
+  const all: LivePassing[] = [];
+  for (const obj of state.objects.values()) {
+    if (!obj.type || !obj.type.includes('Siwidata.Sessions.PassingData')) continue;
+    const code = typeof obj.props.Code === 'string' ? obj.props.Code : '';
+    const dayTime = typeof obj.props.DayTime === 'number' ? obj.props.DayTime : null;
+    if (!code || dayTime === null || dayTime <= 0) continue;
+    const row = objectOf(state, obj.props.RankingRow);
+    const starter = objectOf(state, row.props.Starter);
+    const competitor = objectOf(state, starter.props.Competitor);
+    const ibuId = typeof competitor.props.IFId === 'string'
+      ? competitor.props.IFId
+      : typeof competitor.props.Code === 'string' ? competitor.props.Code : '';
+    if (!ibuId) continue;
+    const rankValue = row.props.Rank;
+    const rank = typeof rankValue === 'number' ? rankValue
+      : typeof rankValue === 'string' && /^\d+$/.test(rankValue) ? Number(rankValue) : null;
+    const behind = typeof row.props.Behind === 'string' ? row.props.Behind : null;
+    all.push({ ibuId, code, at: dayTime / 1000, rank, behind });
+  }
+  all.sort((a, b) => a.at - b.at);
+  for (const passing of all) {
+    passings.set(passing.ibuId, passing);
+    lastPassingAt = passing.at;
+  }
+  return { passings, lastPassingAt };
+}
+
 /** Extrait les séries de tirs publiées, sans rien reconstituer. */
 export function extractShootings(state: ChangeState, pattern: string): LiveShootings {
   const chosen = new Map<string, {
@@ -240,7 +321,17 @@ export function extractShootings(state: ChangeState, pattern: string): LiveShoot
     balls += value.shots.length;
   }
   events.sort((a, b) => b.at - a.at);
-  return { byAthlete, events: events.slice(0, 80), active, lastShotAt, series, balls };
+  const { passings, lastPassingAt } = extractPassings(state);
+  return {
+    byAthlete,
+    events: events.slice(0, 80),
+    passings,
+    lastPassingAt,
+    active,
+    lastShotAt,
+    series,
+    balls,
+  };
 }
 
 async function getText(url: string, signal: AbortSignal): Promise<string> {
