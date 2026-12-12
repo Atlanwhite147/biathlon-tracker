@@ -31,7 +31,7 @@ function clockLabel(at: number): string {
 }
 
 function ageLabel(now: number, at: number | null): string {
-  if (!at) return 'en attente de la première balle';
+  if (!at) return 'session live indisponible';
   const seconds = Math.max(0, Math.round((now - at) / 1000));
   if (seconds < 5) return "dernière balle à l'instant";
   if (seconds < 60) return `dernière balle il y a ${seconds} s`;
@@ -97,7 +97,9 @@ export function LiveTicker({ athletes, events, active, lastShotAt, pattern, onSe
       ) : null}
 
       {events.length === 0 ? (
-        <p className="panel__empty">Aucune balle publiée pour l'instant.</p>
+        <p className="panel__empty">
+          Aucune balle reçue de la session live. Les tirs publiés figurent dans le panneau Tirs.
+        </p>
       ) : (
         <ul className="ticker__list">
           {events.slice(0, VISIBLE).map((event) => {

@@ -736,7 +736,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 </p>
               ) : null}
 
-              {view === 'live' ? (
+              {view === 'live' && (race.state === 'live' || liveShootings.events.length > 0) ? (
                 <LiveTicker
                   athletes={athletes}
                   events={liveShootings.events}
