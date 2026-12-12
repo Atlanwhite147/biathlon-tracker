@@ -24,6 +24,9 @@
   overscroll-behavior-x: contain;
   padding: 8px 15px 10px;
   border-bottom: 1px solid var(--line);
+  /* Fondu a droite : signale que la liste des nations defile. */
+  mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
 }
 
 .tv__nation {
@@ -322,6 +325,46 @@
 /* En mode TV, le panneau de simulation passe devant le chrono. */
 .race-panels > .panel--tv {
   order: 0;
+}
+
+/* En mode TV sur petit ecran, on compacte l'administratif pour que le
+   graphique de boucle et les premieres lignes arrivent des le premier ecran. */
+@media (max-width: 959px) {
+  .race--tv .race-meta {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 4px 0 8px;
+  }
+
+  .race--tv .race-meta__item {
+    flex: 0 0 auto;
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+
+  .race--tv .race-meta__item dt,
+  .race--tv .race-meta__item dd {
+    white-space: nowrap;
+    font-size: 0.7rem;
+  }
+
+  .race--tv .live-bar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+
+  .race--tv .live-bar__facts,
+  .race--tv .race-view__hint {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

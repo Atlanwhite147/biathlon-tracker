@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AthleteState, RaceState, RaceView } from '../../data/types';
 import { useLiveRace } from '../../lib/useLive';
 import { useLiveShootings } from '../../lib/liveShootings';
+import { passingPosition } from '../../lib/liveShootings';
 import type { LiveOrigin } from '../../lib/useLive';
 import { buildReplay } from '../../lib/replay';
 import type { ReplayFrame, ReplayMode } from '../../lib/replay';
@@ -496,6 +497,28 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
       }
       if (passing?.rank !== null && passing?.rank !== undefined) next = { ...next, rank: passing.rank };
       if (gap !== null) next = { ...next, behind: gap };
+      // Un pointage officiel dit ou se trouve reellement l'athlete : on
+      // remplace l'estimation du chrono pour la 3D, la mini-carte et le mode
+      // TV, qui affichent alors tous la meme position.
+      const position = passing ? passingPosition(passing.code) : null;
+      if (position) {
+        // `race` est extrait du snapshot plus bas dans le rendu : dans ce
+        // useMemo on lit directement le snapshot pour eviter la zone morte TDZ.
+        const laps = (snapshot?.race.stages ?? 2) + 1;
+        const overall = position.lap === 0 ? 1 : Math.min(1, (position.lap - 1 + position.fraction) / laps);
+        const loopT = overall >= 1 ? 0 : (overall * laps) % 1;
+        const finished = position.lap === 0;
+        const atRange = liveShootings.active.some((entry) => entry.ibuId === athlete.ibuId);
+        next = {
+          ...next,
+          progress: overall,
+          loopT,
+          phase: finished ? 'finished' : atRange ? 'shooting' : 'course',
+          shootingStage: atRange
+            ? liveShootings.active.find((entry) => entry.ibuId === athlete.ibuId)?.stage ?? null
+            : null,
+        };
+      }
       return next;
     });
   }, [view, replayFrame, liveAthletes, liveShootings]);
@@ -641,7 +664,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const following = selected !== null;
 
   return (
-    <div className={`race${following ? ' race--following' : ''}`}>
+    <div className={`race${following ? ' race--following' : ''}${tvMode && view === 'live' ? ' race--tv' : ''}`}>
       <RaceHeader
         race={race}
         athletes={athletes}
