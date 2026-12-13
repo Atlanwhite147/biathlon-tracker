@@ -71,14 +71,11 @@ export function RaceHeader({
 
       <div className="race-head__title-row">
         <div>
-          <p className="eyebrow">
-            {race.venueName}
-            {flag ? (
-              <span className="race-head__flag" aria-hidden="true">
-                {flag}
-              </span>
-            ) : null}
-          </p>
+          {flag ? (
+            <p className="race-head__flag" aria-hidden="true">
+              {flag}
+            </p>
+          ) : null}
           <h1 className="race-head__title">
             {raceName(discipline, category)}
           </h1>
@@ -99,23 +96,13 @@ export function RaceHeader({
         </div>
         <div className="race-meta__item">
           <dt>Distance</dt>
-          <dd className="tnum">{formatKm(race.km)}</dd>
+          <dd className="tnum">
+            {formatKm(race.km)} · {athletes.length} athlète{athletes.length > 1 ? 's' : ''}
+          </dd>
         </div>
-        <div className="race-meta__item">
+        <div className="race-meta__item" title={`${race.stages} passages au pas de tir · ${penalty}`}>
           <dt>Pas de tir</dt>
-          <dd className="tnum">
-            {race.stages} · {shootingPatternLabel(race.shootingPattern)}
-          </dd>
-        </div>
-        <div className="race-meta__item">
-          <dt>Pénalité</dt>
-          <dd>{penalty}</dd>
-        </div>
-        <div className="race-meta__item">
-          <dt>Engagés</dt>
-          <dd className="tnum">
-            {athletes.length} athlète{athletes.length > 1 ? 's' : ''}
-          </dd>
+          <dd className="tnum">{race.stages} · {shootingPatternLabel(race.shootingPattern)}</dd>
         </div>
         <div className="race-meta__item">
           <dt>{race.state === 'finished' ? 'Chargé le' : 'Actualisé'}</dt>

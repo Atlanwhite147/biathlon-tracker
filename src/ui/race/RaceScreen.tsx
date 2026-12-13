@@ -863,14 +863,17 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
               )}
 
               {!tvMode && view === 'live' && liveSubject ? (
-                <AthleteFocus
-                  athlete={liveSubject}
-                  race={race}
-                  onClear={() => setSelectedId(null)}
-                  startList={startList}
-                  reason={liveSubjectReason}
-                  pattern={race.shootingPattern}
-                />
+                <details className="tv-fold">
+                  <summary aria-label="Cibles de l'athlète suivi, déplier pour afficher">Cibles de l'athlète suivi</summary>
+                  <AthleteFocus
+                    athlete={liveSubject}
+                    race={race}
+                    onClear={() => setSelectedId(null)}
+                    startList={startList}
+                    reason={liveSubjectReason}
+                    pattern={race.shootingPattern}
+                  />
+                </details>
               ) : null}
 
               <RaceStats athletes={athletes} penaltySeconds={race.penaltySeconds} />
