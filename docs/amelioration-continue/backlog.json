@@ -2,7 +2,7 @@
   "version": 1,
   "maj": "2026-12-13 (panel + correctifs)",
   "source": "Recherche web + brainstorming 3 sous-agents + audit du code, 13/12/2026",
-  "processus": "docs/amelioration-continue/recherche.md, brainstorming.md, skill biathlon-amelioration-continue, cron hebdomadaire lundi 7 h",
+  "processus": "docs/amelioration-continue/recherche.md, brainstorming.md, skill biathlon-amelioration-continue, boucle lancee a la demande (aucun cron)",
   "livres": [
     {
       "id": "L1",
