@@ -43,11 +43,16 @@
   background: rgba(0, 212, 255, 0.04);
 }
 
+.tv__seek {
+  min-height: 28px;
+}
+
 .tv__play,
 .tv__speed,
 .tv__jump {
   flex: 0 0 auto;
-  padding: 4px 9px;
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: transparent;
@@ -98,7 +103,8 @@
 }
 
 .tv__nation-select select {
-  padding: 4px 8px;
+  min-height: 36px;
+  padding: 6px 10px;
   border: 1px solid var(--ice);
   border-radius: 7px;
   background: var(--card);
@@ -238,6 +244,19 @@
 
 .tv__row + .tv__row {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@media (max-width: 959px) {
+  .tv__play,
+  .tv__speed,
+  .tv__jump,
+  .tv__nation-select select {
+    min-height: 44px;
+  }
+
+  .tv__hit {
+    min-height: 56px;
+  }
 }
 
 .tv__hit {

@@ -6,7 +6,7 @@ import {
   disciplineLabel,
   eventKind,
   formatDateRange,
-  formatDateTimeLong,
+  formatDayLong,
   formatKm,
   formatTime,
   hasDistance,
@@ -99,22 +99,19 @@ export function EventCard({
             {races.map(({ competition, state }) => {
               const disc = disciplineLabel(competition.DisciplineId);
               const cat = categoryLabel(competition.catId);
-              const label = `${disc}, ${cat}, départ ${formatTime(competition.StartTime)}`;
+              const day = formatDayLong(competition.StartTime);
+              const label = `${disc}, ${cat}, départ ${day} à ${formatTime(competition.StartTime)}`;
               return (
                 <li key={competition.RaceId}>
                   <HashLink to={`/race/${competition.RaceId}`} className="race-row" aria-label={label}>
                     <span className={`race-row__time tnum${state === 'live' ? ' is-live' : ''}`}>
-                      {formatTime(competition.StartTime)}
+                      <span className="race-row__day">{day === 'Date inconnue' ? 'Date inconnue' : day.slice(0, 3)}</span>
+                      <span>{formatTime(competition.StartTime)}</span>
                     </span>
                     <span className="race-row__disc">
                       <span className="race-row__name">{disc}</span>
                       <span className="race-row__meta">
-                        {hasDistance(competition.km) ? (
-                          <>
-                            {formatKm(competition.km)}
-                            <span aria-hidden="true"> · </span>
-                          </>
-                        ) : null}
+                        {hasDistance(competition.km) ? `${formatKm(competition.km)} — ` : null}
                         {competition.NrShootings} tir{competition.NrShootings > 1 ? 's' : ''}
                       </span>
                     </span>
@@ -140,10 +137,9 @@ export function EventCard({
             })}
           </ul>
         )}
-        <p className="event__note tnum" title={formatDateTimeLong(event.FirstCompetitionDate)}>
-          Première course : {formatDateTimeLong(event.FirstCompetitionDate)}
-          {event.Altitude ? ` · ${event.Altitude} m d'altitude` : ''}
-        </p>
+        {event.Altitude ? (
+          <p className="event__note tnum">Altitude {event.Altitude} m</p>
+        ) : null}
       </div>
     </article>
   );
