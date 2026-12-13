@@ -812,7 +812,10 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                   />
               ) : null}
 
-              {view === 'live' && (race.state === 'live' || liveShootings.events.length > 0) ? (
+              {/* Le mode TV remplace le fil du direct, la fiche athlete et le
+                  flux de tirs : ces trois panneaux repetent les memes balles.
+                  Le classement complet reste accessible, mais replie. */}
+              {!tvMode && view === 'live' && (race.state === 'live' || liveShootings.events.length > 0) ? (
                 <LiveTicker
                   athletes={athletes}
                   events={liveShootings.events}
@@ -823,18 +826,34 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 />
               ) : null}
 
-              <TimingTable
-                athletes={athletes}
-                stages={race.stages}
-                pattern={race.shootingPattern}
-                penaltySeconds={race.penaltySeconds}
-                selectedId={selectedId}
-                onSelect={handleSelect}
-                onHover={setHoverId}
-                state={race.state}
-              />
+              {tvMode && view === 'live' ? (
+                <details className="tv-fold">
+                  <summary>Classement complet</summary>
+                  <TimingTable
+                    athletes={athletes}
+                    stages={race.stages}
+                    pattern={race.shootingPattern}
+                    penaltySeconds={race.penaltySeconds}
+                    selectedId={selectedId}
+                    onSelect={handleSelect}
+                    onHover={setHoverId}
+                    state={race.state}
+                  />
+                </details>
+              ) : (
+                <TimingTable
+                  athletes={athletes}
+                  stages={race.stages}
+                  pattern={race.shootingPattern}
+                  penaltySeconds={race.penaltySeconds}
+                  selectedId={selectedId}
+                  onSelect={handleSelect}
+                  onHover={setHoverId}
+                  state={race.state}
+                />
+              )}
 
-              {view === 'live' && liveSubject ? (
+              {!tvMode && view === 'live' && liveSubject ? (
                 <AthleteFocus
                   athlete={liveSubject}
                   race={race}
@@ -845,19 +864,24 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 />
               ) : null}
 
-              {view === 'live' ? (
-                <ShootingFeed
-                  athletes={athletes}
-                  pattern={race.shootingPattern}
-                  live={honestlyLive}
-                  state={race.state}
-                  penaltySeconds={race.penaltySeconds}
-                  selectedId={selectedId}
-                  onSelect={handleSelect}
-                  startList={startList}
-                  updatedAt={snapshot?.updatedAt ?? null}
-                  timestamped={liveShootings.balls > 0}
-                />
+              {/* Detail des tirs replie : le panneau Cibles du leader et le
+                  chronometrage donnent deja l'essentiel. Un clic suffit. */}
+              {!tvMode && view === 'live' ? (
+                <details className="tv-fold">
+                  <summary>Tirs détaillés</summary>
+                  <ShootingFeed
+                    athletes={athletes}
+                    pattern={race.shootingPattern}
+                    live={honestlyLive}
+                    state={race.state}
+                    penaltySeconds={race.penaltySeconds}
+                    selectedId={selectedId}
+                    onSelect={handleSelect}
+                    startList={startList}
+                    updatedAt={snapshot?.updatedAt ?? null}
+                    timestamped={liveShootings.balls > 0}
+                  />
+                </details>
               ) : null}
             </>
           )}

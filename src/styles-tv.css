@@ -1,12 +1,28 @@
-/* Mode simulation TV : suivi d'une nation, graphique de boucle et tirs. */
+/* Mode simulation TV : une vue dense, une ligne par athlete, rien en double. */
+.tv__head {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tv__head h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
 .tv__status {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   color: var(--text-mute);
   white-space: nowrap;
+}
+
+.tv__age {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ice);
 }
 
 .tv__dot {
@@ -17,76 +33,142 @@
   animation: dotPulse 1.4s ease-in-out infinite;
 }
 
-.tv__nations {
+/* Une seule ligne de commandes. */
+.tv__controls {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 8px 15px 10px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--line);
-  /* Fondu a droite : signale que la liste des nations defile. */
-  mask-image: linear-gradient(to right, #000 90%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+  background: rgba(0, 212, 255, 0.04);
 }
 
-.tv__nation {
+.tv__play,
+.tv__speed,
+.tv__jump {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
+  padding: 4px 9px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: 7px;
+  background: transparent;
   color: var(--text-dim);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
   cursor: pointer;
 }
 
-.tv__nation:hover,
-.tv__nation:focus-visible {
-  border-color: var(--ice);
-}
-
-.tv__nation.is-active {
+.tv__play {
   border-color: var(--ice);
   background: rgba(0, 212, 255, 0.12);
   color: var(--ice);
 }
 
-.tv__nation-count {
-  font-size: 0.65rem;
-  opacity: 0.72;
+.tv__speed {
+  color: var(--ice);
 }
 
-.tv__track-wrap {
-  padding: 12px 15px 8px;
+.tv__seek {
+  flex: 1 1 auto;
+  min-width: 60px;
+  width: 100%;
+  accent-color: var(--ice);
+  cursor: pointer;
+}
+
+/* Nation : un select au lieu d'une vingtaine de pastilles. */
+.tv__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 14px;
   border-bottom: 1px solid var(--line);
 }
 
-.tv__track-head {
+.tv__nation-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tv__bar-label,
+.tv__count {
+  font-size: 0.68rem;
+  color: var(--text-mute);
+}
+
+.tv__nation-select select {
+  padding: 4px 8px;
+  border: 1px solid var(--ice);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--ice);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Panneau de cibles. */
+.tv__targets {
+  padding: 9px 14px 10px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.06), transparent);
+}
+
+.tv__targets-head {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  align-items: baseline;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
-.tv__track-title {
-  font-size: 0.84rem;
+.tv__targets-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.72rem;
   font-weight: 700;
+  color: var(--ice);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.tv__track-sub {
+.tv__targets-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.7rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tv__targets-time,
+.tv__targets-note {
+  font-size: 0.62rem;
   color: var(--text-mute);
+}
+
+.tv__targets-note {
+  margin: 6px 0 0;
+}
+
+.tv__targets .tsim__discs {
+  justify-content: space-between;
+  max-width: 250px;
+  gap: 8px;
+}
+
+/* Graphique de boucle. */
+.tv__track-wrap {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--line);
 }
 
 .tv__track {
   position: relative;
-  height: 46px;
+  height: 30px;
   margin: 0 12px;
   border-top: 2px solid rgba(180, 215, 240, 0.42);
   border-bottom: 2px solid rgba(180, 215, 240, 0.18);
@@ -102,16 +184,16 @@
 
 .tv__lap-label {
   position: absolute;
-  bottom: 3px;
-  left: 4px;
-  font-size: 0.6rem;
+  bottom: 2px;
+  left: 3px;
+  font-size: 0.58rem;
   color: var(--text-mute);
 }
 
 .tv__range {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
+  top: -3px;
+  bottom: -3px;
   width: 2px;
   background: var(--ice);
   box-shadow: 0 0 8px rgba(0, 212, 255, 0.6);
@@ -119,20 +201,19 @@
 
 .tv__marker {
   position: absolute;
-  top: 4px;
+  top: 3px;
   display: grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
   transform: translateX(-50%);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--ice);
   color: #041018;
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   white-space: nowrap;
 }
 
@@ -143,17 +224,15 @@
   box-shadow: none;
 }
 
-.tv__track-foot {
-  display: flex;
-  justify-content: space-between;
-  margin: 5px 12px 0;
-  font-size: 0.62rem;
-  color: var(--text-mute);
+.tv__marker.is-shooting {
+  background: var(--red);
+  box-shadow: 0 0 12px rgba(255, 80, 80, 0.7);
 }
 
+/* Lignes d'athletes : deux lignes maximum. */
 .tv__list {
   margin: 0;
-  padding: 4px 0;
+  padding: 2px 0;
   list-style: none;
 }
 
@@ -163,11 +242,11 @@
 
 .tv__hit {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 74px minmax(110px, 1.1fr) minmax(90px, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr) 62px minmax(220px, 1.3fr);
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 15px;
+  padding: 7px 14px;
   border: 0;
   background: none;
   color: inherit;
@@ -182,15 +261,15 @@
 }
 
 .tv__bib {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 800;
   color: var(--ice);
 }
 
 .tv__who {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  gap: 7px;
   min-width: 0;
 }
 
@@ -203,7 +282,8 @@
 }
 
 .tv__phase {
-  font-size: 0.65rem;
+  flex: 0 0 auto;
+  font-size: 0.6rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -216,19 +296,29 @@
 
 .tv__rank {
   display: flex;
-  flex-direction: column;
-  font-size: 0.86rem;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.84rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .tv__gap {
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   font-weight: 500;
   color: var(--text-mute);
 }
 
+.tv__details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .tv__pos {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 3px;
   min-width: 0;
@@ -238,7 +328,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   color: var(--text-dim);
 }
 
@@ -247,7 +337,7 @@
   padding: 0 4px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  font-size: 0.58rem;
+  font-size: 0.56rem;
   color: var(--text-mute);
 }
 
@@ -273,201 +363,109 @@
   border: 1px dashed var(--text-mute);
 }
 
-.tv__pos-time {
-  font-size: 0.62rem;
-  color: var(--text-mute);
-}
-
 .tv__shots {
   display: flex;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 4px 8px;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 .tv__shot {
   display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 
-.tv__no-shot,
-.tv__shot-time {
+.tv__shot-label {
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: var(--text-mute);
+}
+
+.tv__no-shot {
   font-size: 0.62rem;
   color: var(--text-mute);
 }
 
 .tv__note {
   margin: 0;
-  padding: 6px 15px 12px;
-  font-size: 0.66rem;
-  line-height: 1.45;
+  padding: 6px 14px 9px;
+  font-size: 0.63rem;
+  line-height: 1.35;
   color: var(--text-mute);
 }
 
-/* Commandes de la simulation acceleree. */
-.tv__controls {
-  display: grid;
-  grid-template-columns: auto auto minmax(80px, 1fr) auto auto;
-  align-items: center;
-  gap: 8px 10px;
-  padding: 10px 15px;
-  border-bottom: 1px solid var(--line);
-  background: rgba(0, 212, 255, 0.04);
+/* Classement complet replie quand le mode TV est actif. */
+.tv-fold {
+  border-top: 1px solid var(--line);
 }
 
-.tv__play,
-.tv__jump {
-  padding: 5px 12px;
-  border: 1px solid var(--ice);
-  border-radius: 8px;
-  background: rgba(0, 212, 255, 0.12);
-  color: var(--ice);
-  font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.tv__jump {
-  border-color: var(--line);
-  background: transparent;
-  color: var(--text-dim);
-}
-
-.tv__speeds {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.tv__speeds button {
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-mute);
-  font-size: 0.68rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.tv__speeds button.is-active {
-  border-color: var(--ice);
-  color: var(--ice);
-}
-
-.tv__seek {
-  width: 100%;
-  accent-color: var(--ice);
-  cursor: pointer;
-}
-
-.tv__pace {
-  grid-column: 1 / -1;
-  margin: 0;
-  font-size: 0.64rem;
-  color: var(--text-mute);
-}
-
-/* Panneau de cibles facon diffusion televisee. */
-.tv__targets {
-  padding: 10px 15px 12px;
-  border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(0, 212, 255, 0.06), transparent);
-}
-
-.tv__targets-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 9px;
-}
-
-.tv__targets-title {
+.tv-fold > summary {
+  padding: 10px 14px;
   font-size: 0.76rem;
   font-weight: 700;
+  color: var(--text-dim);
+  cursor: pointer;
+  list-style: none;
+}
+
+.tv-fold > summary::-webkit-details-marker { display: none; }
+
+.tv-fold > summary::after {
+  content: ' ▾';
   color: var(--ice);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
-.tv__targets-who {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  font-weight: 650;
+.tv-fold[open] > summary::after { content: ' ▴'; }
+
+.tv-fold .panel {
+  border-top: 0;
 }
 
-.tv__targets-time,
-.tv__targets-note {
-  font-size: 0.62rem;
-  color: var(--text-mute);
-}
+.race-panels > .panel--tv { order: 0; }
+.race-panels > .tv-fold { order: 2; }
 
-.tv__targets-note {
-  margin: 8px 0 0;
-}
-
-.tv__targets .tsim__discs {
-  justify-content: space-between;
-  max-width: 280px;
-  gap: 8px;
-}
-
-.tv__shot-label {
-  align-self: center;
-  margin-right: 4px;
-  font-size: 0.6rem;
-  font-weight: 700;
-  color: var(--text-mute);
-}
-
-.tv__marker.is-shooting {
-  background: var(--red);
-  box-shadow: 0 0 12px rgba(255, 80, 80, 0.7);
-}
-
-@media (max-width: 959px) {
-  .tv__controls {
-    grid-template-columns: auto auto 1fr auto auto;
-    gap: 6px;
-    padding: 8px 12px;
-  }
-
-  .tv__targets .tsim__disc {
-    width: 29px;
-    height: 29px;
-  }
+/* En mode TV, l'administratif s'efface : la barre d'etat et la note du
+   panneau donnent deja l'info, sans doublon. */
+.race--tv .live-bar,
+.race--tv .race-view__hint {
+  display: none;
 }
 
 @media (max-width: 959px) {
   .tv__hit {
-    grid-template-columns: 30px minmax(0, 1fr) 58px;
-    gap: 8px;
+    grid-template-columns: 28px minmax(0, 1fr) 54px;
+    gap: 7px;
+    padding: 7px 12px;
   }
 
-  .tv__pos,
-  .tv__shots {
+  .tv__details {
     grid-column: 1 / -1;
-    padding-left: 38px;
+    padding-left: 35px;
+    gap: 10px;
   }
 
-  .tv__marker {
-    min-width: 17px;
-    height: 17px;
-    font-size: 0.58rem;
+  .tv__targets .tsim__disc {
+    width: 27px;
+    height: 27px;
   }
-}
 
-/* En mode TV, le panneau de simulation passe devant le chrono. */
-.race-panels > .panel--tv {
-  order: 0;
-}
+  /* Barre d'etat : une seule ligne sur petit ecran, la fraicheur est
+     deja indiquee sous les boutons de vue. */
+  .live-bar {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+  }
 
-/* En mode TV sur petit ecran, on compacte l'administratif pour que le
-   graphique de boucle et les premieres lignes arrivent des le premier ecran. */
-@media (max-width: 959px) {
-  .race--tv .race-meta {
+  .live-bar__facts {
+    display: none;
+  }
+
+  .race-meta {
     display: flex;
     flex-wrap: nowrap;
     gap: 8px;
@@ -477,35 +475,24 @@
     padding: 4px 0 8px;
   }
 
-  .race--tv .race-meta__item {
+  .race-meta__item {
+    display: flex;
     flex: 0 0 auto;
+    align-items: baseline;
+    gap: 6px;
     padding: 4px 9px;
     border: 1px solid var(--line);
     border-radius: 8px;
-  }
-
-  .race--tv .race-meta__item dt,
-  .race--tv .race-meta__item dd {
     white-space: nowrap;
-    font-size: 0.7rem;
   }
 
-  .race--tv .live-bar {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-  }
-
-  .race--tv .live-bar__facts,
-  .race--tv .race-view__hint {
-    display: none;
+  .race-meta__item dt,
+  .race-meta__item dd {
+    font-size: 0.66rem;
+    white-space: nowrap;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tv__dot {
-    animation: none;
-  }
+  .tv__dot { animation: none; }
 }

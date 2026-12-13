@@ -1,21 +1,19 @@
 /**
- * Mode « simulation TV » du direct.
+ * Mode « simulation TV » du direct : une seule vue claire par nation.
  *
- * Deux regimes :
- * - Session live disponible : la course est rejouee a vitesse intelligente
- *   (tours de ski 30x, fenetres de tir 4x) a partir des horodatages officiels.
- *   Positions, phases, rangs et cibles sont derives de la chronologie reelle.
- * - Sinon (course terminee, session eteinte) : affichage fixe des tirs
- *   officiels publies par Results, avec le meme panneau de cibles.
+ * - Session live disponible : course rejouee a vitesse intelligente
+ *   (ski 30x, tirs 4x) a partir des horodatages officiels.
+ * - Sinon : reconstitution d'apres les temps officiels, ou tirs publies.
  *
  * Aucune balle, aucun pointage et aucune position GPS ne sont inventes :
  * entre deux pointages on interpole lineairement et on l'ecrit a l'ecran.
+ * Volontairement dense : une ligne par athlete, pas de panneaux redondants.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AthleteState } from '../../data/types';
 import type { LiveShootings } from '../../lib/liveShootings';
-import type { Replay } from '../../lib/replay';
 import { passingPosition } from '../../lib/liveShootings';
+import type { Replay } from '../../lib/replay';
 import { buildTvSimulation, athleteTvState, SKI_FACTOR, RANGE_FACTOR } from '../../lib/tvSimulation';
 import type { TvAthleteState } from '../../lib/tvSimulation';
 import { formatGap } from '../../lib/time';
@@ -46,9 +44,7 @@ function clock(at: number): string {
 
 function raceClock(at: number, start: number): string {
   const seconds = Math.max(0, (at - start) / 1000);
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
 
 function phaseLabel(phase: TvAthleteState['phase'] | AthleteState['phase']): string {
@@ -88,9 +84,7 @@ function TvTargets({ name, bib, label, shots, at }: {
           );
         })}
       </div>
-      <p className="tv__targets-note">
-        {shots.length}/5 balles publiées · {hits} cible{hits > 1 ? 's' : ''} touchée{hits > 1 ? 's' : ''}
-      </p>
+      <p className="tv__targets-note">{shots.length}/5 balles · {hits} cible{hits > 1 ? 's' : ''} touchée{hits > 1 ? 's' : ''}</p>
     </div>
   );
 }
@@ -138,7 +132,7 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
   const simulation = liveSimulation ?? reconstitution;
   // Par defaut on rejoint le direct apres un court rattrapage accelere (90 s
   // de course reelle) : on ne rejoue pas 30 min de ski deja passees.
-  // `?tvt=<ms>` ou le bouton Depart permettent de repartir du debut.
+  // `?tvt=<ms>` ou le curseur ramene au debut de la course.
   const startingWarped = initialWarped ?? (liveSimulation && liveNow
     ? liveSimulation.toWarped(Math.max(liveSimulation.start, liveSimulation.end - 90_000))
     : reconstitution && reconstitution.windows[0]
@@ -258,53 +252,45 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
   const start = simulation?.start ?? 0;
   const duration = simulation?.duration ?? 0;
   const atEnd = duration > 0 && warped >= duration - 1;
+  const paceTitle = `Tours de ski ×${SKI_FACTOR}, pas de tir ×${RANGE_FACTOR} · ${Math.round(duration / 1000)} s de simulation`;
 
   return (
     <section className="panel panel--tv" aria-labelledby="tv-title">
-      <div className="panel__head">
-        <div>
-          <h2 id="tv-title">Simulation TV</h2>
-          <p className="panel__hint">Position sur la boucle · tirs et pointages réels</p>
-        </div>
+      <div className="panel__head tv__head">
+        <h2 id="tv-title">Simulation TV</h2>
         <p className="tv__status" aria-live="polite">
           {liveNow ? <span className="tv__dot" aria-hidden="true" /> : null}
-          <span className="tv__age tnum">
-            {simulation ? raceClock(t, start) : 'résultats publiés'}
-          </span>
+          <span className="tv__age tnum">{simulation ? raceClock(t, start) : 'résultats'}</span>
         </p>
       </div>
 
       {simulation ? (
-        <div className="tv__controls">
-          <button type="button" className="tv__play" onClick={() => setPlaying((value) => !value)}>
+        <div className="tv__controls" title={paceTitle}>
+          <button type="button" className="tv__play" onClick={() => setPlaying((value) => !value)}
+            aria-label={playing && !atEnd ? 'Mettre en pause' : 'Lancer la lecture'}>
             {playing && !atEnd ? 'Pause' : 'Lecture'}
           </button>
-          <div className="tv__speeds" role="group" aria-label="Vitesse de simulation">
-            {SPEEDS.map((value) => (
-              <button key={value} type="button" className={speed === value ? 'is-active' : ''}
-                aria-pressed={speed === value} onClick={() => setSpeed(value)}>×{value}</button>
-            ))}
-          </div>
+          <button type="button" className="tv__speed" title="Vitesse de simulation"
+            onClick={() => setSpeed((value) => SPEEDS[(SPEEDS.indexOf(value) + 1) % SPEEDS.length])}>
+            ×{speed}
+          </button>
           <input className="tv__seek" type="range" min={0} max={Math.max(1, Math.round(duration))}
-            value={Math.round(warped)}
-            aria-label="Avancer dans la simulation"
+            value={Math.round(warped)} aria-label="Avancer dans la simulation"
             onChange={(event) => setWarped(Number(event.target.value))} />
-          <button type="button" className="tv__jump" onClick={() => setWarped(0)}>Départ</button>
           <button type="button" className="tv__jump" onClick={() => setWarped(duration)}>Direct</button>
-          <p className="tv__pace">
-            Tours de ski ×{SKI_FACTOR} · pas de tir ×{RANGE_FACTOR} · {Math.round(duration / 1000)} s de simulation{reconstitution ? ' · reconstitution' : ''}
-          </p>
         </div>
       ) : null}
 
-      <div className="tv__nations" role="group" aria-label="Nation suivie">
-        {nations.map(([code, count]) => (
-          <button key={code} type="button"
-            className={`tv__nation${code === nation ? ' is-active' : ''}`}
-            aria-pressed={code === nation} onClick={() => onNation(code)}>
-            {code}<span className="tv__nation-count tnum">{count}</span>
-          </button>
-        ))}
+      <div className="tv__bar">
+        <label className="tv__nation-select">
+          <span className="tv__bar-label">Suivre</span>
+          <select value={nation} onChange={(event) => onNation(event.target.value)} aria-label="Nation suivie">
+            {nations.map(([code, count]) => (
+              <option key={code} value={code}>{code} · {count}</option>
+            ))}
+          </select>
+        </label>
+        <span className="tv__count tnum">{group.length} athlète{group.length > 1 ? 's' : ''}</span>
       </div>
 
       {spotlight ? (
@@ -313,11 +299,7 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
           shots={spotlight.shots} at={spotlight.at} />
       ) : null}
 
-      <div className="tv__track-wrap">
-        <div className="tv__track-head">
-          <span className="tv__track-title">Où sont les {nation}</span>
-          <span className="tv__track-sub">{group.length} athlète{group.length > 1 ? 's' : ''} suivi{group.length > 1 ? 's' : ''}</span>
-        </div>
+      <div className="tv__track-wrap" title={`Où sont les ${nation} · repères cyan : pas de tir`}>
         <div className="tv__track" aria-label="Position des athlètes sur le parcours">
           {Array.from({ length: laps }, (_, index) => (
             <span className="tv__lap" key={index} style={{ left: `${(index / laps) * 100}%`, width: `${100 / laps}%` }}>
@@ -336,7 +318,6 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
             </span>
           ))}
         </div>
-        <div className="tv__track-foot"><span>Départ</span><span>Pas de tir</span><span>Arrivée</span></div>
       </div>
 
       {group.length === 0 ? (
@@ -355,41 +336,41 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
                   {state.rank ?? 'nc'}
                   {state.behind ? <span className="tv__gap tnum">{state.behind}</span> : null}
                 </span>
-                <span className="tv__pos">
-                  <span className="tv__pos-head">
-                    {state.label}{state.interpolated ? <span className="tv__est">sim.</span> : null}
-                  </span>
-                  <span className="tv__pos-bar">
-                    <span className={`tv__pos-dot${state.interpolated ? ' is-est' : ''}`}
-                      style={{ left: `${state.overall * 100}%` }} />
-                  </span>
-                  <span className="tv__pos-time tnum">{state.lastAt ? clock(state.lastAt) : state.lastEvent}</span>
-                </span>
-                <span className="tv__shots">
-                  {state.stages.length > 0 ? state.stages.map((entry) => (
-                    <span className="tv__shot" key={entry.stage} title={stageLabel(entry.stage, pattern)}>
-                      <span className="tv__shot-label tnum">T{entry.stage + 1}</span>
-                      <ShotPips shots={entry.shots} size="sm" />
+                <span className="tv__details">
+                  <span className="tv__pos">
+                    <span className="tv__pos-head">
+                      {state.label}{state.interpolated ? <span className="tv__est">sim.</span> : null}
                     </span>
-                  )) : state.currentStage !== null ? (
-                    <span className="tv__shot" title={stageLabel(state.currentStage, pattern)}>
-                      <span className="tv__shot-label tnum">T{state.currentStage + 1}</span>
-                      <ShotPips shots={[]} size="sm" />
-                      <span className="tv__no-shot">série en cours</span>
+                    <span className="tv__pos-bar">
+                      <span className={`tv__pos-dot${state.interpolated ? ' is-est' : ''}`}
+                        style={{ left: `${state.overall * 100}%` }} />
                     </span>
-                  ) : <span className="tv__no-shot">Aucun tir publié</span>}
+                  </span>
+                  <span className="tv__shots">
+                    {state.stages.length > 0 ? state.stages.map((entry) => (
+                      <span className="tv__shot" key={entry.stage} title={stageLabel(entry.stage, pattern)}>
+                        <span className="tv__shot-label tnum">T{entry.stage + 1}</span>
+                        <ShotPips shots={entry.shots} size="sm" />
+                      </span>
+                    )) : state.currentStage !== null ? (
+                      <span className="tv__shot" title={stageLabel(state.currentStage, pattern)}>
+                        <span className="tv__shot-label tnum">T{state.currentStage + 1}</span>
+                        <ShotPips shots={[]} size="sm" />
+                      </span>
+                    ) : <span className="tv__no-shot">Aucun tir publié</span>}
+                  </span>
                 </span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      <p className="tv__note">
+      <p className="tv__note" title={paceTitle}>
         {liveSimulation
-          ? `Chronologie officielle rejouée : ski accéléré ×${SKI_FACTOR}, tirs ×${RANGE_FACTOR}. Positions interpolées entre les pointages, jamais inventées.`
+          ? `Ski ×${SKI_FACTOR} · tirs ×${RANGE_FACTOR} · positions interpolées entre pointages officiels, jamais inventées.`
           : reconstitution
-            ? `Reconstitution d'après les temps et tirs officiels : ski accéléré ×${SKI_FACTOR}, tirs ×${RANGE_FACTOR}. Les positions entre les passages au tir sont estimées, pas mesurées.`
-            : 'Tirs et classement officiels publiés. La simulation accélérée revient dès que la chronologie est disponible.'}
+            ? `Reconstitution · ski ×${SKI_FACTOR}, tirs ×${RANGE_FACTOR} · positions estimées entre les tirs, pas mesurées.`
+            : 'Tirs et classement officiels publiés.'}
       </p>
     </section>
   );
