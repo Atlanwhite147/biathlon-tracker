@@ -22,6 +22,7 @@ import { StartList } from './StartList';
 import { ShootingFeed } from './ShootingFeed';
 import { LiveTicker } from './LiveTicker';
 import { TvMode } from './TvMode';
+import { RaceStats } from './RaceStats';
 import { gapLabel, phaseLabel } from './athletes';
 import { ReplayPanel } from './ReplayPanel';
 
@@ -455,11 +456,19 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const initialTv = useMemo(() => {
     if (typeof window === 'undefined') return { on: false, nation: 'FRA' };
     const params = new URLSearchParams(window.location.search);
-    const nation = (params.get('nat') ?? 'FRA').trim().toUpperCase().slice(0, 3);
+    // Ordre de priorite : lien partageable, puis preference locale, puis FRA.
+    let saved = '';
+    try { saved = window.localStorage.getItem('bt:nation') ?? ''; } catch { /* stockage indisponible */ }
+    const nation = (params.get('nat') ?? saved ?? 'FRA').trim().toUpperCase().slice(0, 3);
     return { on: params.get('tv') === '1', nation: /^[A-Z]{3}$/.test(nation) ? nation : 'FRA' };
   }, []);
   const [tvMode, setTvMode] = useState(initialTv.on);
   const [tvNation, setTvNation] = useState(initialTv.nation);
+  /** Preference 100 % locale : aucun compte, aucun serveur, aucune requete. */
+  const chooseNation = (code: string) => {
+    setTvNation(code);
+    try { window.localStorage.setItem('bt:nation', code); } catch { /* stockage indisponible */ }
+  };
   const [replayMode, setReplayMode] = useState<ReplayMode>('continuous');
   const [replayFrame, setReplayFrame] = useState<ReplayFrame | null>(null);
 
@@ -802,7 +811,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                   pattern={race.shootingPattern}
                   stages={race.stages}
                   nation={tvNation}
-                  onNation={setTvNation}
+                  onNation={chooseNation}
                   onSelect={handleSelect}
                   liveNow={race.state === 'live'}
                   initialWarped={(() => {
@@ -863,6 +872,8 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                   pattern={race.shootingPattern}
                 />
               ) : null}
+
+              <RaceStats athletes={athletes} penaltySeconds={race.penaltySeconds} />
 
               {/* Detail des tirs replie : le panneau Cibles du leader et le
                   chronometrage donnent deja l'essentiel. Un clic suffit. */}

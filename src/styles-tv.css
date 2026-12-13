@@ -493,6 +493,69 @@
   }
 }
 
+/* Statistiques verifiables : formule et denominateur visibles, panneau replie. */
+.panel--stats {
+  padding: 4px 14px 14px;
+  border-top: 0;
+}
+
+.stats__title {
+  margin: 12px 0 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ice);
+}
+
+.stats__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.stats__item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.stats__item dt {
+  font-size: 0.68rem;
+  color: var(--text-dim);
+}
+
+.stats__item dd {
+  margin: 0;
+  text-align: right;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.stats__note {
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 500;
+  color: var(--text-mute);
+}
+
+.stats__line,
+.stats__honnetete {
+  margin: 9px 0 0;
+  font-size: 0.63rem;
+  line-height: 1.4;
+  color: var(--text-mute);
+}
+
+.tv__impact {
+  margin: 6px 0 0;
+  font-size: 0.63rem;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tv__dot { animation: none; }
 }

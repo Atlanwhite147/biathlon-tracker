@@ -3029,3 +3029,13 @@ button {
   color: var(--text-dim, #a9bdd2);
   font-size: 13px;
 }
+
+/* Groupe DISCIPLINE : les libelles francais sont longs, il prend toute la
+   ligne de la grille sans modifier les trois colonnes des autres groupes.
+   Sur petit ecran, la regle existante de .filters__chips s'applique telle
+   quelle (defilement horizontal et masque de fin a 560 px). */
+@media (min-width: 900px) {
+  .filters__group--discipline {
+    grid-column: 1 / -1;
+  }
+}

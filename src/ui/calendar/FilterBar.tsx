@@ -1,6 +1,8 @@
-/** Barre de filtres du calendrier : recherche, niveau, categorie, statut. */
-import type { Filters, GenderFilter, LevelFilter, StateFilter } from './filtering';
-import { DEFAULT_FILTERS, filtersActive } from './filtering';
+/** Barre de filtres du calendrier : recherche, niveau, categorie, discipline, statut. */
+import { useMemo } from 'react';
+import type { SeasonData } from '../season';
+import type { DisciplineFilter, Filters, GenderFilter, LevelFilter, StateFilter } from './filtering';
+import { DEFAULT_FILTERS, filtersActive, seasonDisciplines } from './filtering';
 
 interface ChipProps<T extends string> {
   value: T;
@@ -49,12 +51,17 @@ export function FilterBar({
   filters,
   onChange,
   summary,
+  season,
 }: {
   filters: Filters;
   onChange: (next: Filters) => void;
   summary: string;
+  season: SeasonData;
 }) {
   const active = filtersActive(filters);
+  // Groupe DISCIPLINE : seules les disciplines publiees dans la saison sont
+  // proposees, triees par libelle francais, avec le nombre de courses reelles.
+  const disciplines = useMemo(() => seasonDisciplines(season), [season]);
   return (
     <section className="filters" aria-label="Filtres du calendrier">
       <div className="filters__search">
@@ -124,6 +131,33 @@ export function FilterBar({
                 current={filters.state}
                 label={item.label}
                 onSelect={(value) => onChange({ ...filters, state: value })}
+              />
+            ))}
+          </span>
+        </div>
+
+        <div
+          className="filters__group filters__group--discipline"
+          role="group"
+          aria-label="Discipline"
+        >
+          <span className="filters__label" aria-hidden="true">
+            DISCIPLINE
+          </span>
+          <span className="filters__chips">
+            <Chip<DisciplineFilter>
+              value="ALL"
+              current={filters.discipline}
+              label="Toutes"
+              onSelect={(value) => onChange({ ...filters, discipline: value })}
+            />
+            {disciplines.map((item) => (
+              <Chip<DisciplineFilter>
+                key={item.value}
+                value={item.value}
+                current={filters.discipline}
+                label={`${item.label} (${item.count})`}
+                onSelect={(value) => onChange({ ...filters, discipline: value })}
               />
             ))}
           </span>

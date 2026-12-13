@@ -6,13 +6,18 @@ import VenueScene from '../../three/VenueSceneLazy';
 import type { SeasonData } from '../season';
 import { competitionStart, competitionsOf } from '../season';
 import {
+  STATE_LABELS,
   TERRAIN_LABELS,
+  categoryLabel,
+  competitionState,
+  disciplineLabel,
+  flagEmoji,
   formatCoordinates,
+  formatDateTimeLong,
   formatKm,
   formatMetres,
   hasDistance,
   nationName,
-  flagEmoji,
 } from '../format';
 import { useDocumentTitle, useNow } from '../hooks';
 import { HashLink } from '../router';
@@ -80,6 +85,25 @@ export function SiteScreen({ venueId, season }: { venueId: string; season: Seaso
       </div>
     );
   }
+
+  // Liste chronologique des courses rattachees a ce site : aucune valeur
+  // inventee, une heure de depart absente reste signalee comme telle.
+  const siteRaces = venueEvents
+    .flatMap((event) =>
+      competitionsOf(season, event.EventId).map((competition) => {
+        const start = competitionStart(competition);
+        return {
+          raceId: competition.RaceId,
+          label: `${disciplineLabel(competition.DisciplineId)}, ${categoryLabel(competition.catId)}`,
+          departure: Number.isFinite(start)
+            ? formatDateTimeLong(competition.StartTime)
+            : 'non communiquée',
+          state: competitionState(competition, now),
+          start,
+        };
+      }),
+    )
+    .sort((a, b) => a.start - b.start);
 
   // Sur la page d'un site, aucune course n'est forcement en cours : les
   // positions reelles du dernier classement sont toutes au meme point (la
@@ -180,6 +204,37 @@ export function SiteScreen({ venueId, season }: { venueId: string; season: Seaso
                   <span className="site-roster__rank tnum">{athlete.rank ?? '—'}</span>
                   <span className="site-roster__name">{athlete.name}</span>
                   <span className="site-roster__nat">{athlete.nat}</span>
+                </li>
+              ))}
+            </ol>
+          </details>
+        ) : null}
+
+        {/* Mode ?bare=1 : ce bloc de fiche est masque avec le reste de l'en-tete. */}
+        {!bare && siteRaces.length > 0 ? (
+          <details className="site-roster">
+            <summary>Courses du site · {siteRaces.length}</summary>
+            <dl className="site-facts">
+              <div className="site-facts__item">
+                <dt>Premier départ</dt>
+                <dd>{siteRaces[0].departure}</dd>
+              </div>
+              <div className="site-facts__item">
+                <dt>Dernier départ</dt>
+                <dd>{siteRaces[siteRaces.length - 1].departure}</dd>
+              </div>
+            </dl>
+            <ol className="site-roster__list">
+              {siteRaces.map((race, index) => (
+                <li key={race.raceId} className="site-roster__row">
+                  <span className="site-roster__rank tnum">{index + 1}</span>
+                  <span className="site-roster__name">
+                    <HashLink to={`/race/${race.raceId}`} className="link-inline">
+                      {race.label}
+                    </HashLink>
+                    <span className="site-roster__nat"> · {race.departure}</span>
+                  </span>
+                  <span className="site-roster__nat">{STATE_LABELS[race.state]}</span>
                 </li>
               ))}
             </ol>

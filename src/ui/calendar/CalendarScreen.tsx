@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SeasonData } from '../season';
 import { liveRaces, nextRace } from '../season';
-import { LEVEL_LABELS, formatMonthTitle, monthKey } from '../format';
+import { LEVEL_LABELS, disciplineLabel, formatMonthTitle, monthKey } from '../format';
 import { useNow } from '../hooks';
 import { DEFAULT_FILTERS, filterSeason, filtersActive } from './filtering';
 import type { FilteredEvent, Filters } from './filtering';
@@ -132,8 +132,12 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
     [season.competitions],
   );
 
+  // Avec un filtre actif, X compte les courses affichees (donc celles de la
+  // discipline choisie) et Y toutes les courses publiees de la saison.
+  const disciplineTxt =
+    filters.discipline === 'ALL' ? '' : ` · ${disciplineLabel(filters.discipline)}`;
   const summary = filteredActive
-    ? `${filtered.length} épreuve${filtered.length > 1 ? 's' : ''} · ${raceCount} / ${totalRaceCount} courses`
+    ? `${filtered.length} épreuve${filtered.length > 1 ? 's' : ''}${disciplineTxt} · ${raceCount} / ${totalRaceCount} courses`
     : episodeSummary(filtered.length, raceCount);
 
   return (
@@ -195,7 +199,7 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
         <>
           <NextUp live={live} next={next} hasCalendar={season.events.length > 0} />
 
-          <FilterBar filters={filters} onChange={setFilters} summary={summary} />
+          <FilterBar filters={filters} onChange={setFilters} summary={summary} season={season} />
 
           {filters.level !== 'all' && focusEvent ? (
             <p className="calendar__focus">
@@ -219,7 +223,7 @@ export function CalendarScreen({ season }: { season: SeasonData }) {
               <p>
                 {totalRaceCount === 0
                   ? 'Les courses de cette saison ne sont pas encore publiées.'
-                  : 'Élargissez le niveau, la catégorie ou le statut pour retrouver le calendrier.'}
+                  : 'Élargissez le niveau, la catégorie, la discipline ou le statut pour retrouver le calendrier.'}
               </p>
               <button
                 type="button"

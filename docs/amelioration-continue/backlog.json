@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "maj": "2026-12-13",
+  "source": "Recherche web + brainstorming 3 sous-agents + audit du code, 13/12/2026",
+  "processus": "docs/amelioration-continue/recherche.md, brainstorming.md, skill biathlon-amelioration-continue, cron hebdomadaire lundi 7 h",
+  "livres": [
+    { "id": "L1", "titre": "Statistiques vérifiables (tirs + peloton), formule et dénominateur", "fichiers": ["src/lib/raceStats.ts", "src/ui/race/RaceStats.tsx", "src/ui/race/RaceScreen.tsx", "src/styles-tv.css"] },
+    { "id": "L2", "titre": "« Ce qu'a changé cette série » depuis les pointages R/E officiels", "fichiers": ["src/ui/race/TvMode.tsx"] },
+    { "id": "L3", "titre": "Nation suivie persistée en localStorage, lien partageable prioritaire", "fichiers": ["src/ui/race/RaceScreen.tsx"] },
+    { "id": "L4", "titre": "Filtre calendrier par discipline", "fichiers": ["src/ui/calendar/filtering.ts", "src/ui/calendar/FilterBar.tsx", "src/ui/calendar/CalendarScreen.tsx", "src/styles.css"] },
+    { "id": "L5", "titre": "Liste chronologique des courses d'un site", "fichiers": ["src/ui/site/SiteScreen.tsx"] }
+  ],
+  "items": [
+    { "id": "B01", "titre": "Duel : comparer deux athlètes et courbe de progression", "classe": "Comparaison / données", "gravite": "Moyenne", "source_persona": "Brainstorming valeur fan (P05)", "statut": "ouvert", "critere": "5 métriques comparées sur 2 athlètes ; 1 point de courbe par pointage publié, 0 point interpolé ; 100 % des absences en « non publié »" },
+    { "id": "B02", "titre": "Mode « sans spoiler » et replay chapitré", "classe": "Second écran", "gravite": "Moyenne", "source_persona": "Brainstorming UX", "statut": "ouvert", "critere": "0 rang/écart/temps final visible avant action explicite ; décalage annoncé « différé de N s » ; état restauré au rechargement" },
+    { "id": "B03", "titre": "Quatre états de flux explicites (en attente / ralenti / interrompu / figé)", "classe": "Honnêteté des données", "gravite": "Moyenne", "source_persona": "Brainstorming valeur fan (P16)", "statut": "ouvert", "critere": "0 occurrence de « En direct » quand error ou stale est vrai ; nextPollAt et compteur d'échecs visibles" },
+    { "id": "B04", "titre": "Tri alternatif du chronométrage (ski, manqués, dossard)", "classe": "Tableau", "gravite": "Faible", "source_persona": "Audit du code", "statut": "ouvert", "critere": "Tri appliqué après la partition ranked/racing ; colCount, thead et CSS inchangés" },
+    { "id": "B05", "titre": "Alertes locales in-app (sans push, impossible sans serveur)", "classe": "Second écran", "gravite": "Faible", "source_persona": "Brainstorming UX", "statut": "ouvert", "critere": "≤1 alerte simultanée, 0 permission navigateur, 0 requête serveur, bandeau ≤1 ligne" },
+    { "id": "B06", "titre": "Courbe d'évolution du rang aux pointages officiels", "classe": "Comparaison / données", "gravite": "Moyenne", "source_persona": "Audit du code", "statut": "ouvert", "critere": "Courbe en marches, 0 segment interpolé, rang/écart uniquement sur kind=passing" },
+    { "id": "B07", "titre": "Panneau de pointages officiels horodatés en mode TV", "classe": "Mode TV", "gravite": "Moyenne", "source_persona": "Audit du code", "statut": "ouvert", "critere": "Aucun reparcours de la timeline au tick de 80 ms ; aucun panneau frère sans order explicite" },
+    { "id": "B08", "titre": "Classement par nation (effectif, meilleur rang, manqués)", "classe": "Statistiques", "gravite": "Faible", "source_persona": "Audit du code", "statut": "ouvert", "critere": "Source et horodatage du cumul annoncés ; rank null ignoré ; pas de double comptage des relayeurs" },
+    { "id": "B09", "titre": "Indicateur de fraîcheur horodaté et deltas de rang ▲▼", "classe": "Second écran", "gravite": "Moyenne", "source_persona": "Brainstorming UX", "statut": "ouvert", "critere": "Horodatage visible sans scroll, ≤1 annonce ARIA / 30 s, contraste ≥3:1, glyphe doublé d'un texte" }
+  ]
+}

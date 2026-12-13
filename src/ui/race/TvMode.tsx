@@ -47,6 +47,21 @@ function raceClock(at: number, start: number): string {
   return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
 
+/** Ce que la serie a change, depuis les DEUX pointages officiels du pas de tir.
+ *  Jamais « temps perdu » : le tour de penalite et les departs decales s'y melent. */
+function seriesImpact(live: LiveShootings, ibuId: string, stage: number): string | null {
+  const events = (live.timeline.get(ibuId) ?? [])
+    .filter((event) => event.kind === 'passing' && event.rank !== null && event.rank !== undefined && !!event.code);
+  const lap = stage + 1;
+  const entry = events.find((event) => event.code?.startsWith(`R${lap}`));
+  const exit = entry ? events.find((event) => event.code?.startsWith(`E${lap}`) && event.at >= entry.at) : null;
+  if (!entry || !exit || entry.rank == null || exit.rank == null) return null;
+  const delta = exit.rank - entry.rank;
+  const move = delta > 0 ? `perd ${delta} place${delta > 1 ? 's' : ''}`
+    : delta < 0 ? `gagne ${-delta} place${-delta > 1 ? 's' : ''}` : 'rang inchangé';
+  return `Rang ${entry.rank} à l'entrée → ${exit.rank} à la sortie · ${move} (écart mesuré entre deux pointages officiels)`;
+}
+
 function phaseLabel(phase: TvAthleteState['phase'] | AthleteState['phase']): string {
   switch (phase) {
     case 'waiting': return 'Pas parti';
@@ -57,8 +72,9 @@ function phaseLabel(phase: TvAthleteState['phase'] | AthleteState['phase']): str
 }
 
 /** Cinq cibles facon television, revelees par les vraies balles publiees. */
-function TvTargets({ name, bib, label, shots, at }: {
+function TvTargets({ name, bib, label, shots, at, impact }: {
   name: string; bib: number | null; label: string; shots: boolean[]; at: number | null;
+  impact: string | null;
 }) {
   const hits = shots.filter(Boolean).length;
   return (
@@ -85,6 +101,7 @@ function TvTargets({ name, bib, label, shots, at }: {
         })}
       </div>
       <p className="tv__targets-note">{shots.length}/5 balles · {hits} cible{hits > 1 ? 's' : ''} touchée{hits > 1 ? 's' : ''}</p>
+      {impact ? <p className="tv__impact">{impact}</p> : null}
     </div>
   );
 }
@@ -226,6 +243,7 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
         shots: entry?.shots ?? [],
         at: entry?.times[entry.times.length - 1] ?? null,
         label: stageLabel(stage, pattern),
+        impact: seriesImpact(live, shooting.athlete.ibuId, stage),
       };
     }
     // Sans horodatage (resultats finaux), on montre le dernier tir du mieux
@@ -234,20 +252,22 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
     if (staticRow && staticRow.state.stages.every((entry) => entry.times.length === 0)) {
       const entry = staticRow.state.stages[staticRow.state.stages.length - 1];
       return { athlete: staticRow.athlete, stage: entry.stage, shots: entry.shots,
-        at: null, label: stageLabel(entry.stage, pattern) };
+        at: null, label: stageLabel(entry.stage, pattern),
+        impact: seriesImpact(live, staticRow.athlete.ibuId, entry.stage) };
     }
-    let best: { athlete: AthleteState; stage: number; shots: boolean[]; at: number | null; label: string } | null = null;
+    let best: { athlete: AthleteState; stage: number; shots: boolean[]; at: number | null; label: string; impact: string | null } | null = null;
     for (const row of rows) {
       for (const entry of row.state.stages) {
         const at = entry.times[entry.times.length - 1] ?? 0;
         if (!best || at > (best.at ?? 0)) {
           best = { athlete: row.athlete, stage: entry.stage, shots: entry.shots,
-            at: at || null, label: stageLabel(entry.stage, pattern) };
+            at: at || null, label: stageLabel(entry.stage, pattern),
+            impact: seriesImpact(live, row.athlete.ibuId, entry.stage) };
         }
       }
     }
     return best;
-  }, [rows, pattern]);
+  }, [rows, pattern, live]);
 
   const start = simulation?.start ?? 0;
   const duration = simulation?.duration ?? 0;
@@ -296,7 +316,7 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
       {spotlight ? (
         <TvTargets name={spotlight.athlete.familyName || spotlight.athlete.name}
           bib={spotlight.athlete.bib} label={spotlight.label}
-          shots={spotlight.shots} at={spotlight.at} />
+          shots={spotlight.shots} at={spotlight.at} impact={spotlight.impact} />
       ) : null}
 
       <div className="tv__track-wrap" title={`Où sont les ${nation} · repères cyan : pas de tir`}>
