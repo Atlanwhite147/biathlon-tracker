@@ -891,6 +891,12 @@ button {
   box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.12);
 }
 
+/* Focus clavier visible meme en zoom 200 % et contraste eleve. */
+.input:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+}
+
 .filters__row {
   display: flex;
   flex-direction: column;
@@ -2096,7 +2102,10 @@ button {
 }
 
 .pip--miss {
+  /* Carre plutot que rond : la forme double la couleur pour les lecteurs
+     d'ecran et les daltoniens, conformement a « couleur jamais seule ». */
   border-color: transparent;
+  border-radius: 2px;
   background: var(--miss);
 }
 

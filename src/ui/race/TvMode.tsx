@@ -87,20 +87,20 @@ function TvTargets({ name, bib, label, shots, at, impact }: {
           {at ? <span className="tv__targets-time tnum">{clock(at)}</span> : null}
         </span>
       </div>
-      <div className="tsim__discs" aria-label={`${label}, ${hits} cibles touchées`}>
+      <span className="tsim__discs" aria-label={`${label}, ${hits} cibles touchées`} role="img">
         {Array.from({ length: 5 }, (_, index) => {
           const recorded = index < shots.length;
           const state = !recorded ? 'idle' : shots[index] ? 'hit' : 'miss';
           return (
-            <span key={index} className={`tsim__disc tsim__disc--${state}`} aria-label={
+            <span key={index} className={`tsim__disc tsim__disc--${state}`} role="img" aria-label={
               !recorded ? `Balle ${index + 1} non publiée` : shots[index] ? `Balle ${index + 1} touchée` : `Balle ${index + 1} manquée`
             }>
               {state === 'miss' ? <span className="tsim__cross" aria-hidden="true" /> : null}
             </span>
           );
         })}
-      </div>
-      <p className="tv__targets-note">{shots.length}/5 balles · {hits} cible{hits > 1 ? 's' : ''} touchée{hits > 1 ? 's' : ''}</p>
+      </span>
+      <p className="tv__targets-note">{shots.length}/5 balles publiées · {hits} cible{hits > 1 ? 's' : ''} touchée{hits > 1 ? 's' : ''}</p>
       {impact ? <p className="tv__impact">{impact}</p> : null}
     </div>
   );
@@ -278,7 +278,7 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
     <section className="panel panel--tv" aria-labelledby="tv-title">
       <div className="panel__head tv__head">
         <h2 id="tv-title">Simulation TV</h2>
-        <p className="tv__status" aria-live="polite">
+        <p className="tv__status">
           {liveNow ? <span className="tv__dot" aria-hidden="true" /> : null}
           <span className="tv__age tnum">{simulation ? raceClock(t, start) : 'résultats'}</span>
         </p>
@@ -359,7 +359,7 @@ export function TvMode({ athletes, live, replay, pattern, stages, nation, onNati
                 <span className="tv__details">
                   <span className="tv__pos">
                     <span className="tv__pos-head">
-                      {state.label}{state.interpolated ? <span className="tv__est">sim.</span> : null}
+                      {state.label}{state.interpolated ? <span className="tv__est" title="Simulation : position interpolée entre deux pointages officiels" aria-label="position simulée">sim.</span> : null}
                     </span>
                     <span className="tv__pos-bar">
                       <span className={`tv__pos-dot${state.interpolated ? ' is-est' : ''}`}
