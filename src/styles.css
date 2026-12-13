@@ -2505,6 +2505,15 @@ button {
   line-height: 1;
 }
 
+.site-head__note {
+  max-width: 62ch;
+  margin: 0.35rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
 .site-head__country {
   margin-top: 6px;
   font-size: 0.85rem;

@@ -145,7 +145,7 @@ export function useVenueData(id: string | null | undefined): RealVenue | null {
   return data;
 }
 
-/** La plus longue piste du site (trace le plus long, sans assemblage). */
+/** La plus longue piste du site (trace le plus long, sans assemblage). Diagnostic, non utilisé par la scène. */
 export function mainTrack(venue: RealVenue | null): RealTrack | null {
   if (!venue || venue.tracks.length === 0) return null;
   return [...venue.tracks].sort((a, b) => b.length - a.length)[0] ?? null;

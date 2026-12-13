@@ -65,6 +65,7 @@ export function hrefFor(path: string): string {
   return `#${clean}`;
 }
 
+/** Change le hash courant (API publique du routeur, les liens HashLink restent la voie normale). */
 export function navigate(path: string): void {
   const next = hrefFor(path);
   if (window.location.hash === next) return;

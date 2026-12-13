@@ -71,7 +71,7 @@ export function nationColor(nat: string | null | undefined): string {
   return `#${color.getHexString()}`;
 }
 
-/** Couleur de dossard : lisible sur la neige, distincte de la palette du site. */
+/** Couleur de dossard : lisible sur la neige, distincte de la palette du site. Helper public de la scène. */
 export function bibColor(nat: string | null | undefined, accent: string): string {
   return nat ? nationColor(nat) : accent;
 }

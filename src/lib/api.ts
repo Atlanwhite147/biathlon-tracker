@@ -461,7 +461,7 @@ export function fetchRace(raceId: string, options: RequestOptions = {}): Promise
   );
 }
 
-/** Liste de depart d'une course (IsStartList = true). */
+/** Liste de depart d'une course (IsStartList = true). API publique du proxy, non encore branchée à l'UI. */
 export async function fetchStartList(raceId: string, options: RequestOptions = {}): Promise<IbuRacePayload> {
   const payload = await requestJson(
     `/api/StartList?RaceId=${encodeURIComponent(raceId)}`,
@@ -472,7 +472,7 @@ export async function fetchStartList(raceId: string, options: RequestOptions = {
   return payload.IsStartList ? payload : { ...payload, IsStartList: true };
 }
 
-/** Classement d'une coupe (World Cup, IBU Cup...). */
+/** Classement d'une coupe (World Cup, IBU Cup...). API publique du proxy, non encore branchée à l'UI. */
 export function fetchCupResults(
   cupId: string,
   seasonId: string = SEASON_ID,

@@ -370,7 +370,7 @@ export function loadOrtho(
   return entry.promise;
 }
 
-/** Nombre d'images en cache (diagnostic, captures). */
+/** Nombre d'images en cache (diagnostic, captures). Export conserve pour les harnais de mesure. */
 export function orthoCacheSize(): number {
   return cache.size;
 }
@@ -387,7 +387,7 @@ export function peekOrtho(
   return cache.get(`${venue.id}:${Math.round(extent)}`)?.result ?? null;
 }
 
-/** Vide le cache et libere les textures : utile aux captures et aux tests. */
+/** Vide le cache et libere les textures : utile aux captures et aux tests. Export conserve pour les harnais. */
 export function clearOrthoCache(): void {
   for (const entry of cache.values()) {
     entry.promise

@@ -923,6 +923,7 @@ export function venueForEvent(eventId: string, organizer: string, nat: string): 
  * Deux lignes de presentation par site (cle = id du catalogue).
  * Separe de VenueProfile pour ne pas alourdir le contrat consomme par la 3D.
  */
+/** Deux lignes de présentation par site, affichées sous le titre de la fiche. */
 export const SITE_NOTES: Record<string, string> = {
   munich:
     "Festival d'ouverture sur le parc olympique, avec une piste de neige stockée au cœur de la ville.\n" +

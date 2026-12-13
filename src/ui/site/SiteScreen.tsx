@@ -22,6 +22,7 @@ import {
 import { useDocumentTitle, useNow } from '../hooks';
 import { HashLink } from '../router';
 import { venueForEventOrNull, venueOrNull } from '../venue-access';
+import { SITE_NOTES } from '../../data/venues';
 import { EmptyState, ErrorCard, ShareButton } from '../components/common';
 import { sortAthletes } from '../race/athletes';
 
@@ -157,6 +158,9 @@ export function SiteScreen({ venueId, season }: { venueId: string; season: Seaso
           <p className="site-head__country">
             {nationName(venue.nat)} · {formatCoordinates(venue.lat, venue.lon)}
           </p>
+          {SITE_NOTES[venue.id] ? (
+            <p className="site-head__note">{SITE_NOTES[venue.id]}</p>
+          ) : null}
         </div>
 
         <dl className="site-facts">

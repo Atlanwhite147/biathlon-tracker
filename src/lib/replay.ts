@@ -1255,7 +1255,7 @@ export interface ReplaySegmentView {
   stage: number | null;
 }
 
-/** Chronologies construites, pour l'inspection et les tests. */
+/** Chronologies construites, pour l'inspection et les tests (voir `replaySegments`). */
 const timelinesByReplay = new WeakMap<Replay, Timeline[]>();
 
 /**

@@ -336,7 +336,7 @@ export function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-/** Compte a rebours compact : "2 j 04 h 12 min" ou "04:12:33". */
+/** Compte a rebours compact : "2 j 04 h 12 min" ou "04:12:33". Utilitaire public de formatage. */
 export function formatCountdown(ms: number): string {
   const { days, hours, minutes, seconds } = durationParts(ms);
   if (days > 0) return `${days} j ${pad2(hours)} h ${pad2(minutes)} min`;
@@ -344,7 +344,7 @@ export function formatCountdown(ms: number): string {
   return `${minutes} min ${pad2(seconds)} s`;
 }
 
-/** Secondes -> "01:23:45" (chrono de course). */
+/** Secondes -> "01:23:45" (chrono de course). Utilitaire public de formatage. */
 export function clockFromSeconds(seconds: number | null): string {
   if (seconds === null || !Number.isFinite(seconds)) return '—';
   const total = Math.max(0, Math.floor(seconds));

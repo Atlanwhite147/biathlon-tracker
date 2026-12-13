@@ -24,7 +24,7 @@ export const TRACK_SAMPLES = 400;
 export const HEIGHTFIELD_SAMPLES = 64;
 /** Etendue du terrain, en metres. */
 export const WORLD_SIZE = 1400;
-/** Largeur de la piste damassee, en metres. */
+/** Largeur de la piste damassee, en metres. Constante du contrat de scène. */
 export const TRACK_WIDTH = 7.2;
 /** Surélévation du ruban de piste au-dessus du terrain, en metres. */
 export const TRACK_LIFT = 0.45;
@@ -1050,7 +1050,7 @@ function buildProceduralVenue(profile: VenueProfile): VenueGeometry {
   };
 }
 
-/** Point du trace a la fraction t (0 = depart/arrivee, 1 = tour complet). */
+/** Point du trace a la fraction t (0 = depart/arrivee, 1 = tour complet). Contrat public de la scène. */
 export function trackPointAt(geometry: VenueGeometry, t: number): [number, number, number] {
   const track = geometry.track;
   const n = track.length;

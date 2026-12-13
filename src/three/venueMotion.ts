@@ -197,7 +197,7 @@ export function athletePose(
   return yaw;
 }
 
-/** Echantillon du trace dans un Vector3 fourni (utilise par la camera). */
+/** Echantillon du trace dans un Vector3 fourni (utilise par la camera). Contrat public de mouvement. */
 export function trackSample(geometry: VenueGeometry, t: number, out: THREE.Vector3): THREE.Vector3 {
   pointAt(geometry, t, posePoint);
   return out.set(posePoint[0], posePoint[1], posePoint[2]);

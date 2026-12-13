@@ -195,7 +195,7 @@ export function snowMapsFor(extent: number): SnowMaps | null {
   return { normal, roughness };
 }
 
-/** Renvoie l'ecart a la neige lisse, utile pour ponderer le relief. */
+/** Renvoie l'ecart a la neige lisse, utile pour ponderer le relief. Helper public de texture neige. */
 export function snowPatchiness(x: number, z: number, seed: number): number {
   return smoothstep(-0.4, 0.4, fbm2D(x * 0.02, z * 0.02, seed + 5, 3));
 }

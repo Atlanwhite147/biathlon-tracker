@@ -62,7 +62,7 @@ export function formatGap(seconds: number | null | undefined): string {
   return seconds < 60 ? `+${seconds.toFixed(1)}` : `+${formatRaceTime(seconds)}`;
 }
 
-/** Instant ISO -> heure locale (Europe/Paris par defaut), ex "13:15". */
+/** Instant ISO -> heure locale (Europe/Paris par defaut), ex "13:15". Utilitaire public date/heure. */
 export function formatClock(
   iso: string | null | undefined,
   timeZone = 'Europe/Paris',
@@ -88,7 +88,7 @@ export function formatClock(
 }
 
 /**
- * Ecart lisible en francais entre maintenant et un instant ISO :
+ * Ecart lisible en francais entre maintenant et un instant ISO (utilitaire public) :
  * "dans 2 h", "il y a 3 min", "a l'instant", "le 12 dec.".
  */
 export function relativeTime(iso: string | null | undefined, now = Date.now()): string {

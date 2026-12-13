@@ -62,7 +62,7 @@ export function liveRaces(season: SeasonData, now: number): RaceEntry[] {
     .sort((a, b) => a.start - b.start);
 }
 
-/** Course la plus recente d'un evenement (deja commencee de preference). */
+/** Course la plus recente d'un evenement (deja commencee de preference). Selecteur public de saison. */
 export function latestRaceOfEvent(
   season: SeasonData,
   eventId: string,
