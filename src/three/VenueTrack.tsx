@@ -138,6 +138,7 @@ function ribbonStrips(palette: VenuePalette): { halo: Strip[]; surface: Strip[];
     halo,
     surface: [{ offset: 0, halfWidth: HALF_WIDTH, lift: TRACK_LIFT, color: surface, variation: 0.022 }],
     details: [
+      { offset: 0, halfWidth: 0.55, lift: TRACK_LIFT + 0.04, color: snow.clone().lerp(new THREE.Color('#0e9ad4'), 0.85), variation: 0.01 },
       { offset: -edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.06, color: edge, variation: 0.0 },
       { offset: edgeOffset, halfWidth: EDGE_WIDTH / 2, lift: TRACK_LIFT + 0.06, color: edge, variation: 0.0 },
       { offset: -1.15, halfWidth: 0.3, lift: TRACK_LIFT + 0.12, color: groove, variation: 0.03 },

@@ -325,8 +325,8 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete, fo
         }}
       >
         <Canvas
-          shadows="soft"
-          dpr={[1, 2]}
+          shadows={typeof window !== 'undefined' && window.innerWidth < 760 ? false : 'soft'}
+          dpr={[1, 1.75]}
           frameloop="always"
           // Sans buffer logarithmique, une scene de 3 km avec un ruban a
           // 0,3 m du sol scintille (z-fighting) des que la camera s'eloigne.
@@ -353,57 +353,32 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete, fo
         </Canvas>
 
         {/* bandeau superieur facon retransmission */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: '0 0 auto 0',
-            padding: '14px 18px 26px',
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 16,
-            pointerEvents: 'none',
-            background: 'linear-gradient(180deg, rgba(6, 14, 24, 0.58) 0%, rgba(6, 14, 24, 0) 100%)',
-            color: '#f4f8ff',
-            fontFamily: 'Inter, "Helvetica Neue", Arial, sans-serif',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 11, letterSpacing: '0.18em', textTransform: 'uppercase', opacity: 0.72 }}>
-              {site.country || 'Biathlon'}
-            </div>
-            <div style={{ fontSize: 19, fontWeight: 700, letterSpacing: '0.01em' }}>{venueTitle(site)}</div>
-            <div style={{ fontSize: 12, opacity: 0.7, marginTop: 2 }}>
+        <div className="scene3d__top">
+          <div className="scene3d__titles">
+            <div className="scene3d__venue">{venueTitle(site)}</div>
+            <div className="scene3d__meta">
               {site.altitude ? `${Math.round(site.altitude)} m · ` : ''}
               {Math.round(site.lapLength)} m par tour · {Math.round(site.climb)} m de dénivelé
             </div>
             {/* provenance du trace : on ne fait pas passer une reconstitution
                 pour le trace officiel de la course */}
-            <div style={{ fontSize: 11, opacity: 0.55, marginTop: 2 }}>
+            <div className="scene3d__source">
               {real?.route && real.route.length > 8
                 ? 'Tracé officiel du stade (OpenStreetMap)'
                 : 'Tracé reconstitué à partir des pistes du site'}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 6, pointerEvents: 'auto' }}>
+          <div className="scene3d__presets" role="group" aria-label="Cadrage de la caméra">
             {PRESET_LABELS.map((entry) => {
               const selected = entry.id === preset;
               return (
                 <button
                   key={entry.id}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => setPreset(entry.id)}
-                  style={{
-                    border: '1px solid rgba(244, 248, 255, 0.28)',
-                    background: selected ? palette.accent : 'rgba(10, 20, 32, 0.55)',
-                    color: selected ? '#ffffff' : 'rgba(244, 248, 255, 0.86)',
-                    borderRadius: 999,
-                    padding: '6px 13px',
-                    fontSize: 11.5,
-                    letterSpacing: '0.02em',
-                    cursor: 'pointer',
-                    backdropFilter: 'blur(6px)',
-                  }}
+                  className="scene3d__preset"
+                  style={selected ? { background: palette.accent } : undefined}
                 >
                   {entry.label}
                 </button>
@@ -413,22 +388,9 @@ export default function VenueScene({ venue, athletes, focus, onSelectAthlete, fo
         </div>
 
         {/* pied de scene discret */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 'auto 0 0 0',
-            padding: '10px 18px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: 11,
-            color: 'rgba(244, 248, 255, 0.78)',
-            pointerEvents: 'none',
-            background: 'linear-gradient(0deg, rgba(6, 14, 24, 0.55) 0%, rgba(6, 14, 24, 0) 100%)',
-            fontFamily: 'Inter, "Helvetica Neue", Arial, sans-serif',
-          }}
-        >
+        <div className="scene3d__foot">
           <span>{list.length} athletes sur le site</span>
-          <span>glisser pour tourner · molette pour zoomer</span>
+          <span>glisser pour tourner · molette ou pincer pour zoomer</span>
         </div>
       </div>
     </SceneBoundary>
