@@ -204,7 +204,7 @@ export function ScenePanel({
     ? `${hovered.name}${athleteCaption(hovered) ? ` · ${athleteCaption(hovered)}` : ''}`
     : selected
       ? `Sélection : ${selected.name}`
-      : 'Survolez ou touchez une ligne du classement';
+      : 'Touchez une ligne du classement pour suivre un athlète';
 
   return (
     <section

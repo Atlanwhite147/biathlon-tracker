@@ -8,30 +8,90 @@
 /* ------------------------------------------------------------------ */
 
 .live-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 18px;
   margin-top: 12px;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: rgba(255, 255, 255, 0.025);
 }
 
+.live-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  min-width: 0;
+}
+
 .live-bar__state {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  flex: 1 1 250px;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
   min-width: 0;
+}
+
+.live-bar__inline {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+
+.live-bar__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.live-bar__more {
+  position: relative;
+}
+
+.live-bar__more > summary {
+  list-style: none;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-mute);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.live-bar__more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.live-bar__more[open] > summary {
+  border-color: var(--ice-line);
+  color: var(--text);
+}
+
+.live-bar__sheet {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  width: min(320px, 86vw);
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--bg-elev, #0b1420);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.live-bar__prose {
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--text-dim);
 }
 
 .live-bar__dot {
   flex: 0 0 auto;
   width: 9px;
   height: 9px;
-  margin-top: 5px;
   border-radius: 50%;
   background: var(--text-mute);
 }
@@ -716,5 +776,21 @@
 @media (prefers-reduced-motion: reduce) {
   .live-bar__dot {
     animation: none;
+  }
+}
+
+
+/* Sur un ecran etroit, le bandeau d'etat tient sur une seule ligne :
+   le titre suffit, la phrase complete vit dans « Détails ». */
+@media (max-width: 560px) {
+  .live-bar__inline {
+    display: none;
+  }
+
+  .live-bar__more > summary,
+  .live-bar__refresh {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
   }
 }

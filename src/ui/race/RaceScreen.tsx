@@ -203,49 +203,58 @@ function LiveStatusBar({
         : shortStamp(dataAt)
       : 'date inconnue';
 
+  // Une seule ligne : l'etat lisible d'abord, les details techniques sur
+  // demande. Le bandeau ne raconte plus deux fois l'heure du dernier pointage.
   return (
     <section className={`live-bar live-bar--${info.tone}`} aria-label="État du suivi de la course">
-      <div className="live-bar__state">
-        <span className="live-bar__dot" aria-hidden="true" />
-        <div className="live-bar__text">
+      <div className="live-bar__row">
+        <div className="live-bar__state">
+          <span className="live-bar__dot" aria-hidden="true" />
           <strong>{info.title}</strong>
-          <span>{info.detail}</span>
-          {error ? <span className="live-bar__error">{error}</span> : null}
+          <span className="live-bar__inline">{info.detail}</span>
+        </div>
+
+        <div className="live-bar__tools">
+          <details className="live-bar__more">
+            <summary>Détails</summary>
+            <div className="live-bar__sheet">
+              <p className="live-bar__prose">{info.detail}</p>
+              <dl className="live-bar__facts">
+                <div className="live-bar__fact">
+                  <dt>{race.state === 'finished' ? 'Chargé le' : 'Dernier pointage'}</dt>
+                  <dd className="tnum" title={dataAt !== null ? fullStamp(dataAt) : undefined}>
+                    <span className="live-bar__stamp">{stamp}</span>
+                    {age !== null ? <span className="live-bar__age">{ageText(age)}</span> : null}
+                  </dd>
+                </div>
+                <div className="live-bar__fact">
+                  <dt>Rythme</dt>
+                  <dd>
+                    {paused
+                      ? 'en pause'
+                      : race.state === 'finished' && intervalMs === 0
+                        ? 'arrêté (résultats finaux)'
+                        : intervalText(intervalMs)}
+                  </dd>
+                </div>
+                <div className="live-bar__fact">
+                  <dt>Source</dt>
+                  <dd>{originText(origin)}</dd>
+                </div>
+              </dl>
+            </div>
+          </details>
+          <button
+            type="button"
+            className="live-bar__refresh"
+            onClick={error ? onRetry : onRefresh}
+            disabled={refreshing}
+          >
+            {refreshing ? 'Actualisation…' : error ? 'Réessayer' : 'Actualiser'}
+          </button>
         </div>
       </div>
-
-      <dl className="live-bar__facts">
-        <div className="live-bar__fact">
-          <dt>{race.state === 'finished' ? 'Chargé le' : 'Dernier pointage'}</dt>
-          <dd className="tnum" title={dataAt !== null ? fullStamp(dataAt) : undefined}>
-            <span className="live-bar__stamp">{stamp}</span>
-            {age !== null ? <span className="live-bar__age">{ageText(age)}</span> : null}
-          </dd>
-        </div>
-        <div className="live-bar__fact">
-          <dt>Rythme</dt>
-          <dd>
-            {paused
-              ? 'en pause'
-              : race.state === 'finished' && intervalMs === 0
-                ? 'arrêté (résultats finaux)'
-                : intervalText(intervalMs)}
-          </dd>
-        </div>
-        <div className="live-bar__fact">
-          <dt>Source</dt>
-          <dd>{originText(origin)}</dd>
-        </div>
-      </dl>
-
-      <button
-        type="button"
-        className="live-bar__refresh"
-        onClick={error ? onRetry : onRefresh}
-        disabled={refreshing}
-      >
-        {refreshing ? 'Actualisation…' : error ? 'Réessayer' : 'Actualiser'}
-      </button>
+      {error ? <p className="live-bar__error">{error}</p> : null}
     </section>
   );
 }
@@ -274,35 +283,6 @@ function PendingHint({ onRetry }: { onRetry: () => void }) {
         Réessayer maintenant
       </button>
     </div>
-  );
-}
-
-/** Rappel de fraicheur sous la bascule Direct / Replay. */
-function ViewFreshness({
-  race,
-  dataAt,
-  intervalMs,
-}: {
-  race: RaceView;
-  dataAt: number | null;
-  intervalMs: number;
-}) {
-  const now = useNow(5000);
-  if (dataAt === null) {
-    return <span className="race-view__hint">Aucun pointage horodaté.</span>;
-  }
-  const age = Math.max(0, now - dataAt);
-  if (race.state === 'finished') {
-    return (
-      <span className="race-view__hint" title={fullStamp(dataAt)}>
-        Course terminée. Dernier pointage : {fullStamp(dataAt)} ({ageText(age)}).
-      </span>
-    );
-  }
-  return (
-    <span className="race-view__hint" title={fullStamp(dataAt)}>
-      {intervalText(intervalMs)} · dernier pointage {ageText(age)}.
-    </span>
   );
 }
 
@@ -672,14 +652,14 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   // en bas de page, minuscule et couverte par le HUD.
   const following = selected !== null;
 
+  // Les cibles suivent la selection : un athlète choisi montre ses cibles,
+  // une course en direct garde le sujet du moment. Une course terminee sans
+  // selection n'ajoute pas de panneau : il n'y a plus rien a suivre.
+  const showAthleteFocus = Boolean(liveSubject) && (selectedLive !== null || race.state === 'live');
+
   return (
     <div className={`race${following ? ' race--following' : ''}${tvMode && view === 'live' ? ' race--tv' : ''}`}>
-      <RaceHeader
-        race={race}
-        athletes={athletes}
-        updatedAt={snapshot.updatedAt}
-        stale={snapshot.stale}
-      />
+      <RaceHeader race={race} athletes={athletes} />
 
       <LiveStatusBar
         race={race}
@@ -728,13 +708,14 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
           >
             Mode TV
           </button>
+          {/* La fraicheur du direct vit dans le bandeau d'etat, juste au-dessus :
+              la repeter ici ajoutait une ligne qui ne disait rien de plus.
+              Le replay, lui, doit annoncer qu'il reconstitue. */}
           {view === 'replay' ? (
             <span className="race-view__hint">
               Reconstitution de la course à partir des temps finaux et des tirs officiels.
             </span>
-          ) : (
-            <ViewFreshness race={race} dataAt={dataAt} intervalMs={intervalMs} />
-          )}
+          ) : null}
         </div>
       ) : null}
 
@@ -862,39 +843,37 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 />
               )}
 
-              {!tvMode && view === 'live' && liveSubject ? (
-                <details className="tv-fold">
-                  <summary aria-label="Cibles de l'athlète suivi, déplier pour afficher">Cibles de l'athlète suivi</summary>
-                  <AthleteFocus
-                    athlete={liveSubject}
-                    race={race}
-                    onClear={() => setSelectedId(null)}
-                    startList={startList}
-                    reason={liveSubjectReason}
-                    pattern={race.shootingPattern}
-                  />
-                </details>
+              {!tvMode && view === 'live' && showAthleteFocus && liveSubject ? (
+                <AthleteFocus
+                  athlete={liveSubject}
+                  race={race}
+                  onClear={() => setSelectedId(null)}
+                  startList={startList}
+                  reason={liveSubjectReason}
+                  pattern={race.shootingPattern}
+                />
               ) : null}
 
-              <RaceStats athletes={athletes} penaltySeconds={race.penaltySeconds} />
-
-              {/* Detail des tirs replie : le panneau Cibles du leader et le
-                  chronometrage donnent deja l'essentiel. Un clic suffit. */}
+              {/* Les chiffres de la course et le detail des tirs repondaient a
+                  la meme question par deux portes : une seule entree, « Analyse ». */}
               {!tvMode && view === 'live' ? (
-                <details className="tv-fold">
-                  <summary>Tirs détaillés</summary>
-                  <ShootingFeed
-                    athletes={athletes}
-                    pattern={race.shootingPattern}
-                    live={honestlyLive}
-                    state={race.state}
-                    penaltySeconds={race.penaltySeconds}
-                    selectedId={selectedId}
-                    onSelect={handleSelect}
-                    startList={startList}
-                    updatedAt={snapshot?.updatedAt ?? null}
-                    timestamped={liveShootings.balls > 0}
-                  />
+                <details className="tv-fold tv-fold--analyse">
+                  <summary>Analyse de la course</summary>
+                  <div className="analyse">
+                    <RaceStats bare athletes={athletes} penaltySeconds={race.penaltySeconds} />
+                    <ShootingFeed
+                      athletes={athletes}
+                      pattern={race.shootingPattern}
+                      live={honestlyLive}
+                      state={race.state}
+                      penaltySeconds={race.penaltySeconds}
+                      selectedId={selectedId}
+                      onSelect={handleSelect}
+                      startList={startList}
+                      updatedAt={snapshot?.updatedAt ?? null}
+                      timestamped={liveShootings.balls > 0}
+                    />
+                  </div>
                 </details>
               ) : null}
             </>

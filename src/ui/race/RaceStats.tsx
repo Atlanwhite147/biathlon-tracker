@@ -23,19 +23,19 @@ function Item({ label, value, note }: { label: string; value: string; note?: str
   );
 }
 
-export function RaceStats({ athletes, penaltySeconds }: {
+export function RaceStats({ athletes, penaltySeconds, bare = false }: {
   athletes: AthleteState[];
   penaltySeconds: number;
+  /** Rendu sans volet propre, pour s'integrer a un panneau parent. */
+  bare?: boolean;
 }) {
   const shooting = useMemo(() => shootingSummary(athletes), [athletes]);
   const peloton = useMemo(() => pelotonSummary(athletes), [athletes]);
   if (athletes.length === 0) return null;
 
-  return (
-    <details className="tv-fold">
-      <summary>Statistiques de la course</summary>
-      <div className="panel panel--stats">
-        <h3 className="stats__title">Tirs</h3>
+  const body = (
+    <div className="panel panel--stats">
+      <h3 className="stats__title">Réussite au tir</h3>
         <dl className="stats__grid">
           <Item label="Taux de réussite" value={pct(shooting.rate)}
             note={shooting.balls > 0 ? `${shooting.hits} / ${shooting.balls} balles publiées` : undefined} />
@@ -73,7 +73,13 @@ export function RaceStats({ athletes, penaltySeconds }: {
         <p className="stats__honnetete">
           Seuls les écarts officiellement publiés sont comptés : aucun écart reconstitué ni comblé.
         </p>
-      </div>
+    </div>
+  );
+
+  return bare ? body : (
+    <details className="tv-fold">
+      <summary>Statistiques de la course</summary>
+      {body}
     </details>
   );
 }

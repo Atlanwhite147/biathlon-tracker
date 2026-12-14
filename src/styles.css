@@ -3073,6 +3073,9 @@ button {
 }
 
 .race-view__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
   padding: 6px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -3171,5 +3174,23 @@ button {
 @media (min-width: 900px) {
   .filters__group--discipline {
     grid-column: 1 / -1;
+  }
+}
+
+
+/* Le bandeau de la scene se commande au doigt : 34 px mini sur mobile,
+   sans rogner davantage le canvas 3D. */
+@media (max-width: 720px) {
+  .scene__bar .segmented__button,
+  .scene__bar .button {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .race-view__btn {
+    min-height: 40px;
+    padding: 8px 16px;
   }
 }

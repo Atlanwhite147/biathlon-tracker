@@ -4,9 +4,7 @@ import {
   categoryLabel,
   flagEmoji,
   formatDateTimeLong,
-  formatDayLong,
   formatKm,
-  formatTimeWithSeconds,
   nationName,
   raceName,
   shootingPatternLabel,
@@ -18,23 +16,12 @@ function natCodeOf(country: string): string {
   return /^[A-Za-z]{3}$/.test(country) ? country.toUpperCase() : '';
 }
 
-/** Date complete avec annee : "Jeudi 10 decembre 2026 · 15:55:02". */
-function loadedStamp(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Date inconnue';
-  return `${formatDayLong(iso)} ${date.getFullYear()} · ${formatTimeWithSeconds(iso)}`;
-}
-
 export function RaceHeader({
   race,
   athletes,
-  updatedAt,
-  stale,
 }: {
   race: RaceView;
   athletes: AthleteState[];
-  updatedAt: string;
-  stale: boolean;
 }) {
   const nat = natCodeOf(race.country);
   const country = nat ? nationName(nat, race.country) : race.country;
@@ -103,17 +90,6 @@ export function RaceHeader({
         <div className="race-meta__item" title={`${race.stages} passages au pas de tir · ${penalty}`}>
           <dt>Pas de tir</dt>
           <dd className="tnum">{race.stages} · {shootingPatternLabel(race.shootingPattern)}</dd>
-        </div>
-        <div className="race-meta__item">
-          <dt>{race.state === 'finished' ? 'Chargé le' : 'Actualisé'}</dt>
-          <dd className="tnum race-meta__updated">
-            <span className="race-meta__stamp">{loadedStamp(updatedAt)}</span>
-            {stale ? (
-              <span className="race-meta__tag">figé</span>
-            ) : race.state === 'finished' ? (
-              <span className="race-meta__tag">final</span>
-            ) : null}
-          </dd>
         </div>
       </dl>
     </header>

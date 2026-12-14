@@ -442,6 +442,23 @@
   border-top: 0;
 }
 
+/* Panneau « Analyse » : les blocs internes se lisent comme des sections,
+   pas comme des cartes empilees dans une carte. */
+.tv-fold--analyse > .analyse > .panel {
+  padding: 0 14px 14px;
+  border: 0;
+  background: none;
+}
+
+.tv-fold--analyse > .analyse > .panel + .panel {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.tv-fold--analyse > .analyse > .panel:last-child {
+  padding-bottom: 4px;
+}
+
 .race-panels > .panel--tv { order: 0; }
 .race-panels > .tv-fold { order: 2; }
 
