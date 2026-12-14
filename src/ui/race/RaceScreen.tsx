@@ -430,7 +430,9 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   const [focus, setFocus] = useState<SceneFocus>('overview');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
-  const [view, setView] = useState<'live' | 'replay'>('live');
+  // Trois facons de regarder la course, un seul etat : les resultats en
+  // direct, le replay, et le mode TV (qui vit dans les resultats).
+  const [view, setView] = useState<'results' | 'replay'>('results');
   // `?tv=1&nat=FRA` ouvre directement la simulation TV sur une nation :
   // lien partageable pour suivre un groupe pendant la course.
   const initialTv = useMemo(() => {
@@ -442,14 +444,16 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
     const nation = (params.get('nat') ?? saved ?? 'FRA').trim().toUpperCase().slice(0, 3);
     return { on: params.get('tv') === '1', nation: /^[A-Z]{3}$/.test(nation) ? nation : 'FRA' };
   }, []);
-  const [tvMode, setTvMode] = useState(initialTv.on);
   const [tvNation, setTvNation] = useState(initialTv.nation);
+  const [tvMode, setTvMode] = useState(initialTv.on);
   /** Preference 100 % locale : aucun compte, aucun serveur, aucune requete. */
   const chooseNation = (code: string) => {
     setTvNation(code);
     try { window.localStorage.setItem('bt:nation', code); } catch { /* stockage indisponible */ }
   };
-  const [replayMode, setReplayMode] = useState<ReplayMode>('continuous');
+  // Un seul replay : pas de bascule « faits reels » cachee dedans, les
+  // positions estimees sont annonces par le panneau lui-meme.
+  const replayMode: ReplayMode = 'continuous';
   const [replayFrame, setReplayFrame] = useState<ReplayFrame | null>(null);
 
   const venueId = snapshot?.race.venueId ?? null;
@@ -464,7 +468,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   // course, alors que l'endpoint Results ne publie les Shootings qu'au final.
   const liveShootings = useLiveShootings(
     raceId,
-    view === 'live' && snapshot?.race.state === 'live',
+    view !== 'replay' && snapshot?.race.state === 'live',
     snapshot?.race.shootingPattern ?? 'PS',
   );
   const athletes = useMemo(() => {
@@ -523,7 +527,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   // Sur petit ecran, entrer dans le suivi amene la scene collante en haut :
   // sans ce geste, les en-tetes de course la laisseraient hors du champ.
   useEffect(() => {
-    if (!selectedId || view !== 'live') return;
+    if (!selectedId || view !== 'results') return;
     if (!window.matchMedia('(max-width: 959px)').matches) return;
     const layout = document.querySelector('.race-layout--following');
     if (!layout) return;
@@ -562,11 +566,13 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
     else if (athlete.phase === 'course') setFocus('track');
   };
 
-  // Changer de vue repart d'une image propre : le panneau de replay emet la
-  // sienne au montage, sans heriter d'un instant de la session precedente.
-  const showView = (next: 'live' | 'replay') => {
-    setView(next);
-    setReplayFrame(null);
+  // Un seul geste pour changer de regard : les resultats, le replay,
+  // ou le mode TV qui repose sur les resultats. Le replay repart d'une
+  // image propre, sans heriter d'un instant de la session precedente.
+  const chooseView = (next: 'results' | 'replay' | 'tv') => {
+    setTvMode(next === 'tv');
+    setView(next === 'replay' ? 'replay' : 'results');
+    if (next === 'replay') setReplayFrame(null);
   };
 
   if (!snapshot) {
@@ -657,8 +663,11 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
   // selection n'ajoute pas de panneau : il n'y a plus rien a suivre.
   const showAthleteFocus = Boolean(liveSubject) && (selectedLive !== null || race.state === 'live');
 
+  // La facon de regarder : resultats, replay, ou mode TV sur les resultats.
+  const mode: 'results' | 'replay' | 'tv' = view === 'replay' ? 'replay' : tvMode ? 'tv' : 'results';
+
   return (
-    <div className={`race${following ? ' race--following' : ''}${tvMode && view === 'live' ? ' race--tv' : ''}`}>
+    <div className={`race${following ? ' race--following' : ''}${mode === 'tv' ? ' race--tv' : ''}`}>
       <RaceHeader race={race} athletes={athletes} />
 
       <LiveStatusBar
@@ -677,45 +686,34 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
 
       {/* En course en direct, le replay n'est pas encore construit : la barre
           doit quand meme exister pour donner acces au mode TV. */}
-      {canReplay || (view === 'live' && race.state === 'live') ? (
-        <div className="race-view" role="group" aria-label="Mode d'affichage de la course">
+      {(canReplay || race.state === 'live') ? (
+        <div className="race-view" role="group" aria-label="Façon de regarder la course">
           <button
             type="button"
-            className={view === 'live' ? 'race-view__btn is-active' : 'race-view__btn'}
-            aria-pressed={view === 'live'}
-            onClick={() => showView('live')}
+            className={mode === 'results' ? 'race-view__btn is-active' : 'race-view__btn'}
+            aria-pressed={mode === 'results'}
+            onClick={() => chooseView('results')}
           >
             {liveViewLabel}
           </button>
           {canReplay ? (
             <button
               type="button"
-              className={view === 'replay' ? 'race-view__btn is-active' : 'race-view__btn'}
-              aria-pressed={view === 'replay'}
-              onClick={() => showView('replay')}
+              className={mode === 'replay' ? 'race-view__btn is-active' : 'race-view__btn'}
+              aria-pressed={mode === 'replay'}
+              onClick={() => chooseView('replay')}
             >
               Replay
             </button>
           ) : null}
           <button
             type="button"
-            className={tvMode && view === 'live' ? 'race-view__btn is-active' : 'race-view__btn'}
-            aria-pressed={tvMode && view === 'live'}
-            onClick={() => {
-              if (view !== 'live') showView('live');
-              setTvMode((value) => !value);
-            }}
+            className={mode === 'tv' ? 'race-view__btn is-active' : 'race-view__btn'}
+            aria-pressed={mode === 'tv'}
+            onClick={() => chooseView('tv')}
           >
             Mode TV
           </button>
-          {/* La fraicheur du direct vit dans le bandeau d'etat, juste au-dessus :
-              la repeter ici ajoutait une ligne qui ne disait rien de plus.
-              Le replay, lui, doit annoncer qu'il reconstitue. */}
-          {view === 'replay' ? (
-            <span className="race-view__hint">
-              Reconstitution de la course à partir des temps finaux et des tirs officiels.
-            </span>
-          ) : null}
         </div>
       ) : null}
 
@@ -723,8 +721,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
         <ReplayPanel
           replay={replay}
           mode={replayMode}
-          onModeChange={setReplayMode}
-          selectedAthleteId={selectedId}
+                    selectedAthleteId={selectedId}
           onSelectAthlete={setSelectedId}
           roster={liveAthletes}
           stages={race.stages}
@@ -784,7 +781,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 </p>
               ) : null}
 
-              {tvMode && view === 'live' ? (
+              {mode === 'tv' ? (
                 <TvMode
                   athletes={athletes}
                   live={liveShootings}
@@ -805,7 +802,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
               {/* Le mode TV remplace le fil du direct, la fiche athlete et le
                   flux de tirs : ces trois panneaux repetent les memes balles.
                   Le classement complet reste accessible, mais replie. */}
-              {!tvMode && view === 'live' && (race.state === 'live' || liveShootings.events.length > 0) ? (
+              {mode !== 'tv' && view === 'results' && (race.state === 'live' || liveShootings.events.length > 0) ? (
                 <LiveTicker
                   athletes={athletes}
                   events={liveShootings.events}
@@ -816,7 +813,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 />
               ) : null}
 
-              {tvMode && view === 'live' ? (
+              {mode === 'tv' ? (
                 <details className="tv-fold">
                   <summary>Classement complet</summary>
                   <TimingTable
@@ -843,7 +840,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
                 />
               )}
 
-              {!tvMode && view === 'live' && showAthleteFocus && liveSubject ? (
+              {mode !== 'tv' && view === 'results' && showAthleteFocus && liveSubject ? (
                 <AthleteFocus
                   athlete={liveSubject}
                   race={race}
@@ -856,7 +853,7 @@ function RaceLive({ raceId, onRetry }: { raceId: string; onRetry: () => void }) 
 
               {/* Les chiffres de la course et le detail des tirs repondaient a
                   la meme question par deux portes : une seule entree, « Analyse ». */}
-              {!tvMode && view === 'live' ? (
+              {mode !== 'tv' && view === 'results' ? (
                 <details className="tv-fold tv-fold--analyse">
                   <summary>Analyse de la course</summary>
                   <div className="analyse">

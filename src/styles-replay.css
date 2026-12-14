@@ -61,24 +61,8 @@
   color: var(--text-dim);
 }
 
-/* Etiquette de mode : le panneau dit toujours s'il montre des faits IBU ou
-   une reconstitution. */
-.replay-mode-tag {
-  padding: 1px 7px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  color: var(--text-dim);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
 
-.replay-mode-tag--facts {
-  border-color: var(--ice-line);
-  background: var(--ice-soft);
-  color: #8ceaff;
-}
+
 
 .replay-clock {
   display: flex;
@@ -811,10 +795,6 @@
   justify-self: stretch;
 }
 
-.replay-modes {
-  grid-area: modes;
-  width: 100%;
-}
 
 .replay-seg {
   flex: 1 1 0;
@@ -1151,9 +1131,7 @@
   line-height: 1.45;
 }
 
-.replay-hint--facts {
-  color: rgba(0, 212, 255, 0.78);
-}
+
 
 .replay-keys {
   display: flex;
@@ -1265,9 +1243,6 @@
     grid-template-areas: 'transport speeds modes';
   }
 
-  .replay-modes {
-    width: auto;
-  }
 
   .replay-board {
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -1328,9 +1303,6 @@
     min-height: 38px;
   }
 
-  .replay-modes .replay-seg {
-    min-height: 38px;
-  }
 
   .replay-followbar {
     min-height: 44px;

@@ -35,10 +35,6 @@ const KIND_LABELS: Record<ReplayHighlight['kind'], string> = {
   finish: 'Arrivée',
 };
 
-const MODE_LABELS: Record<ReplayMode, string> = {
-  continuous: 'Reconstitution',
-  facts: 'Faits réels',
-};
 
 /** Un champ texte ou un controle garde ses touches : on n'intercepte pas. */
 function isTypingTarget(element: HTMLElement): boolean {
@@ -100,7 +96,6 @@ function SearchIcon() {
 export function ReplayPanel({
   replay,
   mode,
-  onModeChange,
   selectedAthleteId,
   onSelectAthlete,
   roster,
@@ -110,7 +105,6 @@ export function ReplayPanel({
 }: {
   replay: Replay;
   mode: ReplayMode;
-  onModeChange: (mode: ReplayMode) => void;
   selectedAthleteId: string | null;
   onSelectAthlete: (ibuId: string | null) => void;
   roster: AthleteState[];
@@ -200,17 +194,6 @@ export function ReplayPanel({
     speedRef.current = value;
     setSpeed(value);
   }, []);
-
-  const changeMode = useCallback(
-    (next: ReplayMode) => {
-      if (next === modeRef.current) return;
-      modeRef.current = next;
-      // Image immediate : la scene ne doit pas attendre le prochain rendu.
-      emit(timeRef.current, next);
-      onModeChange(next);
-    },
-    [emit, onModeChange],
-  );
 
   const chooseAthlete = useCallback(
     (ibuId: string | null) => {
@@ -429,10 +412,7 @@ export function ReplayPanel({
           <div className="replay-title">
             <p className="replay-eyebrow">Replay</p>
             <p className="replay-sub">
-              Course terminée ·{' '}
-              <span className={`replay-mode-tag replay-mode-tag--${mode}`}>
-                {MODE_LABELS[mode]}
-              </span>
+              Course terminée · reconstitution
             </p>
           </div>
           <p className="replay-clock">
@@ -604,24 +584,6 @@ export function ReplayPanel({
             ))}
           </div>
 
-          <div className="replay-group replay-modes" role="group" aria-label="Mode de reconstitution">
-            <button
-              type="button"
-              className="replay-seg"
-              aria-pressed={mode === 'continuous'}
-              onClick={() => changeMode('continuous')}
-            >
-              {MODE_LABELS.continuous}
-            </button>
-            <button
-              type="button"
-              className="replay-seg"
-              aria-pressed={mode === 'facts'}
-              onClick={() => changeMode('facts')}
-            >
-              {MODE_LABELS.facts}
-            </button>
-          </div>
         </div>
       </div>
 
@@ -637,7 +599,6 @@ export function ReplayPanel({
             time={time}
             selectedId={selectedAthleteId}
             onSelect={chooseAthlete}
-            facts={mode === 'facts'}
           />
           {shootingSubject ? (
             <ReplayShootingCard
@@ -655,10 +616,6 @@ export function ReplayPanel({
       <div className="replay-notes">
         <p className="replay-hint">{startSummary(replay.start)}</p>
         <p className="replay-hint">{modeSummary(mode)}</p>
-        <p className="replay-hint replay-hint--facts">
-          Temps de passage, positions et écarts sont estimés à partir du temps final et des tirs
-          officiels. Seuls le départ, les tirs et l'arrivée sont des faits IBU.
-        </p>
         <p className="replay-keys">
           <span>
             <kbd>Espace</kbd> lecture

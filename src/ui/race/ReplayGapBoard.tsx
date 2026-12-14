@@ -20,14 +20,11 @@ export function ReplayGapBoard({
   time,
   selectedId,
   onSelect,
-  facts = false,
 }: {
   frame: ReplayFrame;
   time: number;
   selectedId: string | null;
   onSelect: (ibuId: string) => void;
-  /** true en mode faits reels : certains athletes peuvent etre hors fenetre */
-  facts?: boolean;
 }) {
   const previous = useRef<Map<string, number>>(new Map());
   const lastTime = useRef(0);
@@ -123,9 +120,7 @@ export function ReplayGapBoard({
 
       {rows.length > 0 && rows.length < 3 ? (
         <p className="replay-card-note">
-          {facts
-            ? 'Trois premiers incomplets : certains athlètes ne sont pas visibles à cet instant.'
-            : 'Moins de trois athlètes en course à cet instant.'}
+          Moins de trois athlètes en course à cet instant.
         </p>
       ) : null}
     </section>
